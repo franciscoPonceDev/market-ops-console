@@ -72,6 +72,13 @@
   /* Outline for data cells (same values as control) */
   --data-outline: light-dark(#748187, #778991);
 
+  /* Compared series (radar); each also has its own dash and vertex shape */
+  --series-1: light-dark(#0b5a73, #74c0da);
+  --series-2: light-dark(#c2571a, #e8894a);
+  --series-3: light-dark(#7a3fb5, #b48cf0);
+  --series-4: light-dark(#17252b, #e8eef0);
+  --series-5: light-dark(#7d878c, #7f8f97);
+
   /* Motion: only in response to an action */
   --motion-fast: 120ms;
   --motion-base: 200ms;
@@ -144,6 +151,11 @@
   --color-div-6-text: var(--div-6-text);
   --color-div-7-text: var(--div-7-text);
   --color-data-outline: var(--data-outline);
+  --color-series-1: var(--series-1);
+  --color-series-2: var(--series-2);
+  --color-series-3: var(--series-3);
+  --color-series-4: var(--series-4);
+  --color-series-5: var(--series-5);
 
   /* Type scale (rem): 12, 13, 14 body, 16, 20, 28 KPI */
   --text-*: initial;

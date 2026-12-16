@@ -110,6 +110,30 @@ describe("non-text contrast (3:1)", () => {
   }
 });
 
+const series = ["series-1", "series-2", "series-3", "series-4", "series-5"];
+
+describe("chart series colours", () => {
+  for (const theme of themes) {
+    it.each(series)(`${theme}: %s is 3:1 on surface`, (name) => {
+      expect(ratio(name, "surface", theme)).toBeGreaterThanOrEqual(3);
+    });
+
+    it.each(["protanopia", "deuteranopia"] as const)(
+      `${theme}, %s: every series differs from the others`,
+      (deficiency) => {
+        for (const [i, a] of series.entries()) {
+          for (const b of series.slice(i + 1)) {
+            expect(
+              cvdDistance(token(a, theme), token(b, theme), deficiency),
+              `${a} vs ${b}`,
+            ).toBeGreaterThanOrEqual(15);
+          }
+        }
+      },
+    );
+  }
+});
+
 const dataSteps = [...steps("seq", 5), ...steps("div", 7)];
 
 describe("text on data steps (4.5:1)", () => {
