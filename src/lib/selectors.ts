@@ -95,7 +95,7 @@ export function totals(
   );
 }
 
-function marketsFor(dataset: Dataset, { regionId, marketId }: Node): Market[] {
+export function marketsFor(dataset: Dataset, { regionId, marketId }: Node): Market[] {
   return dataset.markets.filter(
     (m) =>
       (!regionId || m.regionId === regionId) &&
