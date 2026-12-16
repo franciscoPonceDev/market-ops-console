@@ -94,3 +94,22 @@ describe("duplicate alert rules", () => {
     expect(paths(result)).toEqual(["0.threshold", "2.scope"]);
   });
 });
+
+describe("alert rule count", () => {
+  const distinct = (count: number) =>
+    Array.from({ length: count }, (_, index) => ({
+      ...rule,
+      metric: index % 2 ? "growth" : "attainment",
+      operator: index % 4 < 2 ? "below" : "above",
+      severity: index % 8 < 4 ? "warning" : "critical",
+      scope: ["all", "region:eu", "market:de"][Math.floor(index / 8)],
+    }));
+
+  it("takes 20 rules and no more", () => {
+    expect(parse(...distinct(20)).success).toBe(true);
+    const result = parse(...distinct(21));
+    expect(result.error?.issues.map((issue) => issue.message)).toEqual([
+      "Keep to 20 rules.",
+    ]);
+  });
+});

@@ -43,6 +43,7 @@ export function alertSettingsSchema(dataset: {
   );
   const Rules = z
     .array(Rule)
+    .max(MAX_RULES, `Keep to ${MAX_RULES} rules.`)
     .superRefine(
       (rules, ctx) => {
         const seen = new Map<string, number>();
