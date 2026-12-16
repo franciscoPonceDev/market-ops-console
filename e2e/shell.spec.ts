@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { openDashboard } from "./helpers";
 
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const CANVAS = { light: "rgb(238, 241, 242)", dark: "rgb(16, 25, 29)" };
@@ -18,7 +19,7 @@ async function resizeHandle(page: Page) {
 test.describe("skip links", () => {
   test("show on top of the header when focused", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto("/");
+    await openDashboard(page);
     for (const name of ["Skip to main content", "Skip to assistant"]) {
       await page.keyboard.press("Tab");
       const link = page.getByRole("link", { name });
@@ -34,7 +35,7 @@ test.describe("skip links", () => {
   test("the first two Tab stops are the skip links and each moves focus to its target", async ({
     page,
   }) => {
-    await page.goto("/");
+    await openDashboard(page);
     await page.keyboard.press("Tab");
     await expect(
       page.getByRole("link", { name: "Skip to main content" }),
@@ -42,7 +43,7 @@ test.describe("skip links", () => {
     await page.keyboard.press("Enter");
     expect(await activeId(page)).toBe("main");
 
-    await page.goto("/");
+    await openDashboard(page);
     await page.keyboard.press("Tab");
     await page.keyboard.press("Tab");
     await expect(
@@ -55,7 +56,7 @@ test.describe("skip links", () => {
   test("the assistant skip link works while the panel is collapsed", async ({
     page,
   }) => {
-    await page.goto("/");
+    await openDashboard(page);
     await page.getByRole("button", { name: "Collapse assistant" }).click();
     const body = page.locator("#assistant-body");
     await expect(body).toHaveCount(1);
@@ -74,7 +75,7 @@ test.describe("skip links", () => {
 test("has exactly one header, breadcrumb nav, main and Assistant aside", async ({
   page,
 }) => {
-  await page.goto("/");
+  await openDashboard(page);
   await expect(page.getByRole("banner")).toHaveCount(1);
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
   await expect(page.getByRole("navigation")).toHaveCount(1);
@@ -94,7 +95,7 @@ test.describe("resizing", () => {
   test("dragging the handle and the arrow keys resize the panel", async ({
     page,
   }) => {
-    await page.goto("/");
+    await openDashboard(page);
     const { handle, box } = await resizeHandle(page);
     const aside = page.getByRole("complementary", { name: "Assistant" });
     const widthOf = async () => (await aside.boundingBox())?.width ?? 0;
@@ -127,7 +128,7 @@ test.describe("resizing", () => {
   test("the panel edge does not jump when the handle is grabbed off-centre", async ({
     page,
   }) => {
-    await page.goto("/");
+    await openDashboard(page);
     const { handle, box } = await resizeHandle(page);
     const x = box.x + 2;
     const y = box.y + box.height / 2;
@@ -144,7 +145,7 @@ test.describe("resizing", () => {
     test(`the ${button} mouse button does not drag the handle`, async ({
       page,
     }) => {
-      await page.goto("/");
+      await openDashboard(page);
       const { handle, box } = await resizeHandle(page);
       const x = box.x + box.width / 2;
       const y = box.y + box.height / 2;
@@ -167,7 +168,7 @@ for (const scheme of ["light", "dark"] as const) {
     }) => {
       await page.setViewportSize(viewport);
       await page.emulateMedia({ colorScheme: scheme });
-      await page.goto("/");
+      await openDashboard(page);
       const results = await new AxeBuilder({ page })
         .withTags(AXE_TAGS)
         .analyze();
@@ -182,7 +183,7 @@ test.describe("at 320px", () => {
   test("there is no sideways scroll and the resize handle is not visible", async ({
     page,
   }) => {
-    await page.goto("/");
+    await openDashboard(page);
     const overflow = await page.evaluate(
       () =>
         document.documentElement.scrollWidth -
@@ -197,7 +198,7 @@ test.describe("at 320px", () => {
 
 test("reduced motion makes transitions instant", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
+  await openDashboard(page);
   const duration = await page
     .getByRole("button", { name: "Collapse assistant" })
     .evaluate((el) => getComputedStyle(el).transitionDuration);
@@ -205,7 +206,7 @@ test("reduced motion makes transitions instant", async ({ page }) => {
 });
 
 test("table figures render at equal digit widths", async ({ page }) => {
-  await page.goto("/");
+  await openDashboard(page);
   const cell = page
     .getByRole("table", { name: "Europe" })
     .getByRole("cell")
@@ -227,7 +228,7 @@ test.describe("page background", () => {
   for (const scheme of ["light", "dark"] as const) {
     test(`follows the OS setting: ${scheme}`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: scheme });
-      await page.goto("/");
+      await openDashboard(page);
       const bg = await page.evaluate(
         () => getComputedStyle(document.body).backgroundColor,
       );
@@ -240,7 +241,7 @@ test.describe("page background", () => {
       await page.emulateMedia({
         colorScheme: scheme === "light" ? "dark" : "light",
       });
-      await page.goto("/");
+      await openDashboard(page);
       await page.evaluate(
         (theme) => document.documentElement.setAttribute("data-theme", theme),
         scheme,
@@ -290,14 +291,14 @@ test.describe("region tables fit inside their cards", () => {
   for (const width of [320, 640, 768, 820, 864, 1024, 1180, 1280]) {
     test(`at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
-      await page.goto("/");
+      await openDashboard(page);
       await expectTablesFit(page);
     });
   }
 
   test("at 1280px with the assistant at its widest", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto("/");
+    await openDashboard(page);
     await page.getByRole("separator", { name: "Resize assistant" }).focus();
     await page.keyboard.press("End");
     await expectTablesFit(page);

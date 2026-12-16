@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { openDashboard } from "./helpers";
 
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
@@ -44,7 +45,7 @@ test.describe("composer position", () => {
       page,
     }) => {
       await page.setViewportSize({ width, height });
-      await page.goto("/");
+      await openDashboard(page);
       const send = page.getByRole("button", { name: "Send" });
       await expect(composer(page)).toBeInViewport({ ratio: 1 });
       await expect(send).toBeInViewport({ ratio: 1 });
@@ -61,7 +62,7 @@ test("the sticky header fits on one row at 1024px and stays on top", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1024, height: 768 });
-  await page.goto("/");
+  await openDashboard(page);
   const header = page.getByRole("banner");
   const clipped = await header.evaluate(
     (el) => el.scrollHeight > el.clientHeight,
@@ -83,7 +84,7 @@ test("the sticky header fits on one row at 1024px and stays on top", async ({
 test("asking streams an answer, and a citation updates the URL without losing the chat", async ({
   page,
 }) => {
-  await page.goto("/");
+  await openDashboard(page);
   await ask(page, "Which markets are at risk?");
 
   const surface = page.getByText("AI-generated").locator("..");
@@ -120,7 +121,7 @@ test("asking streams an answer, and a citation updates the URL without losing th
 test("Stop keeps the partial answer, marks it, and nothing more arrives", async ({
   page,
 }) => {
-  await page.goto("/");
+  await openDashboard(page);
   await ask(page, "Give me a full summary");
   const surface = page.getByText("AI-generated").locator("..");
   await expect(surface).toContainText("Here's the portfolio");
@@ -147,7 +148,7 @@ test("Stop keeps the partial answer, marks it, and nothing more arrives", async 
 });
 
 test("Stop doesn't send the question being drafted", async ({ page }) => {
-  await page.goto("/");
+  await openDashboard(page);
   await ask(page, "Give me a full summary");
   await composer(page).fill("Second?");
   await page.getByRole("button", { name: "Stop" }).click();
@@ -162,7 +163,7 @@ test("Stop doesn't send the question being drafted", async ({ page }) => {
 test("double-clicking Send asks once and doesn't stop the answer", async ({
   page,
 }) => {
-  await page.goto("/");
+  await openDashboard(page);
   await composer(page).fill("Give me a full summary");
   await page.getByRole("button", { name: "Send" }).dblclick();
 
@@ -173,7 +174,7 @@ test("double-clicking Send asks once and doesn't stop the answer", async ({
 test("double-clicking Stop doesn't send the question being drafted", async ({
   page,
 }) => {
-  await page.goto("/");
+  await openDashboard(page);
   await ask(page, "Give me a full summary");
   await composer(page).fill("Second?");
   await page.getByRole("button", { name: "Stop" }).dblclick();
@@ -197,7 +198,7 @@ test.describe("following the stream", () => {
     conversation(page).evaluate((el) => el.scrollTop);
 
   test("lets go after one small scroll up", async ({ page }) => {
-    await page.goto("/");
+    await openDashboard(page);
     await ask(page, "Give me a full summary");
     await expect.poll(() => scrollTop(page), SLOW).toBeGreaterThan(60);
 
@@ -209,7 +210,7 @@ test.describe("following the stream", () => {
   test("shows the end of the answer after the panel was closed meanwhile", async ({
     page,
   }) => {
-    await page.goto("/");
+    await openDashboard(page);
     await ask(page, "Give me a full summary");
     await expect.poll(() => scrollTop(page), SLOW).toBeGreaterThan(0);
     await page.getByRole("button", { name: "Collapse assistant" }).click();
@@ -221,7 +222,7 @@ test.describe("following the stream", () => {
 
   test("follows again after Retry", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 420 });
-    await page.goto("/");
+    await openDashboard(page);
     await ask(page, "Will sales grow next year?");
     await expect(
       page.getByRole("heading", { name: "Can't answer from this data" }),
@@ -241,7 +242,7 @@ test.describe("following the stream", () => {
   test("follows at the bottom, lets go when the reader scrolls up, follows again on asking", async ({
     page,
   }) => {
-    await page.goto("/");
+    await openDashboard(page);
     await ask(page, "Give me a full summary");
 
     await expect.poll(async () => (await scrollTop(page)) > 0, SLOW).toBe(true);
@@ -290,7 +291,7 @@ test.describe("narrow layouts with an answer on screen", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 320, height: 800 });
-    await page.goto("/");
+    await openDashboard(page);
     await finishedAnswer(page);
 
     const overflow = await page.evaluate(
@@ -322,7 +323,7 @@ test.describe("narrow layouts with an answer on screen", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto("/");
+    await openDashboard(page);
     await page.getByRole("separator", { name: "Resize assistant" }).focus();
     await page.keyboard.press("Home");
     await finishedAnswer(page);
@@ -350,7 +351,7 @@ test.describe("axe with answers on screen", () => {
       }) => {
         await page.setViewportSize(viewport);
         await page.emulateMedia({ colorScheme: scheme });
-        await page.goto("/");
+        await openDashboard(page);
         await finishedAnswer(page);
         await expectNoViolations(page);
       });
@@ -358,7 +359,7 @@ test.describe("axe with answers on screen", () => {
   }
 
   test("an abstain answer", async ({ page }) => {
-    await page.goto("/");
+    await openDashboard(page);
     await ask(page, "Will sales grow next year?");
     await expect(
       page.getByRole("heading", { name: "Can't answer from this data" }),
@@ -367,7 +368,7 @@ test.describe("axe with answers on screen", () => {
   });
 
   test("an error", async ({ page }) => {
-    await page.goto("/");
+    await openDashboard(page);
     await ask(page, "Force error (demo)");
     await expect(
       page.getByRole("heading", { name: "Couldn't get an answer" }),
