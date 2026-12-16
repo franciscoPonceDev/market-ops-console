@@ -7,12 +7,14 @@ import { PANEL_DEFAULT } from "./panel-width";
 const SKIP_LINK =
   "sr-only rounded-control bg-surface text-body text-ink focus:not-sr-only focus:px-3 focus:py-2 focus:fixed focus:top-2 focus:left-2 focus:z-10";
 
-/** Owns the assistant panel's width and collapsed state; header and content arrive as server-rendered nodes. */
+/** Owns the assistant panel's width and collapsed state; header, content and assistant arrive as server-rendered nodes. */
 export function AppShell({
   header,
+  assistant,
   children,
 }: {
   header: ReactNode;
+  assistant: ReactNode;
   children: ReactNode;
 }) {
   const [width, setWidth] = useState(PANEL_DEFAULT);
@@ -40,7 +42,9 @@ export function AppShell({
           collapsed={collapsed}
           onWidthChange={setWidth}
           onCollapsedChange={setCollapsed}
-        />
+        >
+          {assistant}
+        </ChatPanel>
       </div>
     </div>
   );

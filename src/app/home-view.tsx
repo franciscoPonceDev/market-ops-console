@@ -3,6 +3,7 @@ import { AppShell } from "@/components/shell/app-shell";
 import { DrillBreadcrumb } from "@/components/shell/drill-breadcrumb";
 import { ModeToggle } from "@/components/shell/mode-toggle";
 import { PeriodPicker } from "@/components/shell/period-picker";
+import { Chat } from "@/components/chat/chat";
 import { MarketsOverview } from "@/components/markets/markets-overview";
 import type { Dataset } from "@/lib/schemas/dataset";
 
@@ -11,6 +12,7 @@ export function HomeView({ dataset }: { dataset: Dataset }) {
   const { meta, regions, markets } = dataset;
   return (
     <AppShell
+      assistant={<Chat />}
       header={
         <AppHeader>
           <ModeToggle value="executive" disabled />

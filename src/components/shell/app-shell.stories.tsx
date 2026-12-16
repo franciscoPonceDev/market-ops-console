@@ -12,6 +12,7 @@ const meta = preview.meta({
 export const Default = meta.story({
   args: {
     header: <AppHeader />,
+    assistant: <p>Assistant body</p>,
     children: <p>Main content</p>,
   },
 });

@@ -5,7 +5,7 @@ import { AppShell } from "./app-shell";
 
 function renderShell() {
   return render(
-    <AppShell header={<header>Head</header>}>
+    <AppShell header={<header>Head</header>} assistant={<p>Stand-in body</p>}>
       <p>Main content</p>
     </AppShell>,
   );
@@ -53,8 +53,6 @@ describe("AppShell", () => {
       screen.getByRole("button", { name: "Collapse assistant" }),
     );
     expect(screen.queryByRole("separator")).not.toBeInTheDocument();
-    expect(
-      screen.getByText("Answers to your questions will appear here."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Stand-in body")).toBeInTheDocument();
   });
 });

@@ -1,4 +1,9 @@
-import { useRef, type KeyboardEvent, type PointerEvent } from "react";
+import {
+  useRef,
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactNode,
+} from "react";
 import { ChevronsLeft, ChevronsRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
@@ -14,6 +19,7 @@ export type ChatPanelProps = {
   collapsed: boolean;
   onWidthChange: (width: number) => void;
   onCollapsedChange: (collapsed: boolean) => void;
+  children: ReactNode;
 };
 
 export function ChatPanel({
@@ -21,6 +27,7 @@ export function ChatPanel({
   collapsed,
   onWidthChange,
   onCollapsedChange,
+  children,
 }: ChatPanelProps) {
   const dragStart = useRef<{ x: number; width: number } | null>(null);
 
@@ -58,7 +65,7 @@ export function ChatPanel({
       aria-label="Assistant"
       style={{ "--panel-w": `${width}px` }}
       className={cn(
-        "relative flex shrink-0 flex-col gap-3 border-t border-line bg-surface p-4 outline-none lg:border-t-0",
+        "relative flex shrink-0 flex-col gap-3 border-t border-line bg-surface p-4 outline-none lg:sticky lg:top-0 lg:h-screen lg:self-start lg:border-t-0",
         collapsed
           ? "lg:w-14 lg:items-center lg:border-l lg:px-2"
           : "lg:w-(--panel-w)",
@@ -115,9 +122,9 @@ export function ChatPanel({
       <div
         id="assistant-body"
         hidden={collapsed}
-        className="text-body text-muted"
+        className="flex min-h-0 flex-1 flex-col"
       >
-        <p>Answers to your questions will appear here.</p>
+        {children}
       </div>
     </aside>
   );

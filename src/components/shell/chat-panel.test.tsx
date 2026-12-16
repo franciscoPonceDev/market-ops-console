@@ -14,7 +14,9 @@ function Harness({ startCollapsed = false }: { startCollapsed?: boolean }) {
       collapsed={collapsed}
       onWidthChange={setWidth}
       onCollapsedChange={setCollapsed}
-    />
+    >
+      <p>Stand-in body</p>
+    </ChatPanel>
   );
 }
 
@@ -24,9 +26,7 @@ describe("ChatPanel collapse", () => {
     const aside = screen.getByRole("complementary", { name: "Assistant" });
     expect(aside).toHaveAttribute("id", "assistant");
     expect(aside).toHaveAttribute("tabindex", "-1");
-    expect(
-      screen.getByText("Answers to your questions will appear here."),
-    ).toBeVisible();
+    expect(screen.getByText("Stand-in body")).toBeVisible();
   });
 
   it("collapses and expands, keeping focus on the same button and the body mounted", async () => {
@@ -41,9 +41,7 @@ describe("ChatPanel collapse", () => {
     expect(expand).toBe(button);
     expect(expand).toHaveAttribute("aria-expanded", "false");
     expect(expand).toHaveFocus();
-    const empty = screen.getByText(
-      "Answers to your questions will appear here.",
-    );
+    const empty = screen.getByText("Stand-in body");
     expect(empty).toBeInTheDocument();
     expect(empty).not.toBeVisible();
 
