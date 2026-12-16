@@ -72,6 +72,24 @@ describe("Low-confidence banner", () => {
   });
 });
 
+describe("Low-confidence banner and confidence level", () => {
+  it.each([
+    ["normal", "low", "Low confidence", false],
+    ["low_confidence", "medium", "Medium confidence", true],
+  ] as const)(
+    "a %s answer with %s confidence decides the banner by kind",
+    async (kind, confidence, label, shown) => {
+      const { user } = renderChat();
+      await ask(user, "Q");
+      (await exchange()).send(token("Text."), done({ kind, confidence }));
+      await screen.findByText(label);
+      expect(
+        screen.queryAllByText("Treat this as directional, not a firm answer."),
+      ).toHaveLength(shown ? 1 : 0);
+    },
+  );
+});
+
 describe("No sources", () => {
   it.each(["normal", "low_confidence"] as const)(
     "says so for a %s answer without citations, outside the AI surface",

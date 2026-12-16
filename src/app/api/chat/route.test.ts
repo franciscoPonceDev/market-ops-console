@@ -1,7 +1,20 @@
 // @vitest-environment node
-import { describe, expect, it } from "vitest";
-import { ChatEventSchema, type ChatEvent } from "@/lib/schemas/chat";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import data from "@/data/fixtures.json";
+import {
+  ChatEventSchema,
+  FixturesSchema,
+  type ChatEvent,
+} from "@/lib/schemas/chat";
 import { POST } from "./route";
+
+const fixtures = FixturesSchema.parse(data);
+// The default has no keywords, so it's asked with an empty question.
+const answered = [fixtures.default, ...fixtures.fixtures].filter(
+  ({ kind }) => kind !== "error",
+);
+
+afterEach(() => vi.useRealTimers());
 
 function post(body: string) {
   return POST(
@@ -34,6 +47,27 @@ describe("POST /api/chat", () => {
     );
     expect(all).toEqual([{ type: "error", message: expect.any(String) }]);
   });
+
+  it.each(answered.map((fixture) => [fixture.id, fixture] as const))(
+    "streams the %s fixture word for word, with its metadata",
+    async (_id, { keywords, kind, answer }) => {
+      vi.useFakeTimers();
+      const response = await post(
+        JSON.stringify({ question: keywords[0] ?? "" }),
+      );
+      const reading = events(response);
+      await vi.runAllTimersAsync();
+      const all = await reading;
+      const text = all.map((e) => (e.type === "token" ? e.value : "")).join("");
+      expect(text).toBe(answer.text);
+      expect(all.at(-1)).toEqual({
+        type: "done",
+        kind,
+        citations: answer.citations,
+        confidence: answer.confidence,
+      });
+    },
+  );
 
   it.each([
     ["non-JSON", "not json"],
