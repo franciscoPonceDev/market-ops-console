@@ -199,3 +199,32 @@ describe("topMovers", () => {
     });
   });
 });
+
+describe("heatMapMatrix", () => {
+  const cell = (
+    matrix: ReturnType<typeof select.heatMapMatrix>,
+    marketId: string,
+    period: string,
+  ) =>
+    matrix.rows.find((r) => r.market.id === marketId)?.values[
+      matrix.periods.indexOf(period)
+    ];
+
+  it("is market by period, month on month by default", () => {
+    const matrix = select.heatMapMatrix(dataset);
+    expect(matrix.periods).toEqual(dataset.meta.periods);
+    expect(matrix.rows.map((r) => r.market.id)).toEqual(
+      dataset.markets.map((m) => m.id),
+    );
+    expect(cell(matrix, "de", "2026-03")).toBeCloseTo(-27.2, 1);
+    expect(cell(matrix, "de", "2024-06")).toBeNull();
+  });
+
+  it("takes a metric and a product", () => {
+    const matrix = select.heatMapMatrix(dataset, {
+      metric: "revenue",
+      productId: "veltrix",
+    });
+    expect(cell(matrix, "us", "2024-06")).toBe(911254);
+  });
+});

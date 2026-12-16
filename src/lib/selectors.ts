@@ -155,3 +155,22 @@ export function topMovers(
       .slice(0, count),
   };
 }
+
+export function heatMapMatrix(
+  dataset: Dataset,
+  { metric = "mom", productId }: { metric?: Metric; productId?: string } = {},
+) {
+  const { periods } = dataset.meta;
+  return {
+    periods,
+    rows: dataset.markets.map((market) => {
+      const points = trend(dataset, { marketId: market.id, productId });
+      return {
+        market,
+        values: periods.map(
+          (_, i) => totalsAt(points, i)?.[METRIC_KEY[metric]] ?? null,
+        ),
+      };
+    }),
+  };
+}
