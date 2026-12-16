@@ -43,3 +43,25 @@ describe("DatasetSchema series", () => {
     expectRejected(corrupt);
   });
 });
+
+describe("DatasetSchema periods and currency", () => {
+  it.each<[string, (d: Data) => unknown]>([
+    ["malformed period", (d) => (d.meta.periods[0] = "June 2024")],
+    ["month 13", (d) => (d.meta.periods[0] = "2024-13")],
+    ["unsorted periods", (d) => d.meta.periods.reverse()],
+    ["repeated period", (d) => d.meta.periods.unshift("2024-06")],
+    ["stale latestPeriod", (d) => (d.meta.latestPeriod = "2026-04")],
+    ["series period outside meta", (d) => (first(d.series).period = "2023-01")],
+    [
+      "unknown anomaly period",
+      (d) => {
+        const market = d.markets.find((m) => m.kpis.anomalies.length > 0);
+        if (!market) throw new Error("no anomaly in data");
+        first(market.kpis.anomalies).period = "2023-01";
+      },
+    ],
+    ["non-USD currency", (d) => (d.meta.currency = "EUR")],
+  ])("rejects: %s", (_name, corrupt) => {
+    expectRejected(corrupt);
+  });
+});

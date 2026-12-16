@@ -2,7 +2,7 @@ import { z } from "zod";
 import { STATUSES } from "@/lib/status";
 
 const id = z.string().min(1);
-const period = z.string();
+const period = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
 
 const Named = z.object({ id, name: z.string() });
 
@@ -34,7 +34,7 @@ const SeriesRow = z.object({
 
 const Fields = z.object({
   meta: z.object({
-    currency: z.string(),
+    currency: z.literal("USD"),
     periods: z.array(period).min(1),
     latestPeriod: period,
     generatedAt: z.string(),
@@ -56,13 +56,25 @@ export const DatasetSchema = Fields.superRefine((data, ctx) => {
   const products = idSet("product", data.products);
   const markets = idSet("market", data.markets);
 
+  const { periods, latestPeriod } = data.meta;
+  const known = new Set(periods);
+  // YYYY-MM sorts as text, so strictly increasing also means unique.
+  if (periods.some((p, i) => i > 0 && p <= (periods[i - 1] ?? "")))
+    fail("periods must be sorted and unique");
+  if (latestPeriod !== periods.at(-1)) fail("latestPeriod must be the last period");
+
   for (const market of data.markets) {
     if (!regions.has(market.regionId)) fail(`unknown region ${market.regionId}`);
+    for (const anomaly of market.kpis.anomalies) {
+      if (!known.has(anomaly.period))
+        fail(`unknown anomaly period ${anomaly.period}`);
+    }
   }
   const rows = new Set<string>();
   for (const row of data.series) {
     if (!markets.has(row.marketId)) fail(`unknown market ${row.marketId}`);
     if (!products.has(row.productId)) fail(`unknown product ${row.productId}`);
+    if (!known.has(row.period)) fail(`unknown period ${row.period}`);
     rows.add(`${row.marketId}|${row.productId}|${row.period}`);
   }
   const expected = markets.size * products.size * data.meta.periods.length;
