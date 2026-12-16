@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { Suspense, useMemo, useState } from "react";
-import type { Severity } from "@/components/alerts/alert-flag";
+import { AlertKey, type Severity } from "@/components/alerts/alert-flag";
 import { Card } from "@/components/ui/card";
 import { RadioRow } from "@/components/ui/radio-row";
 import { KPI_LABELS } from "@/lib/kpi-scale";
@@ -91,6 +91,9 @@ export function MarketMap({
           noData={model.rows.some((row) => row.value === null)}
         />
         {model.showStatus ? <StatusKey /> : null}
+        <AlertKey
+          shown={new Set(model.rows.flatMap(({ alert }) => alert ?? []))}
+        />
         <p data-testid="map-caption" className="min-h-10 text-small text-ink">
           {active
             ? `${active.name}.`

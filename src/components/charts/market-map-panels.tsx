@@ -9,6 +9,7 @@ import {
   type CSSProperties,
   type KeyboardEvent,
 } from "react";
+import { AlertFlag } from "@/components/alerts/alert-flag";
 import { InPlaceLink } from "@/components/ui/in-place-link";
 import { presentationFor } from "@/components/ui/status-pill";
 import type { Region } from "@/lib/schemas/dataset";
@@ -202,6 +203,7 @@ function MapPanel({
                   // The focus ring goes inside: on a dark country it would disappear.
                   className="inline-flex min-h-6 min-w-6 focus-visible:-outline-offset-2 items-center justify-center gap-1 rounded-control border border-line bg-surface px-1 text-caption font-medium whitespace-nowrap text-ink"
                 >
+                  {row.alert ? <AlertFlag severity={row.alert} /> : null}
                   {row.status ? <StatusIcon status={row.status} /> : null}
                   {/* Narrow panels keep the icon, or a dot where there is no status. */}
                   {row.status || roomy ? null : (

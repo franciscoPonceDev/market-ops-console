@@ -35,3 +35,29 @@ export function AlertFlag({
     </span>
   );
 }
+
+/** What the flags mean, for a view that shows them without words. Only the ones it shows. */
+export function AlertKey({ shown }: { shown: ReadonlySet<Severity> }) {
+  if (shown.size === 0) return null;
+  return (
+    <ul
+      aria-label="Alert key"
+      className="flex flex-wrap gap-x-4 gap-y-1 text-small text-ink"
+    >
+      {(["critical", "warning"] as const)
+        .filter((severity) => shown.has(severity))
+        .map((severity) => {
+          const { label, Icon, colour } = PRESENTATION[severity];
+          return (
+            <li key={severity} className="flex items-center gap-1">
+              <Icon
+                aria-hidden="true"
+                className={cn("size-4 shrink-0", colour)}
+              />
+              {label}
+            </li>
+          );
+        })}
+    </ul>
+  );
+}
