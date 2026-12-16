@@ -59,6 +59,9 @@ export function ChatPanel({
       )}
     >
       {collapsed ? null : (
+        // A focusable separator with aria-valuenow is an interactive window splitter (WAI-ARIA);
+        // jsx-a11y does not model it.
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
         <div
           role="separator"
           aria-orientation="vertical"
@@ -67,6 +70,7 @@ export function ChatPanel({
           aria-valuenow={width}
           aria-valuemin={PANEL_MIN}
           aria-valuemax={PANEL_MAX}
+          // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
           tabIndex={0}
           onKeyDown={onKeyDown}
           onPointerDown={onPointerDown}
