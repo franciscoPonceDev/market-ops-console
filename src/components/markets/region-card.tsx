@@ -1,11 +1,10 @@
 import { Card } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
 import { formatRevenue, formatSignedPercent } from "@/lib/format";
+import type { Market, Region } from "@/lib/schemas/dataset";
 
-export type RegionCardMarket = {
-  id: string;
-  name: string;
-  kpis: { revenue: number; growthPct: number; status: string };
+export type RegionCardMarket = Pick<Market, "id" | "name"> & {
+  kpis: Pick<Market["kpis"], "revenue" | "growthPct"> & { status: string };
 };
 
 const HEAD =
@@ -16,7 +15,7 @@ export function RegionCard({
   region,
   markets,
 }: {
-  region: { id: string; name: string };
+  region: Region;
   markets: RegionCardMarket[];
 }) {
   const titleId = `region-${region.id}`;

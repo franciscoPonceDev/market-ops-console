@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import Home from "@/app/page";
 
 describe("smoke", () => {
-  it("renders the home page heading", () => {
-    render(<Home />);
+  it("renders the home page heading", async () => {
+    render(await Home());
     expect(
       screen.getByRole("heading", {
         level: 1,

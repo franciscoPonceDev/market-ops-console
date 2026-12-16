@@ -1,4 +1,5 @@
 import { formatPeriod } from "@/lib/format";
+import type { Market, Region } from "@/lib/schemas/dataset";
 import { RegionCard, type RegionCardMarket } from "./region-card";
 
 export function MarketsOverview({
@@ -6,8 +7,8 @@ export function MarketsOverview({
   markets,
   period,
 }: {
-  regions: { id: string; name: string }[];
-  markets: (RegionCardMarket & { regionId: string })[];
+  regions: Region[];
+  markets: (RegionCardMarket & Pick<Market, "regionId">)[];
   period: string;
 }) {
   return (
