@@ -97,7 +97,9 @@ test("the colour choice comes from the URL and survives a drill and Back", async
   page,
 }) => {
   await openDashboard(page, "/?kpi=yoy");
-  const yoy = page.getByRole("radio", { name: "YoY" });
+  // The radar offers the same KPIs under another legend.
+  const colourBy = page.getByRole("group", { name: "Colour by" });
+  const yoy = colourBy.getByRole("radio", { name: "YoY" });
   await expect(yoy).toBeChecked();
   await expect(page.getByRole("list", { name: "Colour key" })).toContainText(
     "Below −10%",
@@ -106,7 +108,7 @@ test("the colour choice comes from the URL and survives a drill and Back", async
   await expect(page).toHaveURL(/kpi=yoy/);
   await page.goBack();
   await expect(yoy).toBeChecked();
-  await page.getByRole("radio", { name: "Vs forecast" }).check();
+  await colourBy.getByRole("radio", { name: "Vs forecast" }).check();
   await expect(page).toHaveURL(/kpi=attainment/);
 });
 

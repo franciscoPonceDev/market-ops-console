@@ -114,7 +114,9 @@ describe("CompareRadar figures", () => {
 
   it("has a table with value, score and status per series", async () => {
     const { user } = setup();
-    await user.click(screen.getByRole("button", { name: "View as table" }));
+    await user.click(
+      screen.getByRole("button", { name: "View comparison as table" }),
+    );
     const table = screen.getByRole("table");
     const row = within(table).getByRole("row", { name: /Germany/ });
     expect(row).toHaveTextContent(/\$1\.68M\s*\(\d+\)/);

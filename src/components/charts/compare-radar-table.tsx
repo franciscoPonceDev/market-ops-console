@@ -24,7 +24,7 @@ export function CompareRadarTable({
       <table
         id={id}
         aria-label={label}
-        className="w-full text-small sm:text-body"
+        className="w-full text-caption sm:text-body [&_td]:max-sm:px-0.5 [&_th]:max-sm:px-0.5 [&_th:first-child]:max-sm:pl-1 [&_td:last-child]:max-sm:pr-1 [&_th:last-child]:max-sm:pr-1"
       >
         <thead>
           <tr className="border-b border-line">
@@ -40,11 +40,6 @@ export function CompareRadarTable({
                 {axis.label}
               </th>
             ))}
-            {model.showStatus ? (
-              <th scope="col" className={`${TIGHT_HEAD} text-left`}>
-                Status
-              </th>
-            ) : null}
           </tr>
         </thead>
         <tbody>
@@ -57,6 +52,11 @@ export function CompareRadarTable({
                 <InPlaceLink href={hrefFor(row.node)} className={TEXT_LINK}>
                   {row.name}
                 </InPlaceLink>
+                {row.status ? (
+                  <span className="block">
+                    <StatusPill status={row.status} />
+                  </span>
+                ) : null}
               </th>
               {model.axes.map((axis) => {
                 const value = row.values[axis.key];
@@ -68,17 +68,14 @@ export function CompareRadarTable({
                     {value ? (
                       <>
                         {value.text}{" "}
-                        <span className="text-muted">({value.score})</span>
+                        <span className="block text-muted">
+                          ({value.score})
+                        </span>
                       </>
                     ) : null}
                   </td>
                 );
               })}
-              {model.showStatus ? (
-                <td className={`${TIGHT_CELL} text-ink`}>
-                  {row.status ? <StatusPill status={row.status} /> : null}
-                </td>
-              ) : null}
             </tr>
           ))}
         </tbody>

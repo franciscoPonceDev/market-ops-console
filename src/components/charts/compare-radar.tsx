@@ -142,7 +142,9 @@ export function CompareRadar({
           }
         />
         <fieldset className="flex flex-wrap gap-x-3">
-          <legend className="sr-only">{nameHeading}s to compare</legend>
+          <legend className="text-body text-muted">
+            {nameHeading}s to compare
+          </legend>
           {choices.map(({ id, name }) => {
             const checked = ids.includes(id);
             return (
@@ -243,7 +245,7 @@ export function CompareRadar({
             </p>
           </>
         ) : null}
-        <TableDisclosure>
+        <TableDisclosure label="View comparison as table">
           {(tableId) => (
             <CompareRadarTable
               id={tableId}
