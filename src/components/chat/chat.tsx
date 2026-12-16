@@ -1,20 +1,16 @@
 "use client";
 
-import { createLoader } from "nuqs";
 import { useCallback, useId, useRef, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import type { Dataset } from "@/lib/schemas/dataset";
 import { SUGGESTIONS } from "@/lib/chat/suggestions";
 import { useChatStream } from "@/lib/chat/use-chat-stream";
 import { toViewContext } from "@/lib/chat/view-context";
-import { searchParams } from "@/lib/search-params";
+import { readViewParams } from "@/lib/use-view-params";
 import { announcement } from "./announcement";
 import { Composer } from "./composer";
 import { Turn } from "./turn";
 import { useFollowBottom } from "./use-follow-bottom";
-
-// Read once per question, so Chat doesn't re-render when the URL changes.
-const loadView = createLoader(searchParams);
 
 export function Chat({
   dataset,
@@ -48,7 +44,7 @@ export function Chat({
   // Asking again always follows the new answer, wherever the reader had scrolled.
   const askAndFollow = (question: string) => {
     follow();
-    ask(question, toViewContext(dataset, loadView(window.location.search)));
+    ask(question, toViewContext(dataset, readViewParams()));
   };
   const retryAndFollow = () => {
     follow();
