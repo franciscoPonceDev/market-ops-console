@@ -1,45 +1,19 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NuqsTestingAdapter } from "nuqs/adapters/testing";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { dataset } from "@/components/chat/chat-test-utils";
+import { stubTableLayout } from "@/test/stub-table-layout";
 import { Dashboard } from "./dashboard";
 
-const stubbed = [
-  "offsetHeight",
-  "offsetWidth",
-  "clientHeight",
-  "clientWidth",
-] as const;
-const originals = stubbed.map((name) =>
-  Object.getOwnPropertyDescriptor(HTMLElement.prototype, name),
-);
-beforeAll(() => {
-  stubbed.forEach((name, i) =>
-    Object.defineProperty(HTMLElement.prototype, name, {
-      configurable: true,
-      get(this: HTMLElement) {
-        if (this.tagName === "TR") return 32;
-        if (this.hasAttribute("data-scroll-x")) return 384;
-        return originals[i]?.get?.call(this) ?? 0;
-      },
-    }),
-  );
-});
-afterAll(() => {
-  stubbed.forEach((name, i) => {
-    const original = originals[i];
-    if (original) Object.defineProperty(HTMLElement.prototype, name, original);
-    else Reflect.deleteProperty(HTMLElement.prototype, name);
-  });
-});
+stubTableLayout();
 
-const renderAt = (searchParams: string) =>
-  render(
-    <NuqsTestingAdapter searchParams={searchParams} hasMemory>
-      <Dashboard dataset={dataset} />
-    </NuqsTestingAdapter>,
-  );
+const at = (searchParams: string) => (
+  <NuqsTestingAdapter searchParams={searchParams} hasMemory>
+    <Dashboard dataset={dataset} />
+  </NuqsTestingAdapter>
+);
+const renderAt = (searchParams: string) => render(at(searchParams));
 
 // The table is loaded on demand, which can take over a second in a full run.
 const facts = () =>
@@ -72,11 +46,6 @@ describe("Dashboard by mode", () => {
   );
 
   it("keeps sort and hidden columns through a drill", async () => {
-    const at = (searchParams: string) => (
-      <NuqsTestingAdapter searchParams={searchParams} hasMemory>
-        <Dashboard dataset={dataset} />
-      </NuqsTestingAdapter>
-    );
     const { rerender } = render(at("?mode=analyst"));
     const header = async (name: RegExp) =>
       within(await facts()).getByRole("columnheader", { name });

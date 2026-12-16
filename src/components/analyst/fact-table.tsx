@@ -12,7 +12,6 @@ import {
   useCallback,
   useEffect,
   useId,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -27,7 +26,7 @@ import { factRows, firstIndexOfPeriod } from "@/lib/fact-rows";
 import { formatPeriod } from "@/lib/format";
 import type { Dataset } from "@/lib/schemas/dataset";
 import type { Node } from "@/lib/selectors";
-import { columns, DEFAULT_SORTING, features } from "./fact-columns";
+import { columns, features } from "./fact-columns";
 
 declare module "@tanstack/react-table" {
   // The type parameters have to match the library's to merge with them.
@@ -64,27 +63,12 @@ export function FactTable({
     columns,
     data,
     getRowId: (row) => `${row.marketId}|${row.productId}|${row.period}`,
-    initialState: { sorting: DEFAULT_SORTING },
+    initialState: { sorting: [{ id: "period", desc: true }] },
+    enableSortingRemoval: false,
   });
   const rows = table.getRowModel().rows;
-  const sorted = table.state.sorting[0];
-
-  // The library's toggle would count the tie-breakers as sorted and start Market and Product from Z.
-  const sortBy = (id: string, firstDirection: "asc" | "desc") =>
-    table.setSorting([
-      {
-        id,
-        desc: sorted?.id === id ? !sorted.desc : firstDirection === "desc",
-      },
-      ...DEFAULT_SORTING.filter((key) => key.id !== id),
-    ]);
 
   const boxRef = useRef<HTMLDivElement>(null);
-  const headRef = useRef<HTMLTableSectionElement>(null);
-  const [headHeight, setHeadHeight] = useState(0);
-  useLayoutEffect(() => {
-    setHeadHeight(headRef.current?.offsetHeight ?? 0);
-  }, []);
 
   // The focused row stays drawn when scrolled away, so focus doesn't fall to the page.
   const [focusedId, setFocusedId] = useState<string | null>(null);
@@ -107,9 +91,6 @@ export function FactTable({
     estimateSize: () => ROW_HEIGHT,
     getItemKey: (index) => rows[index]?.id ?? index,
     rangeExtractor,
-    // Rows start below the header, which stays over the top of the box.
-    scrollMargin: headHeight,
-    scrollPaddingStart: headHeight,
     overscan: 8,
     useFlushSync: false,
   });
@@ -123,12 +104,12 @@ export function FactTable({
       period,
     );
     if (index >= 0) virtualizer.scrollToIndex(index, { align: "start" });
-  }, [virtualizer, data, period, headHeight]);
+  }, [virtualizer, data, period]);
 
   const [columnsOpen, setColumnsOpen] = useState(false);
   const columnsId = useId();
   const items = virtualizer.getVirtualItems();
-  let end = headHeight;
+  let end = 0;
   const spacer = (height: number) =>
     height > 0 ? <tr aria-hidden="true" style={{ height }} /> : null;
 
@@ -180,8 +161,7 @@ export function FactTable({
           // A scroll box needs a way in for the keyboard.
           // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
           tabIndex={0}
-          style={{ scrollPaddingTop: headHeight }}
-          className="relative isolate h-96 overflow-auto rounded-control border border-line"
+          className="relative isolate h-96 scroll-pt-11 overflow-auto rounded-control border border-line"
         >
           <div className="w-max min-w-full">
             <table
@@ -189,24 +169,24 @@ export function FactTable({
               aria-rowcount={rows.length + 1}
               className="w-full border-separate border-spacing-0 text-small sm:text-body"
             >
-              <thead ref={headRef}>
+              <thead>
                 {table.getHeaderGroups().map((group) => (
                   <tr key={group.id} aria-rowindex={1}>
                     {group.headers.map((header) => {
                       const meta = header.column.columnDef.meta;
-                      const direction =
-                        sorted?.id === header.column.id
-                          ? sorted.desc
-                            ? "descending"
-                            : "ascending"
-                          : undefined;
-                      const Arrow =
-                        direction === "ascending" ? ArrowUp : ArrowDown;
+                      const sorted = header.column.getIsSorted();
+                      const Arrow = sorted === "asc" ? ArrowUp : ArrowDown;
                       return (
                         <th
                           key={header.id}
                           scope="col"
-                          aria-sort={direction}
+                          aria-sort={
+                            sorted
+                              ? sorted === "asc"
+                                ? "ascending"
+                                : "descending"
+                              : undefined
+                          }
                           className={cn(
                             TIGHT_HEAD,
                             meta?.width,
@@ -219,10 +199,7 @@ export function FactTable({
                           <button
                             type="button"
                             onClick={() => {
-                              sortBy(
-                                header.column.id,
-                                header.column.getFirstSortDir(),
-                              );
+                              header.column.toggleSorting();
                               virtualizer.scrollToOffset(0);
                             }}
                             className="inline-flex min-h-8 items-center gap-1 font-medium"
@@ -232,7 +209,7 @@ export function FactTable({
                               aria-hidden="true"
                               className={cn(
                                 "size-3 shrink-0",
-                                !direction && "invisible",
+                                !sorted && "invisible",
                               )}
                             />
                           </button>
@@ -295,7 +272,7 @@ export function FactTable({
                     </Fragment>
                   );
                 })}
-                {spacer(virtualizer.getTotalSize() + headHeight - end)}
+                {spacer(virtualizer.getTotalSize() - end)}
               </tbody>
             </table>
           </div>

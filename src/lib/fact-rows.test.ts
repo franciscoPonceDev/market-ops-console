@@ -12,6 +12,17 @@ describe("factRows", () => {
     expect(factRows(dataset, node)).toHaveLength(count);
   });
 
+  it("runs newest month first, then by market and product", () => {
+    const names = factRows(dataset, {}).map(
+      (r) => `${r.period} ${r.market} ${r.product}`,
+    );
+    expect(names.slice(0, 2)).toEqual([
+      "2026-05 Australia Calyx",
+      "2026-05 Australia Nuvora",
+    ]);
+    expect(names[13 * 5]).toBe("2026-04 Australia Calyx");
+  });
+
   const rows = factRows(dataset, { marketId: "de", productId: "veltrix" });
   const raw = (period: string) =>
     dataset.series.find(

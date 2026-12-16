@@ -1,20 +1,21 @@
 import type { Dataset, SeriesRow } from "@/lib/schemas/dataset";
-import { changePct, marketsFor, ratioPct, type Node } from "@/lib/selectors";
+import {
+  changePct,
+  ratioPct,
+  rowsFor,
+  type Node,
+  type Totals,
+} from "@/lib/selectors";
 
 /** One market, product and month, with its names and changes. */
-export type FactRow = SeriesRow & {
-  market: string;
-  product: string;
-  momPct: number | null;
-  yoyPct: number | null;
-  attainmentPct: number | null;
-};
+export type FactRow = SeriesRow & Totals & { market: string; product: string };
 
 const key = (marketId: string, productId: string, period: string) =>
   `${marketId}|${productId}|${period}`;
 
+/** Newest month first, then by market and product name. Sorting the table keeps this order between equal rows. */
 export function factRows(dataset: Dataset, node: Node): FactRow[] {
-  const markets = new Map(marketsFor(dataset, node).map((m) => [m.id, m.name]));
+  const markets = new Map(dataset.markets.map((m) => [m.id, m.name]));
   const products = new Map(dataset.products.map((p) => [p.id, p.name]));
   const actuals = new Map(
     dataset.series.map((r) => [
@@ -28,17 +29,13 @@ export function factRows(dataset: Dataset, node: Node): FactRow[] {
       dataset.meta.periods[i - 1],
     ]),
   );
-  return dataset.series.flatMap((row) => {
-    const market = markets.get(row.marketId);
-    const product = products.get(row.productId);
-    if (market === undefined || product === undefined) return [];
-    if (node.productId && row.productId !== node.productId) return [];
-    const before = previous.get(row.period);
-    return [
-      {
+  return rowsFor(dataset, node)
+    .map((row) => {
+      const before = previous.get(row.period);
+      return {
         ...row,
-        market,
-        product,
+        market: markets.get(row.marketId) ?? row.marketId,
+        product: products.get(row.productId) ?? row.productId,
         momPct: changePct(
           row.actual,
           before
@@ -47,9 +44,14 @@ export function factRows(dataset: Dataset, node: Node): FactRow[] {
         ),
         yoyPct: changePct(row.actual, row.priorYear),
         attainmentPct: ratioPct(row.actual, row.forecast),
-      },
-    ];
-  });
+      };
+    })
+    .sort(
+      (a, b) =>
+        b.period.localeCompare(a.period) ||
+        a.market.localeCompare(b.market) ||
+        a.product.localeCompare(b.product),
+    );
 }
 
 export function firstIndexOfPeriod(

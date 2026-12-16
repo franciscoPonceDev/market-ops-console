@@ -23,7 +23,7 @@ export type Sums = Pick<
   "actual" | "forecast" | "units" | "priorYear"
 >;
 
-function rowsFor(dataset: Dataset, node: Node): SeriesRow[] {
+export function rowsFor(dataset: Dataset, node: Node): SeriesRow[] {
   const marketIds = new Set(marketsFor(dataset, node).map((m) => m.id));
   return dataset.series.filter(
     (row) =>

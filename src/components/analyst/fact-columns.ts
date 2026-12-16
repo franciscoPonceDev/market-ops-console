@@ -9,12 +9,13 @@ import {
 } from "@tanstack/react-table";
 import type { FactRow } from "@/lib/fact-rows";
 import {
-  formatChange,
   formatCompact,
   formatCurrency,
   formatPercent,
   formatPeriod,
+  formatSignedPercent,
 } from "@/lib/format";
+import type { Totals } from "@/lib/selectors";
 
 export const features = tableFeatures({
   rowSortingFeature,
@@ -24,32 +25,23 @@ export const features = tableFeatures({
 
 const column = createColumnHelper<typeof features, FactRow>();
 
-type NumberKey =
-  | "actual"
-  | "forecast"
-  | "units"
-  | "priorYear"
-  | "momPct"
-  | "yoyPct"
-  | "attainmentPct";
-
 const figure = (
-  key: NumberKey,
+  key: keyof Totals,
   header: string,
   width: string,
-  format: (value: number | null) => string,
+  format: (value: number) => string,
 ) =>
   column.accessor((row) => row[key] ?? undefined, {
     id: key,
     header,
-    cell: ({ row }) => format(row.original[key]),
+    cell: ({ row }) => {
+      const value = row.original[key];
+      return value === null ? "–" : format(value);
+    },
     meta: { width, align: "right" },
     sortFn: sortFn_basic,
     sortUndefined: "last",
   });
-
-const dollars = (value: number | null) =>
-  value === null ? "–" : formatCurrency(value);
 
 /** Month, Market and Product identify a row, so they can't be hidden. */
 export const columns = column.columns([
@@ -72,22 +64,11 @@ export const columns = column.columns([
     sortFn: sortFn_text,
     enableHiding: false,
   }),
-  figure("actual", "Revenue", "w-24", dollars),
-  figure("forecast", "Forecast", "w-24", dollars),
-  figure("units", "Units", "w-16", (v) =>
-    v === null ? "–" : formatCompact(v),
-  ),
-  figure("priorYear", "Prior year", "w-24", dollars),
-  figure("momPct", "MoM", "w-16", (v) => formatChange(v)),
-  figure("yoyPct", "YoY", "w-16", (v) => formatChange(v)),
-  figure("attainmentPct", "Vs forecast", "w-24", (v) =>
-    v === null ? "–" : formatPercent(v),
-  ),
+  figure("actual", "Revenue", "w-24", formatCurrency),
+  figure("forecast", "Forecast", "w-24", formatCurrency),
+  figure("units", "Units", "w-16", formatCompact),
+  figure("priorYear", "Prior year", "w-24", formatCurrency),
+  figure("momPct", "MoM", "w-16", formatSignedPercent),
+  figure("yoyPct", "YoY", "w-16", formatSignedPercent),
+  figure("attainmentPct", "Vs forecast", "w-24", formatPercent),
 ]);
-
-/** Newest month first, then market and product. */
-export const DEFAULT_SORTING = [
-  { id: "period", desc: true },
-  { id: "market", desc: false },
-  { id: "product", desc: false },
-];

@@ -1,36 +1,12 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { dataset } from "@/components/chat/chat-test-utils";
+import { stubTableLayout } from "@/test/stub-table-layout";
 import type { Node } from "@/lib/selectors";
 import { FactTable } from "./fact-table";
 
-// jsdom has no layout: give the scroll box and its rows a size, or nothing is in the window.
-const sizes = [
-  "offsetHeight",
-  "offsetWidth",
-  "clientHeight",
-  "clientWidth",
-] as const;
-const originals = sizes.map((name) =>
-  Object.getOwnPropertyDescriptor(HTMLElement.prototype, name),
-);
-beforeAll(() => {
-  for (const name of sizes)
-    Object.defineProperty(HTMLElement.prototype, name, {
-      configurable: true,
-      get(this: HTMLElement) {
-        if (this.tagName === "TR") return 32;
-        return this.hasAttribute("data-scroll-x") ? 384 : 0;
-      },
-    });
-});
-afterAll(() => {
-  sizes.forEach((name, i) => {
-    const original = originals[i];
-    if (original) Object.defineProperty(HTMLElement.prototype, name, original);
-  });
-});
+stubTableLayout();
 
 const latest = dataset.meta.latestPeriod;
 const hrefAt = (marketId: string, productId: string, period: string) =>
