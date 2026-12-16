@@ -16,6 +16,21 @@ async function resizeHandle(page: Page) {
 }
 
 test.describe("skip links", () => {
+  test("show on top of the header when focused", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/");
+    for (const name of ["Skip to main content", "Skip to assistant"]) {
+      await page.keyboard.press("Tab");
+      const link = page.getByRole("link", { name });
+      await expect(link).toBeFocused();
+      const onTop = await link.evaluate((el) => {
+        const { x, y, width, height } = el.getBoundingClientRect();
+        return document.elementFromPoint(x + width / 2, y + height / 2) === el;
+      });
+      expect(onTop).toBe(true);
+    }
+  });
+
   test("the first two Tab stops are the skip links and each moves focus to its target", async ({
     page,
   }) => {

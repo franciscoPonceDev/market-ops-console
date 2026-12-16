@@ -5,7 +5,7 @@ import { ChatPanel } from "./chat-panel";
 import { PANEL_DEFAULT } from "./panel-width";
 
 const SKIP_LINK =
-  "sr-only rounded-control bg-surface text-body text-ink focus:not-sr-only focus:px-3 focus:py-2 focus:fixed focus:top-2 focus:left-2 focus:z-10";
+  "sr-only rounded-control bg-surface text-body text-ink focus:not-sr-only focus:px-3 focus:py-2 focus:fixed focus:top-2 focus:left-2 focus:z-20";
 
 /** Owns the assistant panel's width and collapsed state; header, content and assistant arrive as server-rendered nodes. */
 export function AppShell({
