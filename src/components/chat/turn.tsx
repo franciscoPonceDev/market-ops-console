@@ -3,6 +3,7 @@ import { Info, TriangleAlert } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { AiSurface } from "@/components/ui/ai-surface";
+import { viewContextLabel } from "@/lib/chat/view-context";
 import { formatPeriod } from "@/lib/format";
 import type { Dataset } from "@/lib/schemas/dataset";
 import type { Turn as TurnData } from "@/lib/chat/use-chat-stream";
@@ -164,7 +165,14 @@ export const Turn = memo(function Turn({
 }) {
   return (
     <article className="flex flex-col gap-3">
-      <h3 className="text-body font-semibold text-ink">{turn.question}</h3>
+      <div>
+        <h3 className="text-body font-semibold text-ink">{turn.question}</h3>
+        {turn.context ? (
+          <p className="text-caption text-muted">
+            {`Asked about: ${viewContextLabel(dataset, turn.context)}`}
+          </p>
+        ) : null}
+      </div>
       <Answer turn={turn} />
       <Aftermath turn={turn} dataset={dataset} onRetry={onRetry} />
     </article>

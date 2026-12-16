@@ -140,6 +140,15 @@ export const UnresolvedCitation = meta.story({
   },
 });
 
+export const AskedFromAView = meta.story({
+  args: {
+    turn: {
+      ...finished("germany-dip", "Why is it down here?"),
+      context: { marketId: "de", period: "2026-03" },
+    },
+  },
+});
+
 export const LongAnswer = meta.story({
   args: { turn: finished("summary-long", "Give me a full summary") },
 });

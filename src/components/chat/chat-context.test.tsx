@@ -66,6 +66,18 @@ describe("Chat view context", () => {
     expect((await exchange()).context?.marketId).toBe("de");
   });
 
+  it("keeps each question labelled with the view it was asked from", async () => {
+    window.history.replaceState(null, "", "?market=de&period=2026-03");
+    const user = setup();
+    await ask(user, "Why?");
+    await exchange();
+
+    await visit("?market=fr");
+    expect(screen.getByRole("article")).toHaveTextContent(
+      "Asked about: Germany · Mar 2026",
+    );
+  });
+
   it("describes the input with what it's about", () => {
     setup();
     expect(input()).toHaveAccessibleDescription(

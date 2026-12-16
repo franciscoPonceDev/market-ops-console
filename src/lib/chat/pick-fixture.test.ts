@@ -59,4 +59,38 @@ describe("pickFixture with the view context", () => {
     const context = { marketId: "de", period: "2026-02" };
     expect(pickFixture("Why is it down here?", context).id).toBe("default");
   });
+
+  it.each(["Here's a question: is it sunny?", "Here’s one: is it sunny?"])(
+    "doesn't read an opening 'here's' as the view: %s",
+    (question) => {
+      expect(pick(question)).toBe("default");
+    },
+  );
+
+  it("falls back to the default when a product is in view", () => {
+    const context = { ...germany, productId: "nuvora" };
+    expect(pickFixture("Why is it down here?", context).id).toBe("default");
+  });
+
+  describe("when a keyword matches too", () => {
+    const canada = { marketId: "ca", period: "2026-05" };
+
+    it.each(["Is this market at risk?", "Give me an overview of this market"])(
+      "doesn't answer about other markets only: %s",
+      (question) => {
+        expect(pick(question, canada)).toBe("default");
+      },
+    );
+
+    it("keeps the keyword's answer when the question doesn't point at the view", () => {
+      expect(pick("Which markets are at risk?", canada)).toBe("at-risk");
+    });
+
+    it.each([
+      ["Will sales grow here next year?", "next-year"],
+      ["Force error here", "error"],
+    ])("keeps an answer that cites nothing: %s", (question, id) => {
+      expect(pick(question, canada)).toBe(id);
+    });
+  });
 });
