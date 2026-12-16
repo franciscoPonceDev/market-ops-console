@@ -1,8 +1,8 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { RegionCard } from "./region-card";
+import { RegionCard, type RegionCardMarket } from "./region-card";
 
-const markets = [
+const markets: RegionCardMarket[] = [
   {
     id: "de",
     name: "Germany",

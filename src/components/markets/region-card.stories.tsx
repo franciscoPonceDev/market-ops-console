@@ -1,6 +1,9 @@
 import preview from "../../../.storybook/preview";
 import data from "@/data/data.json";
+import { DatasetSchema } from "@/lib/schemas/dataset";
 import { RegionCard } from "./region-card";
+
+const { markets } = DatasetSchema.parse(data);
 
 const meta = preview.meta({
   title: "Markets/Region card",
@@ -10,6 +13,6 @@ const meta = preview.meta({
 export const Europe = meta.story({
   args: {
     region: { id: "eu", name: "Europe" },
-    markets: data.markets.filter((market) => market.regionId === "eu"),
+    markets: markets.filter((market) => market.regionId === "eu"),
   },
 });

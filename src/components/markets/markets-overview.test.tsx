@@ -2,14 +2,17 @@ import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import data from "@/data/data.json";
 import { formatRevenue, formatSignedPercent } from "@/lib/format";
+import { DatasetSchema } from "@/lib/schemas/dataset";
 import { MarketsOverview } from "./markets-overview";
+
+const dataset = DatasetSchema.parse(data);
 
 function renderOverview() {
   return render(
     <MarketsOverview
-      regions={data.regions}
-      markets={data.markets}
-      period={data.meta.latestPeriod}
+      regions={dataset.regions}
+      markets={dataset.markets}
+      period={dataset.meta.latestPeriod}
     />,
   );
 }

@@ -4,7 +4,7 @@ import { formatRevenue, formatSignedPercent } from "@/lib/format";
 import type { Market, Region } from "@/lib/schemas/dataset";
 
 export type RegionCardMarket = Pick<Market, "id" | "name"> & {
-  kpis: Pick<Market["kpis"], "revenue" | "growthPct"> & { status: string };
+  kpis: Pick<Market["kpis"], "revenue" | "growthPct" | "status">;
 };
 
 const HEAD =
