@@ -1,11 +1,6 @@
 import type { Metadata } from "next";
-import { Atkinson_Hyperlegible_Next } from "next/font/google";
+import { atkinson } from "./fonts";
 import "./globals.css";
-
-const atkinson = Atkinson_Hyperlegible_Next({
-  variable: "--font-atkinson",
-  subsets: ["latin"],
-});
 
 export const metadata: Metadata = {
   title: "Market Operations Console",

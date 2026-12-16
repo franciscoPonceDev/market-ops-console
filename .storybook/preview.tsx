@@ -1,14 +1,8 @@
 import { definePreview } from "@storybook/nextjs-vite";
 import addonA11y from "@storybook/addon-a11y";
 import addonDocs from "@storybook/addon-docs";
-import { Atkinson_Hyperlegible_Next } from "next/font/google";
+import { atkinson } from "../src/app/fonts";
 import "../src/app/globals.css";
-
-// Same font as the app's root layout, so stories render with the real face.
-const atkinson = Atkinson_Hyperlegible_Next({
-  variable: "--font-atkinson",
-  subsets: ["latin"],
-});
 
 export default definePreview({
   addons: [addonA11y(), addonDocs()],
