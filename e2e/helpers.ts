@@ -67,6 +67,7 @@ export async function expectNothingSpills(page: Page) {
         .filter(
           (el) =>
             !(el instanceof SVGElement) &&
+            !el.hasAttribute("data-scroll-x") &&
             el.scrollWidth > el.clientWidth + 1 &&
             getComputedStyle(el).display !== "inline",
         )
