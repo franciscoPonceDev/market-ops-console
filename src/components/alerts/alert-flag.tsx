@@ -1,8 +1,7 @@
 import { Bell, Siren } from "lucide-react";
 import { cn } from "@/lib/cn";
-import type { AlertRule } from "@/lib/schemas/alerts";
-
-export type Severity = AlertRule["severity"];
+import { IconKey } from "@/components/ui/icon-key";
+import type { Severity } from "@/lib/schemas/alerts";
 
 // Different shapes from the status icons, and from each other, so colour carries nothing alone.
 const PRESENTATION = {
@@ -40,24 +39,11 @@ export function AlertFlag({
 export function AlertKey({ shown }: { shown: ReadonlySet<Severity> }) {
   if (shown.size === 0) return null;
   return (
-    <ul
-      aria-label="Alert key"
-      className="flex flex-wrap gap-x-4 gap-y-1 text-small text-ink"
-    >
-      {(["critical", "warning"] as const)
+    <IconKey
+      label="Alert key"
+      items={(["critical", "warning"] as const)
         .filter((severity) => shown.has(severity))
-        .map((severity) => {
-          const { label, Icon, colour } = PRESENTATION[severity];
-          return (
-            <li key={severity} className="flex items-center gap-1">
-              <Icon
-                aria-hidden="true"
-                className={cn("size-4 shrink-0", colour)}
-              />
-              {label}
-            </li>
-          );
-        })}
-    </ul>
+        .map((severity) => PRESENTATION[severity])}
+    />
   );
 }

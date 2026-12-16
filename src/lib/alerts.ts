@@ -1,9 +1,18 @@
 import { roundPoints } from "@/lib/format";
-import type { AlertRule } from "@/lib/schemas/alerts";
+import { KPI_LABELS } from "@/lib/kpi-scale";
+import type { AlertRule, Severity } from "@/lib/schemas/alerts";
 import type { Dataset, Market } from "@/lib/schemas/dataset";
 import { totals } from "@/lib/selectors";
 
 export type Breach = { rule: AlertRule; value: number };
+
+/** The worst severity of each breaching market, by market id. */
+export type AlertFlags = Readonly<Partial<Record<string, Severity>>>;
+
+export const RULE_METRIC_LABELS: Record<AlertRule["metric"], string> = {
+  attainment: KPI_LABELS.attainment,
+  growth: "Growth",
+};
 
 const covers = (scope: string, { id, regionId }: Market) =>
   scope === "all" || scope === `region:${regionId}` || scope === `market:${id}`;

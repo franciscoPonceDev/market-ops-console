@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { InPlaceLink } from "@/components/ui/in-place-link";
 import { TEXT_LINK } from "@/components/ui/text-link";
-import { breaches, type Breach } from "@/lib/alerts";
+import { breaches, RULE_METRIC_LABELS, type Breach } from "@/lib/alerts";
 import { formatPercent, formatSignedPercent } from "@/lib/format";
 import type { Dataset } from "@/lib/schemas/dataset";
 import { marketsFor, type Node } from "@/lib/selectors";
@@ -15,9 +15,8 @@ import { SaveMessage } from "./save-message";
 import { useAlertRules, useSaveAlertRules } from "./use-alert-rules";
 
 function describeBreach({ rule, value }: Breach): string {
-  const growth = rule.metric === "growth";
-  const format = growth ? formatSignedPercent : formatPercent;
-  return `${growth ? "Growth" : "Vs forecast"} ${format(value)} is ${rule.operator} ${format(rule.threshold)}`;
+  const format = rule.metric === "growth" ? formatSignedPercent : formatPercent;
+  return `${RULE_METRIC_LABELS[rule.metric]} ${format(value)} is ${rule.operator} ${format(rule.threshold)}`;
 }
 
 /** The alert rules, and the markets in view that breach them. */

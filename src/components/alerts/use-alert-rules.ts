@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useCallback, useMemo } from "react";
-import { breaches } from "@/lib/alerts";
+import { useCallback } from "react";
+import { breaches, type AlertFlags } from "@/lib/alerts";
 import { alertSettingsSchema, type AlertRule } from "@/lib/schemas/alerts";
 import type { Dataset } from "@/lib/schemas/dataset";
 
@@ -57,29 +57,21 @@ export function useSaveAlertRules() {
   });
 }
 
-type Severity = AlertRule["severity"];
-
-const NO_FLAGS: ReadonlyMap<string, Severity> = new Map();
-
-/** The worst severity of each market breaching a saved rule. Its reader redraws only when the flags change. */
+/** The markets breaching a saved rule; undefined while loading or when there are none. Its reader redraws only when the flags change. */
 export function useAlertFlags(
   dataset: Dataset,
   { period, productId }: { period: string; productId?: string },
-): ReadonlyMap<string, Severity> {
-  // A plain object, so an unchanged result keeps its identity; undefined, as while loading, when nothing breaches.
+): AlertFlags | undefined {
+  // A plain object, not a Map, so the query keeps its identity when nothing changed.
   const select = useCallback(
-    (rules: AlertRule[]) => {
+    (rules: AlertRule[]): AlertFlags | undefined => {
       const found = breaches(dataset, rules, { period, productId });
       if (found.size === 0) return undefined;
       return Object.fromEntries(
-        [...found].map(([id, own]) => [id, own[0]?.rule.severity ?? "warning"]),
+        [...found].map(([id, own]) => [id, own[0]?.rule.severity]),
       );
     },
     [dataset, period, productId],
   );
-  const { data } = useAlertRules(dataset, select);
-  return useMemo(
-    () => (data ? new Map(Object.entries(data)) : NO_FLAGS),
-    [data],
-  );
+  return useAlertRules(dataset, select).data;
 }

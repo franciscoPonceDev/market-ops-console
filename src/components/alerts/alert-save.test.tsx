@@ -3,16 +3,15 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 import { server } from "@/mocks/server";
-import { goOffline, renderPanel, rule, useAlertsApi } from "./alert-test-utils";
+import {
+  goOffline,
+  openForm,
+  renderPanel,
+  rule,
+  useAlertsApi,
+} from "./alert-test-utils";
 
 const editor = () => screen.getByRole("button", { name: "Edit rules" });
-
-async function openForm() {
-  await userEvent.click(
-    await screen.findByRole("button", { name: "Edit rules" }),
-  );
-  await screen.findByRole("button", { name: "Save rules" });
-}
 
 const saveButton = () => screen.getByRole("button", { name: "Save rules" });
 const failNext = () =>

@@ -20,6 +20,7 @@ const AlertRuleFields = z.object({
 });
 
 export type AlertRule = z.infer<typeof AlertRuleFields>;
+export type Severity = AlertRule["severity"];
 
 /** The whole saved list, checked against the dataset. Shared by the form and the route. */
 export function alertSettingsSchema(dataset: {

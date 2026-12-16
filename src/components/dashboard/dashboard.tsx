@@ -85,7 +85,7 @@ function DashboardView({ dataset }: { dataset: Dataset }) {
   const { marketId, productId } = view.node;
   const hrefAt = useCellHref(current, productId);
   const flags = useAlertFlags(dataset, { period: view.period, productId });
-  const flag = marketId ? flags.get(marketId) : undefined;
+  const flag = marketId ? flags?.[marketId] : undefined;
   const compared = resolveCompare(dataset, view.node, compare);
   const ignored = [...view.ignored, ...compared.ignored];
   const radar = (

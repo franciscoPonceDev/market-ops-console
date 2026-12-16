@@ -1,4 +1,5 @@
-import { AlertFlag, type Severity } from "@/components/alerts/alert-flag";
+import { AlertFlag } from "@/components/alerts/alert-flag";
+import type { Severity } from "@/lib/schemas/alerts";
 import { Card } from "@/components/ui/card";
 import { InPlaceLink } from "@/components/ui/in-place-link";
 import { StatusPill } from "@/components/ui/status-pill";

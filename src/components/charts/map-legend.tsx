@@ -1,3 +1,4 @@
+import { IconKey } from "@/components/ui/icon-key";
 import { presentationFor } from "@/components/ui/status-pill";
 import { STATUSES } from "@/lib/status";
 import type { KpiScale, StepIndex } from "@/lib/kpi-scale";
@@ -70,19 +71,12 @@ export function MapLegend({
 /** The status icons, so the chips and the table read the same way. */
 export function StatusKey({ label = "Status key" }: { label?: string }) {
   return (
-    <ul
-      aria-label={label}
-      className="flex flex-wrap gap-x-4 gap-y-1 text-small text-ink"
-    >
-      {STATUSES.map((status) => {
+    <IconKey
+      label={label}
+      items={STATUSES.map((status) => {
         const { label, Icon, mark } = presentationFor(status);
-        return (
-          <li key={status} className="flex items-center gap-1">
-            <Icon aria-hidden="true" className={`size-4 shrink-0 ${mark}`} />
-            {label}
-          </li>
-        );
+        return { label, Icon, colour: mark };
       })}
-    </ul>
+    />
   );
 }

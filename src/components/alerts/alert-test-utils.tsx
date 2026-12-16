@@ -1,5 +1,6 @@
 import { onlineManager } from "@tanstack/react-query";
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { onTestFinished } from "vitest";
 import { dataset } from "@/components/chat/chat-test-utils";
@@ -30,6 +31,13 @@ export function goOffline() {
   onlineManager.setOnline(false);
   onTestFinished(() => onlineManager.setOnline(true));
   server.use(http.all("*/api/alerts", () => HttpResponse.error()));
+}
+
+export async function openForm() {
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Edit rules" }),
+  );
+  await screen.findByRole("button", { name: "Save rules" });
 }
 
 export function renderPanel({

@@ -1,4 +1,4 @@
-import type { Severity } from "@/components/alerts/alert-flag";
+import type { AlertFlags } from "@/lib/alerts";
 import { formatPeriod } from "@/lib/format";
 import type { Dataset } from "@/lib/schemas/dataset";
 import { totals, type Node } from "@/lib/selectors";
@@ -19,7 +19,7 @@ export function MarketsOverview({
   node: Node;
   hrefFor: (node: Node) => string;
   /** Markets breaching an alert rule. */
-  flags?: ReadonlyMap<string, Severity>;
+  flags?: AlertFlags;
 }) {
   const { productId, regionId } = node;
   const showStatus = statusApplies(dataset, { period, productId });
@@ -57,7 +57,7 @@ export function MarketsOverview({
                   revenue: at?.actual ?? null,
                   growthPct: at?.yoyPct ?? null,
                   status: market.kpis.status,
-                  alert: flags?.get(market.id),
+                  alert: flags?.[market.id],
                 };
               })}
           />

@@ -9,6 +9,8 @@ import {
   type UseFormRegisterReturn,
 } from "react-hook-form";
 import { Button } from "@/components/ui/button";
+import { FIELD_CONTROL } from "@/components/ui/field-control";
+import { RULE_METRIC_LABELS } from "@/lib/alerts";
 import {
   alertSettingsSchema,
   MAX_RULES,
@@ -16,8 +18,7 @@ import {
 } from "@/lib/schemas/alerts";
 import type { Dataset } from "@/lib/schemas/dataset";
 
-const CONTROL =
-  "min-h-8 rounded-control border border-control bg-surface px-2 text-body text-ink aria-invalid:border-off-track-mark";
+const CONTROL = `${FIELD_CONTROL} aria-invalid:border-off-track-mark`;
 
 const NEW_RULE: AlertRule = {
   metric: "attainment",
@@ -29,8 +30,6 @@ const NEW_RULE: AlertRule = {
 
 // The range and duplicate checks read several fields, so changing one of these rechecks the whole list.
 const RECHECK = { deps: "rules" } as const;
-
-const COUNT = new Intl.PluralRules("en-US");
 
 function Field({
   id,
@@ -148,9 +147,8 @@ export function AlertForm({
     >
       {count > 0 ? (
         <p role="alert" className="text-body text-off-track-text">
-          {count}{" "}
-          {COUNT.select(count) === "one" ? "problem stops" : "problems stop"}{" "}
-          the rules being saved.
+          {count} {count === 1 ? "problem stops" : "problems stop"} the rules
+          being saved.
         </p>
       ) : null}
       {fields.map((item, index) => {
@@ -170,8 +168,8 @@ export function AlertForm({
                   {...props}
                   field={register(`rules.${index}.metric`, RECHECK)}
                   options={[
-                    ["attainment", "Vs forecast"],
-                    ["growth", "Growth"],
+                    ["attainment", RULE_METRIC_LABELS.attainment],
+                    ["growth", RULE_METRIC_LABELS.growth],
                   ]}
                 />
               )}

@@ -2,7 +2,8 @@
 
 import dynamic from "next/dynamic";
 import { Suspense, useMemo, useState } from "react";
-import { AlertKey, type Severity } from "@/components/alerts/alert-flag";
+import { AlertKey } from "@/components/alerts/alert-flag";
+import type { AlertFlags } from "@/lib/alerts";
 import { Card } from "@/components/ui/card";
 import { RadioRow } from "@/components/ui/radio-row";
 import { KPI_LABELS } from "@/lib/kpi-scale";
@@ -42,7 +43,7 @@ export function MarketMap({
   kpi: Metric;
   hrefFor: (node: Node) => string;
   onSelectKpi: (kpi: Metric) => void;
-  flags?: ReadonlyMap<string, Severity>;
+  flags?: AlertFlags;
 }) {
   const { regionId, productId } = node;
   // Hovering changes other state, not this: the scale spans every market and month.

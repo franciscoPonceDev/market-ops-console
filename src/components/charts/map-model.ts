@@ -1,4 +1,6 @@
-import { severityLabel, type Severity } from "@/components/alerts/alert-flag";
+import { severityLabel } from "@/components/alerts/alert-flag";
+import type { AlertFlags } from "@/lib/alerts";
+import type { Severity } from "@/lib/schemas/alerts";
 import { presentationFor } from "@/components/ui/status-pill";
 import {
   METRIC_PHRASES,
@@ -51,7 +53,7 @@ export function mapModel(
     node: Node;
     period: string;
     kpi: Metric;
-    flags?: ReadonlyMap<string, Severity>;
+    flags?: AlertFlags;
   },
 ): MapModel {
   const { periods, rows: matrix } = heatMapMatrix(dataset, {
@@ -82,7 +84,7 @@ export function mapModel(
         const state = status
           ? `, ${presentationFor(status).label.toLowerCase()}`
           : "";
-        const alert = flags?.get(market.id);
+        const alert = flags?.[market.id];
         const flagged = alert ? `, ${severityLabel(alert).toLowerCase()}` : "";
         return {
           id: market.id,

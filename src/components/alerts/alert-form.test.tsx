@@ -2,14 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { dataset } from "@/components/chat/chat-test-utils";
-import { renderPanel, rule, useAlertsApi } from "./alert-test-utils";
-
-async function openForm() {
-  await userEvent.click(
-    await screen.findByRole("button", { name: "Edit rules" }),
-  );
-  await screen.findByRole("button", { name: "Save rules" });
-}
+import { openForm, renderPanel, rule, useAlertsApi } from "./alert-test-utils";
 
 const rows = () => screen.queryAllByRole("group", { name: /^Rule \d+$/ });
 const row = (n: number) => screen.getByRole("group", { name: `Rule ${n}` });
