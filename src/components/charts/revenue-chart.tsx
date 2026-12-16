@@ -12,16 +12,12 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import type { Anomaly } from "@/lib/anomalies";
+import { anomaliesAt, type Anomaly } from "@/lib/anomalies";
 import { formatPeriod, revenueFormatFor } from "@/lib/format";
 import { RevenueTable } from "./revenue-chart-table";
+import { SERIES, type RevenuePoint } from "./revenue-series";
 
-export type RevenuePoint = {
-  period: string;
-  actual: number;
-  forecast: number;
-  priorYear: number;
-};
+export type { RevenuePoint };
 
 // The size before the chart is measured; the style then fills the card.
 const SIZE = { width: 640, height: 240 };
@@ -33,31 +29,6 @@ const END_PADDING = { left: 10, right: 10 };
 const TICK = { fill: "var(--muted)" };
 
 type FormatAmount = (amount: number) => string;
-
-/** The three series, told apart by dash pattern as well as colour. */
-const SERIES = [
-  {
-    key: "actual",
-    name: "Actual",
-    style: "solid",
-    dash: "0",
-    colour: "text-accent",
-  },
-  {
-    key: "forecast",
-    name: "Forecast",
-    style: "dashed",
-    dash: "6 4",
-    colour: "text-ink",
-  },
-  {
-    key: "priorYear",
-    name: "Prior year",
-    style: "dotted",
-    dash: "2 3",
-    colour: "text-muted",
-  },
-] as const;
 
 function summarize(
   label: string,
@@ -76,9 +47,6 @@ function summarize(
 function describeMonth(point: RevenuePoint, format: FormatAmount): string {
   return `${formatPeriod(point.period)}: actual ${format(point.actual)}, forecast ${format(point.forecast)}, prior year ${format(point.priorYear)}.`;
 }
-
-const notesFor = (anomalies: Anomaly[], period: string) =>
-  anomalies.filter((a) => a.period === period).map((a) => a.text);
 
 // Above the lines, so the markers aren't drawn over.
 const POINTS_Z_INDEX = 700;
@@ -106,15 +74,10 @@ function MonthPoints({
   if (!xScale || !yScale || !plot) return null;
   const tabStop = cursor ?? selected;
 
-  // Choosing the selected month again would only repeat the URL.
-  const select = (period: string) => {
-    if (period !== selected) onSelect(period);
-  };
-
   function onKeyDown(event: KeyboardEvent, index: number, period: string) {
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
-      select(period);
+      onSelect(period);
       return;
     }
     // Alt+Left is the browser's Back.
@@ -142,7 +105,7 @@ function MonthPoints({
         const left = Math.max(x - step / 2, plot.x);
         const right = Math.min(x + step / 2, plot.x + plot.width);
         const current = point.period === selected;
-        const notes = notesFor(anomalies, point.period);
+        const notes = anomaliesAt(anomalies, point.period).map((a) => a.text);
         const size = current ? 8 : 6;
         return (
           <g
@@ -155,7 +118,7 @@ function MonthPoints({
             }}
             onFocus={() => setCursor(point.period)}
             onBlur={() => setCursor(null)}
-            onClick={() => select(point.period)}
+            onClick={() => onSelect(point.period)}
             onKeyDown={(event) => onKeyDown(event, index, point.period)}
             aria-label={[describeMonth(point, format), ...notes].join(" ")}
             aria-current={current ? "true" : undefined}
@@ -217,6 +180,10 @@ export function RevenueChart({
   onSelect: (period: string) => void;
 }) {
   const current = points.find((point) => point.period === selected);
+  // Choosing the selected month again would only repeat the URL.
+  const select = (period: string) => {
+    if (period !== selected) onSelect(period);
+  };
   const format = revenueFormatFor(
     points.flatMap((p) => [p.actual, p.forecast, p.priorYear]),
   );
@@ -287,7 +254,7 @@ export function RevenueChart({
             anomalies={anomalies}
             selected={selected}
             format={format}
-            onSelect={onSelect}
+            onSelect={select}
           />
         </LineChart>
       </div>
@@ -314,7 +281,7 @@ export function RevenueChart({
         anomalies={anomalies}
         selected={selected}
         format={format}
-        onSelect={onSelect}
+        onSelect={select}
       />
     </div>
   );

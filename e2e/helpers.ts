@@ -9,6 +9,17 @@ export async function openDashboard(page: Page, url = "/") {
   await expect(dashboardHeading(page)).toBeVisible();
 }
 
+export const AXE_TAGS = [
+  "wcag2a",
+  "wcag2aa",
+  "wcag21a",
+  "wcag21aa",
+  "wcag22aa",
+];
+
+export const openChartTable = (page: Page) =>
+  page.getByRole("button", { name: "View as table" }).click();
+
 /** No sideways page scroll, no table wider than its container, and no text spilling out of a cell or box. */
 export async function expectNothingSpills(page: Page) {
   const overflow = await page.evaluate(

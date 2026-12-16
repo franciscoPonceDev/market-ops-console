@@ -1,8 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { openDashboard } from "./helpers";
+import { AXE_TAGS, openDashboard } from "./helpers";
 
-const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const CANVAS = { light: "rgb(238, 241, 242)", dark: "rgb(16, 25, 29)" };
 
 async function activeId(page: Page): Promise<string> {

@@ -1,8 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { openDashboard } from "./helpers";
-
-const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+import { AXE_TAGS, openChartTable, openDashboard } from "./helpers";
 
 test("keyboard only: choose March on the chart, then Back returns", async ({
   page,
@@ -43,7 +41,7 @@ for (const scheme of ["light", "dark"] as const) {
     await expect(
       page.getByRole("button", { name: /^Mar 2026:/ }),
     ).toBeVisible();
-    await page.getByRole("button", { name: "View as table" }).click();
+    await openChartTable(page);
     // Germany's products table scrolls in its own card at this width, so only the page and the chart's table are checked.
     const spill = await page
       .getByRole("table", { name: "Revenue, Germany" })
@@ -95,7 +93,7 @@ for (const width of [320, 1280]) {
   }) => {
     await page.setViewportSize({ width, height: 800 });
     await openDashboard(page, "/?market=it&product=zephyra&period=2025-01");
-    await page.getByRole("button", { name: "View as table" }).click();
+    await openChartTable(page);
     const table = page.getByRole("table", { name: /^Revenue, / });
     await expect(table).toContainText("$85,627");
     // Compared as fractions: scrollWidth and clientWidth round differently here.

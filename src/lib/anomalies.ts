@@ -14,3 +14,6 @@ export function anomaliesFor(dataset: Dataset, node: Node): Anomaly[] {
     })),
   );
 }
+
+export const anomaliesAt = (anomalies: Anomaly[], period: string) =>
+  anomalies.filter((anomaly) => anomaly.period === period);

@@ -1,8 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { openDashboard } from "./helpers";
-
-const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+import { AXE_TAGS, openDashboard } from "./helpers";
 
 const composer = (page: Page) =>
   page.getByRole("textbox", { name: "Ask about the portfolio" });

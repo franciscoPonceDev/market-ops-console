@@ -4,9 +4,9 @@ import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { TIGHT_CELL, TIGHT_HEAD } from "@/components/ui/table-cell";
 import { TEXT_LINK } from "@/components/ui/text-link";
-import type { Anomaly } from "@/lib/anomalies";
+import { anomaliesAt, type Anomaly } from "@/lib/anomalies";
 import { formatPeriod } from "@/lib/format";
-import type { RevenuePoint } from "./revenue-chart";
+import { SERIES, type RevenuePoint } from "./revenue-series";
 
 const capitalize = (word: string) =>
   word.charAt(0).toUpperCase() + word.slice(1);
@@ -50,9 +50,9 @@ export function RevenueTable({
                 <th scope="col" className={`${TIGHT_HEAD} text-left`}>
                   Month
                 </th>
-                {["Actual", "Forecast", "Prior year"].map((name) => (
+                {SERIES.map(({ key, name }) => (
                   <th
-                    key={name}
+                    key={key}
                     scope="col"
                     className={`${TIGHT_HEAD} text-right`}
                   >
@@ -64,9 +64,9 @@ export function RevenueTable({
             <tbody>
               {points.map((point) => {
                 const current = point.period === selected;
-                const types = anomalies
-                  .filter((a) => a.period === point.period)
-                  .map((a) => capitalize(a.type));
+                const types = anomaliesAt(anomalies, point.period).map((a) =>
+                  capitalize(a.type),
+                );
                 return (
                   <tr
                     key={point.period}
@@ -80,9 +80,7 @@ export function RevenueTable({
                       <button
                         type="button"
                         aria-current={current ? "true" : undefined}
-                        onClick={() => {
-                          if (!current) onSelect(point.period);
-                        }}
+                        onClick={() => onSelect(point.period)}
                         className={`${TEXT_LINK} min-h-6`}
                       >
                         {formatPeriod(point.period)}
@@ -96,16 +94,14 @@ export function RevenueTable({
                         </span>
                       ) : null}
                     </th>
-                    {[point.actual, point.forecast, point.priorYear].map(
-                      (value, i) => (
-                        <td
-                          key={i}
-                          className={`${TIGHT_CELL} text-right text-ink`}
-                        >
-                          {format(value)}
-                        </td>
-                      ),
-                    )}
+                    {SERIES.map(({ key }) => (
+                      <td
+                        key={key}
+                        className={`${TIGHT_CELL} text-right text-ink`}
+                      >
+                        {format(point[key])}
+                      </td>
+                    ))}
                   </tr>
                 );
               })}

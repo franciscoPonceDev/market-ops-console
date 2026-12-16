@@ -1,14 +1,25 @@
 import { PERIOD_PATTERN } from "./period";
 
+// Building a formatter is slow and a chart formats over a hundred values per render, so each is built once.
+const numberFormats = new Map<string, Intl.NumberFormat>();
+const periodFormats = new Map<string, Intl.DateTimeFormat>();
+
 /** Intl number text with a true minus and no negative zero. */
 function formatNumber(
   value: number,
   locale: string,
   options: Intl.NumberFormatOptions,
 ): string {
-  return new Intl.NumberFormat(locale, { signDisplay: "negative", ...options })
-    .format(value)
-    .replace("-", "−");
+  const key = `${locale} ${JSON.stringify(options)}`;
+  let formatter = numberFormats.get(key);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(locale, {
+      signDisplay: "negative",
+      ...options,
+    });
+    numberFormats.set(key, formatter);
+  }
+  return formatter.format(value).replace("-", "−");
 }
 
 const USD = { style: "currency", currency: "USD" } as const;
@@ -75,11 +86,16 @@ export function formatSignedPercent(points: number, locale = "en-US"): string {
 export function formatPeriod(period: string, locale = "en-US"): string {
   const match = PERIOD_PATTERN.exec(period);
   if (!match) return period;
-  return new Intl.DateTimeFormat(locale, {
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(Date.UTC(Number(match[1]), Number(match[2]) - 1));
+  let formatter = periodFormats.get(locale);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(locale, {
+      month: "short",
+      year: "numeric",
+      timeZone: "UTC",
+    });
+    periodFormats.set(locale, formatter);
+  }
+  return formatter.format(Date.UTC(Number(match[1]), Number(match[2]) - 1));
 }
 
 /** A signed change, or a dash where it can't be computed. */

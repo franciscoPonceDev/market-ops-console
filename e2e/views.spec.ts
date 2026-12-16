@@ -1,8 +1,12 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
-import { expectNothingSpills, openDashboard } from "./helpers";
+import { expect, test } from "@playwright/test";
+import {
+  AXE_TAGS,
+  expectNothingSpills,
+  openChartTable,
+  openDashboard,
+} from "./helpers";
 
-const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const VIEWS = [
   "/?market=de&period=2026-05",
   "/?mode=analyst",
@@ -11,9 +15,6 @@ const VIEWS = [
 
 // The largest product revenue in the dataset, on the selected row: the widest the products table gets.
 const WIDEST_PRODUCTS = "/?market=cn&product=veltrix&period=2025-10";
-
-const openChartTable = (page: Page) =>
-  page.getByRole("button", { name: "View as table" }).click();
 
 test("an invalid link shows the portfolio and says what was ignored", async ({
   page,
