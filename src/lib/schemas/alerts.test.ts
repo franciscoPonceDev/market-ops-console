@@ -29,7 +29,11 @@ describe("alert rules schema", () => {
 
 describe("alert rule threshold", () => {
   it("asks for a number when the field is empty", () => {
-    const result = parse(rule, { ...rule, threshold: NaN });
+    const result = parse(rule, {
+      ...rule,
+      severity: "critical",
+      threshold: NaN,
+    });
     expect(paths(result)).toEqual(["1.threshold"]);
     expect(result.error?.issues[0]?.message).toBe("Enter a number.");
   });
@@ -90,7 +94,11 @@ describe("duplicate alert rules", () => {
   });
 
   it("is still found while another row is invalid", () => {
-    const result = parse({ ...rule, threshold: NaN, scope: "market:de" }, rule, rule);
+    const result = parse(
+      { ...rule, threshold: NaN, scope: "market:de" },
+      rule,
+      rule,
+    );
     expect(paths(result)).toEqual(["0.threshold", "2.scope"]);
   });
 });
