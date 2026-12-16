@@ -1,7 +1,30 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+
+const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 const composer = (page: Page) =>
   page.getByRole("textbox", { name: "Ask about the portfolio" });
+
+async function ask(page: Page, question: string) {
+  await composer(page).fill(question);
+  await composer(page).press("Enter");
+}
+
+const conversation = (page: Page) =>
+  page.getByRole("region", { name: "Conversation" });
+const sources = (page: Page) =>
+  page.getByRole("list", { name: "From the dataset" }).getByRole("listitem");
+
+/** An at-risk answer on screen, finished, with its four sources. */
+async function finishedAnswer(page: Page) {
+  await ask(page, "Which markets are at risk?");
+  await expect(
+    page.getByText("High confidence", { exact: true }),
+  ).toBeVisible();
+  await expect(sources(page)).toHaveCount(4);
+  await expect(page.getByRole("button", { name: "Send" })).toBeVisible();
+}
 
 async function scrollPageToBottom(page: Page) {
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
@@ -55,4 +78,235 @@ test("the sticky header fits on one row at 1024px and stays on top", async ({
 
   await scrollPageToBottom(page);
   expect((await header.boundingBox())?.y).toBe(0);
+});
+
+test("asking streams an answer, and a citation updates the URL without losing the chat", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await ask(page, "Which markets are at risk?");
+
+  const surface = page.getByText("AI-generated").locator("..");
+  await expect(page.getByRole("button", { name: "Stop" })).toBeVisible();
+  await expect(surface).toContainText("Three markets");
+  await expect(page.getByText("High confidence", { exact: true })).toHaveCount(
+    0,
+  );
+
+  await expect(
+    page.getByText("High confidence", { exact: true }),
+  ).toBeVisible();
+  await expect(sources(page)).toHaveCount(4);
+  await expect(page.getByRole("button", { name: "Send" })).toBeVisible();
+
+  await page.evaluate(() => Object.assign(window, { stillHere: true }));
+  await page.getByRole("link", { name: /Germany · Mar 2026/ }).click();
+  await expect(page).toHaveURL(/\?market=de&period=2026-03$/);
+  await expect(
+    page.getByRole("heading", { level: 3, name: "Which markets are at risk?" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("High confidence", { exact: true }),
+  ).toBeVisible();
+
+  await page.goBack();
+  await expect(page).toHaveURL("/");
+  await expect(
+    page.getByRole("heading", { level: 3, name: "Which markets are at risk?" }),
+  ).toBeVisible();
+  expect(await page.evaluate(() => "stillHere" in window)).toBe(true);
+});
+
+test("Stop keeps the partial answer, marks it, and nothing more arrives", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await ask(page, "Give me a full summary");
+  const surface = page.getByText("AI-generated").locator("..");
+  await expect(surface).toContainText("Here's the portfolio");
+  const aborted = page.waitForEvent("requestfailed", (request) =>
+    request.url().endsWith("/api/chat"),
+  );
+  await page.getByRole("button", { name: "Stop" }).click();
+  await aborted;
+
+  await expect(page.getByText("Stopped", { exact: true })).toBeVisible();
+  await expect(page.getByText("High confidence", { exact: true })).toHaveCount(
+    0,
+  );
+  const kept = await surface.innerText();
+  expect(kept).toContain("Here's the portfolio");
+
+  // The rest of the answer would take about three seconds to stream.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        let frames = 0;
+        const tick = () =>
+          ++frames < 60 ? requestAnimationFrame(tick) : resolve();
+        requestAnimationFrame(tick);
+      }),
+  );
+  expect(await surface.innerText()).toBe(kept);
+});
+
+test.describe("following the stream", () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+  // The summary takes several seconds to stream, twice.
+  test.setTimeout(60_000);
+  const SLOW = { timeout: 20_000 };
+
+  const gapToBottom = (page: Page) =>
+    conversation(page).evaluate(
+      (el) => el.scrollHeight - el.scrollTop - el.clientHeight,
+    );
+
+  test("follows at the bottom, lets go when the reader scrolls up, follows again on asking", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await ask(page, "Give me a full summary");
+
+    await expect
+      .poll(
+        async () =>
+          (await conversation(page).evaluate((el) => el.scrollTop)) > 0,
+        SLOW,
+      )
+      .toBe(true);
+    await expect.poll(() => gapToBottom(page), SLOW).toBeLessThanOrEqual(2);
+
+    const before = await conversation(page).evaluate((el) => {
+      el.scrollTop = 0;
+      return el.scrollHeight;
+    });
+    await expect
+      .poll(() => conversation(page).evaluate((el) => el.scrollHeight), SLOW)
+      .toBeGreaterThan(before);
+    expect(await conversation(page).evaluate((el) => el.scrollTop)).toBe(0);
+
+    await expect(page.getByRole("button", { name: "Send" })).toBeVisible(SLOW);
+    expect(await conversation(page).evaluate((el) => el.scrollTop)).toBe(0);
+
+    await ask(page, "Give me a full summary");
+    await expect
+      .poll(
+        async () =>
+          (await conversation(page).evaluate((el) => el.scrollTop)) > 0,
+        SLOW,
+      )
+      .toBe(true);
+    await expect.poll(() => gapToBottom(page), SLOW).toBeLessThanOrEqual(2);
+  });
+});
+
+test.describe("narrow layouts with an answer on screen", () => {
+  async function expectTextInsideCards(page: Page) {
+    const spilling = await page
+      .getByRole("list", { name: "From the dataset" })
+      .getByRole("link")
+      .evaluateAll((cards) =>
+        cards.flatMap((card) => {
+          const box = card.getBoundingClientRect();
+          return [...card.children]
+            .filter((child) => {
+              const range = document.createRange();
+              range.selectNodeContents(child);
+              const text = range.getBoundingClientRect();
+              return text.left < box.left - 1 || text.right > box.right + 1;
+            })
+            .map((child) => child.textContent);
+        }),
+      );
+    expect(spilling).toEqual([]);
+  }
+
+  test("at 320px: no sideways scroll, no overflowing text, equal side gaps", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto("/");
+    await finishedAnswer(page);
+
+    const overflow = await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+    await expectTextInsideCards(page);
+
+    const cards = [
+      page.getByText("AI-generated").locator(".."),
+      ...(await sources(page).getByRole("link").all()),
+    ];
+    const width = await page.evaluate(
+      () => document.documentElement.clientWidth,
+    );
+    for (const card of cards) {
+      const box = await card.boundingBox();
+      if (!box) throw new Error("card has no box");
+      expect(box.x).toBeGreaterThan(0);
+      expect(Math.abs(box.x - (width - box.x - box.width))).toBeLessThanOrEqual(
+        1,
+      );
+    }
+  });
+
+  test("in a 280px-wide panel no citation text overflows its card", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/");
+    await page.getByRole("separator", { name: "Resize assistant" }).focus();
+    await page.keyboard.press("Home");
+    await finishedAnswer(page);
+    const panel = await page
+      .getByRole("complementary", { name: "Assistant" })
+      .boundingBox();
+    expect(panel?.width).toBeCloseTo(280, 0);
+    await expectTextInsideCards(page);
+  });
+});
+
+test.describe("axe with answers on screen", () => {
+  async function expectNoViolations(page: Page) {
+    const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
+    expect(results.violations).toEqual([]);
+  }
+
+  for (const scheme of ["light", "dark"] as const) {
+    for (const [label, viewport] of [
+      ["desktop", { width: 1280, height: 800 }],
+      ["320px", { width: 320, height: 800 }],
+    ] as const) {
+      test(`a finished answer with citations: ${scheme}, ${label}`, async ({
+        page,
+      }) => {
+        await page.setViewportSize(viewport);
+        await page.emulateMedia({ colorScheme: scheme });
+        await page.goto("/");
+        await finishedAnswer(page);
+        await expectNoViolations(page);
+      });
+    }
+  }
+
+  test("an abstain answer", async ({ page }) => {
+    await page.goto("/");
+    await ask(page, "Will sales grow next year?");
+    await expect(
+      page.getByRole("heading", { name: "Can't answer from this data" }),
+    ).toBeVisible();
+    await expectNoViolations(page);
+  });
+
+  test("an error", async ({ page }) => {
+    await page.goto("/");
+    await ask(page, "Force error (demo)");
+    await expect(
+      page.getByRole("heading", { name: "Couldn't get an answer" }),
+    ).toBeVisible();
+    await expectNoViolations(page);
+  });
 });
