@@ -200,3 +200,54 @@ test.describe("page background", () => {
     });
   }
 });
+
+test.describe("region tables fit inside their cards", () => {
+  async function expectTablesFit(page: Page) {
+    const overflows = await page.getByRole("table").evaluateAll((tables) =>
+      tables.map((table) => {
+        const card = table.parentElement;
+        if (!card) throw new Error("table has no card");
+        return (
+          table.getBoundingClientRect().right -
+          card.getBoundingClientRect().right
+        );
+      }),
+    );
+    expect(overflows).toHaveLength(4);
+    for (const overflow of overflows) expect(overflow).toBeLessThanOrEqual(0);
+
+    // Fixed column widths can hide text spilling into the next cell.
+    const spilling = await page.locator("th, td").evaluateAll((cells) =>
+      cells
+        .filter((cell) => {
+          const range = document.createRange();
+          range.selectNodeContents(cell);
+          const text = range.getBoundingClientRect();
+          const style = getComputedStyle(cell);
+          const box = cell.getBoundingClientRect();
+          return (
+            text.left < box.left + parseFloat(style.paddingLeft) - 1 ||
+            text.right > box.right - parseFloat(style.paddingRight) + 1
+          );
+        })
+        .map((cell) => cell.textContent),
+    );
+    expect(spilling).toEqual([]);
+  }
+
+  for (const width of [320, 640, 768, 820, 1024, 1180, 1280]) {
+    test(`at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/");
+      await expectTablesFit(page);
+    });
+  }
+
+  test("at 1280px with the assistant at its widest", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/");
+    await page.getByRole("separator", { name: "Resize assistant" }).focus();
+    await page.keyboard.press("End");
+    await expectTablesFit(page);
+  });
+});

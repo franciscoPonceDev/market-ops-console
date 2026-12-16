@@ -16,7 +16,7 @@ export function Card({
     <div
       className={cn("rounded-card border border-line bg-surface", className)}
     >
-      <h2 id={titleId} className="px-4 pt-3 text-lead font-semibold text-ink">
+      <h2 id={titleId} className="px-3 pt-3 text-lead font-semibold text-ink">
         {title}
       </h2>
       {children}

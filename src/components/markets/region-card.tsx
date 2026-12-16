@@ -8,8 +8,9 @@ export type RegionCardMarket = {
   kpis: { revenue: number; growthPct: number; status: string };
 };
 
-const HEAD = "px-1 py-1 text-small font-medium text-muted sm:px-3";
-const CELL = "h-8 px-1 sm:px-3";
+const HEAD =
+  "px-1 py-1 text-small font-medium text-muted first:pl-3 last:pr-3 sm:px-2";
+const CELL = "h-8 px-1 first:pl-3 last:pr-3 sm:px-2";
 
 export function RegionCard({
   region,
@@ -21,13 +22,16 @@ export function RegionCard({
   const titleId = `region-${region.id}`;
   return (
     <Card title={region.name} titleId={titleId}>
-      <table aria-labelledby={titleId} className="mt-1 w-full text-body">
+      <table
+        aria-labelledby={titleId}
+        className="mt-1 w-full text-body sm:table-fixed"
+      >
         <thead>
           <tr className="border-b border-line">
-            <th scope="col" className={`${HEAD} text-left`}>
+            <th scope="col" className={`${HEAD} text-left sm:w-[32%]`}>
               Market
             </th>
-            <th scope="col" className={`${HEAD} text-left`}>
+            <th scope="col" className={`${HEAD} text-left sm:w-[28%]`}>
               Status
             </th>
             <th scope="col" className={`${HEAD} text-right`}>
