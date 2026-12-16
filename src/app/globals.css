@@ -43,7 +43,7 @@
 
   /* Sequential data ramp (5 steps) and the text drawn on each step */
   --seq-1: light-dark(#8cbcd0, #2f6377);
-  --seq-2: light-dark(#5d9fba, #417f96);
+  --seq-2: light-dark(#5d9fba, #3e7b91);
   --seq-3: light-dark(#2f7f9f, #5b9db5);
   --seq-4: light-dark(#0c607f, #82bbd0);
   --seq-5: light-dark(#054259, #b3dae8);
