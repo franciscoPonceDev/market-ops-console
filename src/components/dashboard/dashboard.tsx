@@ -1,7 +1,7 @@
 "use client";
 
 import { createSerializer } from "nuqs";
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { CompareRadar } from "@/components/charts/compare-radar";
 import { HeatMap } from "@/components/charts/heat-map";
 import { MarketMap } from "@/components/charts/market-map";
@@ -21,6 +21,15 @@ import { HealthHeader } from "./health-header";
 import { StatusNote } from "./status-note";
 
 const serialize = createSerializer(searchParams);
+
+/** A heat map cell links to its market in its own month. The function changes only with `search` or the product, so choosing another month leaves the cells alone. */
+function useCellHref(search: string, productId: string | undefined) {
+  return useCallback(
+    (marketId: string, period: string) =>
+      selectionHref({ marketId, productId, period }, search),
+    [search, productId],
+  );
+}
 
 /** Everything below the header that follows the URL. */
 export function Dashboard({ dataset }: { dataset: Dataset }) {
@@ -51,12 +60,7 @@ export function Dashboard({ dataset }: { dataset: Dataset }) {
   const hrefFor = (node: Node) =>
     selectionHref({ ...node, period: view.period }, current);
   const { marketId, productId } = view.node;
-  // A heat map cell links to its market in its own month.
-  const hrefAt = (cellMarketId: string, cellPeriod: string) =>
-    selectionHref(
-      { marketId: cellMarketId, productId, period: cellPeriod },
-      current,
-    );
+  const hrefAt = useCellHref(current, productId);
   const compared = resolveCompare(dataset, view.node, compare);
   const ignored = [...view.ignored, ...compared.ignored];
   const radar = (
