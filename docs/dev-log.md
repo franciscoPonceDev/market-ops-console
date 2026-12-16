@@ -23,3 +23,5 @@ Then the radar: up to five regions or markets compared on the same KPIs, with th
 Last was the heat map: every market over 24 months, with marks from −−− to +++ so it doesn't rely on colour. Clicking a cell opens that market and month, which was planned for Phase 7. AI built it test-first and every check passed, but the focus ring was hidden on cells without data, and a resting mouse could take the caption from the arrow keys. Reviews caught both, and they have tests now.
 
 Phase 7 was the analyst table, all 1,560 rows with only the ones in view drawn, plus a top risks card for executives, computed and not AI. AI built it and the checks passed, but review found Market sorting from Z first and top risks flagging a market that rounds to exactly on forecast. Both have tests now.
+
+Phase 8 was alert rules: markets past a growth or forecast threshold get flagged, and a failed save takes the flags back. The planned toast covered the Save button, so the message sits under the form. AI built it test-first, but the first rollback test couldn't fail and the map itself had no flags. Reviews caught both, and they have tests now.
