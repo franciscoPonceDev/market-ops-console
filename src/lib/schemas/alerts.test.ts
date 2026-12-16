@@ -26,3 +26,50 @@ describe("alert rules schema", () => {
     expect(parse().data).toEqual({ rules: [] });
   });
 });
+
+describe("alert rule threshold", () => {
+  it("asks for a number when the field is empty", () => {
+    const result = parse(rule, { ...rule, threshold: NaN });
+    expect(paths(result)).toEqual(["1.threshold"]);
+    expect(result.error?.issues[0]?.message).toBe("Enter a number.");
+  });
+
+  it("takes at most one decimal", () => {
+    expect(parse({ ...rule, threshold: 94.5 }).success).toBe(true);
+    expect(paths(parse({ ...rule, threshold: 94.55 }))).toEqual([
+      "0.threshold",
+    ]);
+  });
+});
+
+describe("alert rule range", () => {
+  it.each([
+    ["growth", -100, 100],
+    ["attainment", 0, 200],
+  ] as const)("limits %s to %d to %d, bounds included", (metric, min, max) => {
+    for (const threshold of [min, max])
+      expect(parse({ ...rule, metric, threshold }).success).toBe(true);
+    for (const threshold of [min - 0.1, max + 0.1]) {
+      const result = parse({ ...rule, metric, threshold });
+      expect(paths(result)).toContain("0.threshold");
+    }
+  });
+
+  it("names the range in the message", () => {
+    const result = parse({ ...rule, metric: "growth", threshold: 101 });
+    expect(result.error?.issues[0]?.message).toBe(
+      "Use a value from -100 to 100.",
+    );
+  });
+});
+
+describe("alert rule scope", () => {
+  it("accepts the dataset's regions and markets", () => {
+    for (const scope of ["all", "region:eu", "market:de"])
+      expect(parse({ ...rule, scope }).success).toBe(true);
+  });
+
+  it.each(["region:xx", "market:eu", "de", ""])("rejects %j", (scope) => {
+    expect(paths(parse({ ...rule, scope }))).toEqual(["0.scope"]);
+  });
+});
