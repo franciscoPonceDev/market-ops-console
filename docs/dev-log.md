@@ -25,3 +25,5 @@ Last was the heat map: every market over 24 months, with marks from −−− to
 Phase 7 was the analyst table, all 1,560 rows with only the ones in view drawn, plus a top risks card for executives, computed and not AI. AI built it and the checks passed, but review found Market sorting from Z first and top risks flagging a market that rounds to exactly on forecast. Both have tests now.
 
 Phase 8 was alert rules: markets past a growth or forecast threshold get flagged, and a failed save takes the flags back. The planned toast covered the Save button, so the message sits under the form. AI built it test-first, but the first rollback test couldn't fail and the map itself had no flags. Reviews caught both, and they have tests now.
+
+Phase 9 is one stretch goal at a time. First was the context-aware assistant: each question carries the view it was asked from, so "Why is it down here?" works on Germany. A plan review caught Retry losing the view before any code. AI built it test-first, but "here" could still get an answer about another product or only other markets. Code review caught both, and they have tests now.
