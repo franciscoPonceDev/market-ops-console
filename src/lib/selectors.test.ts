@@ -17,3 +17,30 @@ describe("slicePeriods", () => {
     expect(periods()).toHaveLength(3);
   });
 });
+
+describe("trend", () => {
+  const actualAt = (node: select.Node, period: string) =>
+    select.trend(dataset, node).find((p) => p.period === period)?.actual;
+  const raw = (match: (r: (typeof data.series)[number]) => boolean) =>
+    data.series.filter(match).reduce((sum, r) => sum + r.actual, 0);
+
+  it("sums the whole portfolio per period, oldest first", () => {
+    const points = select.trend(dataset, {});
+    expect(points.map((p) => p.period)).toEqual(data.meta.periods);
+    expect(actualAt({}, "2026-05")).toBe(raw((r) => r.period === "2026-05"));
+  });
+
+  it("intersects the node fields", () => {
+    expect(actualAt({ marketId: "de", productId: "veltrix" }, "2026-03")).toBe(
+      raw(
+        (r) =>
+          r.marketId === "de" &&
+          r.productId === "veltrix" &&
+          r.period === "2026-03",
+      ),
+    );
+    expect(select.trend(dataset, { regionId: "apac", marketId: "de" })).toEqual(
+      [],
+    );
+  });
+});
