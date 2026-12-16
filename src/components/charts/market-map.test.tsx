@@ -88,7 +88,7 @@ describe("MarketMap legend", () => {
 
   it("adds No data only when a market has no value that month", () => {
     const first = dataset.meta.periods[0] ?? "";
-    renderMap({ kpi: "mom", period: dataset.meta.periods[0] ?? "" });
+    renderMap({ kpi: "mom", period: first });
     expect(labels().at(-1)).toBe("No data");
     expect(labels()).toHaveLength(8);
   });
