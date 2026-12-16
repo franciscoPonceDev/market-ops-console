@@ -215,20 +215,24 @@ export function radarSeries(
   { nodes, period }: { nodes: Node[]; period: string },
 ) {
   const level = nodes[0] ? levelOf(nodes[0]) : null;
+  const productId = nodes[0]?.productId;
   if (nodes.some((node) => !level || levelOf(node) !== level)) {
     throw new Error("radar nodes must be all markets or all regions");
   }
+  if (nodes.some((node) => node.productId !== productId)) {
+    throw new Error("radar nodes must share the same product");
+  }
+  const peers = (level === "market" ? dataset.markets : dataset.regions).map(
+    ({ id }) =>
+      axisValues(
+        dataset,
+        level === "market"
+          ? { marketId: id, productId }
+          : { regionId: id, productId },
+        period,
+      ),
+  );
   return nodes.map((node) => {
-    const peers = (level === "market" ? dataset.markets : dataset.regions).map(
-      ({ id }) =>
-        axisValues(
-          dataset,
-          level === "market"
-            ? { marketId: id, productId: node.productId }
-            : { regionId: id, productId: node.productId },
-          period,
-        ),
-    );
     const own = axisValues(dataset, node, period);
     const values = Object.fromEntries(
       AXES.map((axis) => [

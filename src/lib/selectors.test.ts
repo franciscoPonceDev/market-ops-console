@@ -263,6 +263,14 @@ describe("radarSeries", () => {
     expect(() => radar([{}])).toThrow();
   });
 
+  it("refuses nodes with different products, which would scale apart", () => {
+    const veltrix = { marketId: "gb", productId: "veltrix" };
+    expect(() =>
+      radar([veltrix, { marketId: "gb", productId: "calyx" }]),
+    ).toThrow("same product");
+    expect(() => radar([veltrix, { marketId: "gb" }])).toThrow("same product");
+  });
+
   it("gives 100 when every peer is equal", () => {
     const flat = {
       ...dataset,
