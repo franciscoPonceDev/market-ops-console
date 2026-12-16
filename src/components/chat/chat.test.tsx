@@ -159,3 +159,50 @@ describe("Chat stopping", () => {
     expect(screen.queryByText("Working on it…")).toBeNull();
   });
 });
+
+describe("Chat errors", () => {
+  async function ask(user: ReturnType<typeof userEvent.setup>, text: string) {
+    await user.type(
+      screen.getByRole("textbox", { name: "Ask about the portfolio" }),
+      `${text}{Enter}`,
+    );
+  }
+
+  it("shows a separate error card with Retry that asks again, partial text kept above", async () => {
+    const user = userEvent.setup();
+    render(<Chat />);
+    await ask(user, "Q");
+    const first = await exchange();
+    first.send(
+      { type: "token", value: "Some text" },
+      { type: "error", message: "Backend exploded" },
+    );
+
+    expect(await screen.findByText("Couldn't get an answer")).toBeVisible();
+    expect(screen.getByText("Backend exploded")).toBeVisible();
+    expect(screen.getByText("Incomplete")).toBeVisible();
+    expect(screen.getByText("Some text")).toBeVisible();
+    const surface = screen.getByText("AI-generated").parentElement;
+    expect(surface).not.toContainElement(
+      screen.getByText("Couldn't get an answer"),
+    );
+
+    await user.click(screen.getByRole("button", { name: "Retry" }));
+    expect((await exchange(1)).question).toBe("Q");
+    expect(screen.queryByText("Couldn't get an answer")).toBeNull();
+  });
+
+  it("offers Retry only on the last turn", async () => {
+    const user = userEvent.setup();
+    render(<Chat />);
+    await ask(user, "One");
+    (await exchange()).send({ type: "error", message: "Nope" });
+    await screen.findByText("Nope");
+    await ask(user, "Two");
+    (await exchange(1)).send({ type: "error", message: "Nope again" });
+    await screen.findByText("Nope again");
+
+    expect(screen.getAllByText("Couldn't get an answer")).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: "Retry" })).toHaveLength(1);
+  });
+});
