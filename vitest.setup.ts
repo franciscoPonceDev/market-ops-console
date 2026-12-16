@@ -11,7 +11,8 @@ globalThis.ResizeObserver ??= class {
 };
 
 // jsdom doesn't implement scrolling.
-Element.prototype.scrollIntoView ??= function scrollIntoView() {};
+if (typeof Element !== "undefined")
+  Element.prototype.scrollIntoView ??= function scrollIntoView() {};
 
 beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 afterEach(() => {

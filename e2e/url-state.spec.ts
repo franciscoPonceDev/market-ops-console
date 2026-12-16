@@ -131,3 +131,69 @@ test("keyboard only: drill to a product, then Back and Forward through each step
     await expect(page).toHaveURL(url);
   }
 });
+
+const citation = (page: Page) =>
+  page.getByRole("link", { name: /Germany · Mar 2026/ });
+const scrollY = (page: Page) => page.evaluate(() => window.scrollY);
+const inView = (page: Page, locator: ReturnType<Page["locator"]>) =>
+  locator.evaluate(
+    (el) =>
+      el.getBoundingClientRect().top >= 0 &&
+      el.getBoundingClientRect().bottom <= window.innerHeight,
+  );
+
+test.describe("scrolling and focus after a link click", () => {
+  test("at 1280px a citation click scrolls the view heading below the sticky header and leaves focus on the link", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 500 });
+    await openDashboard(page);
+    await askAtRisk(page);
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await expect.poll(() => scrollY(page)).toBeGreaterThan(100);
+
+    await citation(page).click();
+    const title = heading(page, "Germany, Mar 2026");
+    await expect(title).toBeVisible();
+    await expect.poll(() => scrollY(page)).toBeLessThan(100);
+    const header = await page.getByRole("banner").boundingBox();
+    const box = await title.boundingBox();
+    if (!header || !box) throw new Error("no boxes");
+    expect(box.y).toBeGreaterThanOrEqual(header.y + header.height - 1);
+    expect(await inView(page, title)).toBe(true);
+    await expect(citation(page)).toBeFocused();
+  });
+
+  test("the period picker never asks the page to scroll", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 500 });
+    await openDashboard(page);
+    // The browser may shift the page itself when content above grows; this checks the app never requests a scroll.
+    await page.evaluate(() => {
+      const calls: string[] = [];
+      Object.assign(window, { scrollCalls: calls });
+      const original = Element.prototype.scrollIntoView;
+      Element.prototype.scrollIntoView = function (...args) {
+        calls.push("scrollIntoView");
+        return original.apply(this, args);
+      };
+    });
+    await picker(page).selectOption("2026-04");
+    await expect(heading(page, "Portfolio, Apr 2026")).toBeVisible();
+    expect(
+      await page.evaluate(() => Reflect.get(window, "scrollCalls")),
+    ).toEqual([]);
+  });
+
+  test("at 320px a citation click brings the view heading into view and focuses it", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    await openDashboard(page);
+    await askAtRisk(page);
+    await citation(page).click();
+    const title = heading(page, "Germany, Mar 2026");
+    await expect(title).toBeVisible();
+    await expect(title).toBeFocused();
+    expect(await inView(page, title)).toBe(true);
+  });
+});
