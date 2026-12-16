@@ -20,6 +20,8 @@ export function DashboardSkeleton() {
           ))}
         </div>
         <div className={`${BLOCK} h-96 rounded-card`} />
+        {/* The heat map card. */}
+        <div className={`${BLOCK} h-96 rounded-card`} />
         {/* The comparison card. */}
         <div className={`${BLOCK} h-96 rounded-card`} />
         <div className={`${BLOCK} h-5 w-72 max-w-full`} />

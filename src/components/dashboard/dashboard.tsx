@@ -3,6 +3,7 @@
 import { createSerializer } from "nuqs";
 import { useEffect, useRef } from "react";
 import { CompareRadar } from "@/components/charts/compare-radar";
+import { HeatMap } from "@/components/charts/heat-map";
 import { MarketMap } from "@/components/charts/market-map";
 import { MarketsOverview } from "@/components/markets/markets-overview";
 import { ProductsTable } from "@/components/markets/products-table";
@@ -23,8 +24,10 @@ const serialize = createSerializer(searchParams);
 
 /** Everything below the header that follows the URL. */
 export function Dashboard({ dataset }: { dataset: Dataset }) {
-  const [{ region, market, product, period, mode, kpi, compare }, setParams] =
-    useViewParams();
+  const [
+    { region, market, product, period, mode, kpi, heat, compare },
+    setParams,
+  ] = useViewParams();
   const raw = useRawDisplayParams();
   const view = resolveView(dataset, {
     region,
@@ -33,12 +36,27 @@ export function Dashboard({ dataset }: { dataset: Dataset }) {
     period,
     mode: raw.mode,
     kpi: raw.kpi,
+    heat: raw.heat,
   });
-  // Links carry the period always, and a mode or kpi only when it isn't the default.
-  const current = serialize({ region, market, product, mode, kpi, compare });
+  // Links carry the period always, and a mode, kpi or heat only when it isn't the default.
+  const current = serialize({
+    region,
+    market,
+    product,
+    mode,
+    kpi,
+    heat,
+    compare,
+  });
   const hrefFor = (node: Node) =>
     selectionHref({ ...node, period: view.period }, current);
   const { marketId, productId } = view.node;
+  // A heat map cell links to its market in its own month. The React Compiler keeps this function the same while the URL is, so the grid's rows keep their memo.
+  const hrefAt = (cellMarketId: string, cellPeriod: string) =>
+    selectionHref(
+      { marketId: cellMarketId, productId, period: cellPeriod },
+      current,
+    );
   const compared = resolveCompare(dataset, view.node, compare);
   const ignored = [...view.ignored, ...compared.ignored];
   const radar = (
@@ -119,6 +137,14 @@ export function Dashboard({ dataset }: { dataset: Dataset }) {
             kpi={kpi}
             hrefFor={hrefFor}
             onSelectKpi={(next) => void setParams({ kpi: next })}
+          />
+          <HeatMap
+            dataset={dataset}
+            node={view.node}
+            period={view.period}
+            metric={heat}
+            hrefAt={hrefAt}
+            onSelectMetric={(next) => void setParams({ heat: next })}
           />
           {radar}
           <MarketsOverview
