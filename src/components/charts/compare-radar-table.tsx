@@ -58,7 +58,7 @@ export function CompareRadarTable({
                   {row.name}
                 </InPlaceLink>
                 {row.status ? (
-                  <span className="block">
+                  <span className="block whitespace-nowrap max-sm:[&>span]:gap-0.5 max-sm:[&>span]:bg-transparent max-sm:[&>span]:px-0 max-sm:[&>span]:text-caption">
                     <StatusPill status={row.status} />
                   </span>
                 ) : null}
