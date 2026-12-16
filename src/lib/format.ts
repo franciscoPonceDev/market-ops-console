@@ -73,3 +73,8 @@ export function formatPeriod(period: string, locale = "en-US"): string {
     timeZone: "UTC",
   }).format(Date.UTC(Number(match[1]), Number(match[2]) - 1));
 }
+
+/** A signed change, or a dash where it can't be computed. */
+export function formatChange(points: number | null, locale = "en-US"): string {
+  return points === null ? "–" : formatSignedPercent(points, locale);
+}

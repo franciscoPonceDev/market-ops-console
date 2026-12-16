@@ -6,13 +6,10 @@ import {
   type ResolvedCitation,
   type UnresolvedCitation,
 } from "@/lib/chat/resolve-citation";
-import { formatPeriod, formatRevenue, formatSignedPercent } from "@/lib/format";
+import { formatPeriod, formatRevenue, formatChange } from "@/lib/format";
 import type { Citation } from "@/lib/schemas/chat";
 import type { Dataset } from "@/lib/schemas/dataset";
 import { selectionHref } from "@/lib/selection";
-
-const change = (points: number | null) =>
-  points === null ? "–" : formatSignedPercent(points);
 
 function Source({ source }: { source: ResolvedCitation }) {
   const { name, period, values, status, selection } = source;
@@ -30,7 +27,7 @@ function Source({ source }: { source: ResolvedCitation }) {
         {formatRevenue(values.forecast)} forecast
       </span>
       <span className="text-muted">
-        MoM {change(values.momPct)} · YoY {change(values.yoyPct)}
+        MoM {formatChange(values.momPct)} · YoY {formatChange(values.yoyPct)}
       </span>
       {status ? (
         <span>

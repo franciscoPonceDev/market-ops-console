@@ -3,7 +3,7 @@ import type { Dataset } from "@/lib/schemas/dataset";
 import { nodeName } from "@/lib/resolve-view";
 import type { Selection } from "@/lib/selection";
 import { totals, type Totals } from "@/lib/selectors";
-import type { Status } from "@/lib/status";
+import { statusApplies, type Status } from "@/lib/status";
 
 export type ResolvedCitation = {
   resolved: true;
@@ -57,7 +57,9 @@ export function resolveCitation(
     period,
     values,
     status:
-      market && !product && period === latestPeriod ? market.kpis.status : null,
+      market && statusApplies(dataset, { period, productId })
+        ? market.kpis.status
+        : null,
     selection: { ...node, period },
   };
 }
