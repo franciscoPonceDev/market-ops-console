@@ -28,13 +28,12 @@ function summarize(label: string, series: SparklineSeries, selected: string) {
   );
   const current = series.find((point) => point.period === selected);
   if (!first || !last) return `${label}: no data.`;
-  const month = (period: string) => formatPeriod(period);
   return [
-    `${label}, ${month(first.period)} to ${month(last.period)}.`,
+    `${label}, ${formatPeriod(first.period)} to ${formatPeriod(last.period)}.`,
     current
-      ? `${month(current.period)}: ${formatRevenue(current.value)}.`
+      ? `${formatPeriod(current.period)}: ${formatRevenue(current.value)}.`
       : null,
-    `Low ${formatRevenue(low.value)} in ${month(low.period)}, high ${formatRevenue(high.value)} in ${month(high.period)}.`,
+    `Low ${formatRevenue(low.value)} in ${formatPeriod(low.period)}, high ${formatRevenue(high.value)} in ${formatPeriod(high.period)}.`,
   ]
     .filter(Boolean)
     .join(" ");

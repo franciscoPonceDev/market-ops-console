@@ -1,6 +1,7 @@
 import { Card } from "@/components/ui/card";
 import { InPlaceLink } from "@/components/ui/in-place-link";
 import { StatusPill } from "@/components/ui/status-pill";
+import { TABLE_CELL, TABLE_HEAD } from "@/components/ui/table-cell";
 import { TEXT_LINK } from "@/components/ui/text-link";
 import { formatChange, formatRevenue } from "@/lib/format";
 import type { Region } from "@/lib/schemas/dataset";
@@ -15,10 +16,6 @@ export type RegionCardMarket = {
   growthPct: number | null;
   status: Status;
 };
-
-const HEAD =
-  "px-1 py-1 text-small font-medium text-muted first:pl-3 last:pr-3 sm:px-2";
-const CELL = "h-8 px-1 first:pl-3 last:pr-3 sm:px-2";
 
 export function RegionCard({
   region,
@@ -53,18 +50,18 @@ export function RegionCard({
       >
         <thead>
           <tr className="border-b border-line">
-            <th scope="col" className={`${HEAD} text-left sm:w-[32%]`}>
+            <th scope="col" className={`${TABLE_HEAD} text-left sm:w-[32%]`}>
               Market
             </th>
             {showStatus ? (
-              <th scope="col" className={`${HEAD} text-left sm:w-[30%]`}>
+              <th scope="col" className={`${TABLE_HEAD} text-left sm:w-[30%]`}>
                 Status
               </th>
             ) : null}
-            <th scope="col" className={`${HEAD} text-right`}>
+            <th scope="col" className={`${TABLE_HEAD} text-right`}>
               Revenue
             </th>
-            <th scope="col" className={`${HEAD} text-right`}>
+            <th scope="col" className={`${TABLE_HEAD} text-right`}>
               Growth
             </th>
           </tr>
@@ -77,21 +74,21 @@ export function RegionCard({
             >
               <th
                 scope="row"
-                className={`${CELL} text-left font-normal text-ink`}
+                className={`${TABLE_CELL} text-left font-normal text-ink`}
               >
                 <InPlaceLink href={market.href} className={TEXT_LINK}>
                   {market.name}
                 </InPlaceLink>
               </th>
               {showStatus ? (
-                <td className={`${CELL} whitespace-nowrap`}>
+                <td className={`${TABLE_CELL} whitespace-nowrap`}>
                   <StatusPill status={market.status} />
                 </td>
               ) : null}
-              <td className={`${CELL} text-right text-ink`}>
+              <td className={`${TABLE_CELL} text-right text-ink`}>
                 {market.revenue === null ? "–" : formatRevenue(market.revenue)}
               </td>
-              <td className={`${CELL} text-right text-ink`}>
+              <td className={`${TABLE_CELL} text-right text-ink`}>
                 {formatChange(market.growthPct)}
               </td>
             </tr>

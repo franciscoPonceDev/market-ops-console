@@ -1,6 +1,7 @@
 import { useId } from "react";
 import { Card } from "@/components/ui/card";
 import { InPlaceLink } from "@/components/ui/in-place-link";
+import { TABLE_CELL, TABLE_HEAD } from "@/components/ui/table-cell";
 import { TEXT_LINK } from "@/components/ui/text-link";
 import { formatChange } from "@/lib/format";
 import type { Dataset, Market } from "@/lib/schemas/dataset";
@@ -8,9 +9,6 @@ import type { Mode } from "@/lib/search-params";
 import { topMovers, totals, type Node } from "@/lib/selectors";
 
 type Mover = { market: Market; value: number };
-
-const HEAD = "px-2 py-1 text-small font-medium text-muted first:pl-3 last:pr-3";
-const CELL = "h-8 px-2 first:pl-3 last:pr-3";
 
 const COUNT: Record<Mode, number> = { executive: 3, analyst: 5 };
 
@@ -61,13 +59,13 @@ export function TopMovers({
               <table aria-label={title} className="mt-1 w-full text-body">
                 <thead>
                   <tr className="border-b border-line">
-                    <th scope="col" className={`${HEAD} text-left`}>
+                    <th scope="col" className={`${TABLE_HEAD} text-left`}>
                       Market
                     </th>
-                    <th scope="col" className={`${HEAD} text-right`}>
+                    <th scope="col" className={`${TABLE_HEAD} text-right`}>
                       MoM
                     </th>
-                    <th scope="col" className={`${HEAD} text-right`}>
+                    <th scope="col" className={`${TABLE_HEAD} text-right`}>
                       YoY
                     </th>
                   </tr>
@@ -80,7 +78,7 @@ export function TopMovers({
                     >
                       <th
                         scope="row"
-                        className={`${CELL} text-left font-normal text-ink`}
+                        className={`${TABLE_CELL} text-left font-normal text-ink`}
                       >
                         <InPlaceLink
                           href={marketHref(market)}
@@ -89,10 +87,10 @@ export function TopMovers({
                           {market.name}
                         </InPlaceLink>
                       </th>
-                      <td className={`${CELL} text-right text-ink`}>
+                      <td className={`${TABLE_CELL} text-right text-ink`}>
                         {formatChange(value)}
                       </td>
-                      <td className={`${CELL} text-right text-ink`}>
+                      <td className={`${TABLE_CELL} text-right text-ink`}>
                         {formatChange(yoyOf(market))}
                       </td>
                     </tr>

@@ -6,6 +6,7 @@ import { nodeName } from "@/lib/resolve-view";
 import type { Dataset } from "@/lib/schemas/dataset";
 import { totals, type Node } from "@/lib/selectors";
 
+// Five columns need tighter cells than TABLE_HEAD and TABLE_CELL to fit at 320px.
 const HEAD =
   "px-1 py-1 text-small font-medium text-muted first:pl-2 last:pr-2 sm:px-2 sm:first:pl-3 sm:last:pr-3";
 const CELL = "h-8 px-1 first:pl-2 last:pr-2 sm:px-2 sm:first:pl-3 sm:last:pr-3";
