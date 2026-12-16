@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { AiSurface } from "@/components/ui/ai-surface";
 import type { Dataset } from "@/lib/schemas/dataset";
 import type { Turn as TurnData } from "@/lib/chat/use-chat-stream";
+import { TriangleAlert } from "lucide-react";
 import { Confidence } from "./confidence";
 
 const paragraphsOf = (text: string) =>
@@ -30,10 +31,24 @@ function SurfaceFooter({ turn }: { turn: TurnData }) {
         </Badge>
       );
     case "done":
-      return <Confidence level={turn.confidence} />;
+      return (
+        <>
+          {turn.kind === "low_confidence" ? <DirectionalBanner /> : null}
+          <Confidence level={turn.confidence} />
+        </>
+      );
     default:
       return null;
   }
+}
+
+function DirectionalBanner() {
+  return (
+    <p className="mt-3 flex items-center gap-2 rounded-control bg-at-risk-tint px-3 py-2 text-small font-medium text-at-risk-text">
+      <TriangleAlert aria-hidden="true" className="size-4 shrink-0" />
+      Treat this as directional, not a firm answer.
+    </p>
+  );
 }
 
 function Answer({ turn }: { turn: TurnData }) {

@@ -45,3 +45,28 @@ describe("Confidence", () => {
     },
   );
 });
+
+describe("Low-confidence banner", () => {
+  it("sits inside the AI surface only for kind low_confidence", async () => {
+    const { user } = renderChat();
+    await ask(user, "One");
+    const first = await exchange();
+    first.send(token("Normal answer."), done());
+    await screen.findByText("High confidence");
+    expect(
+      screen.queryByText("Treat this as directional, not a firm answer."),
+    ).toBeNull();
+
+    await ask(user, "Two");
+    const second = await exchange(1);
+    second.send(
+      token("Shaky answer."),
+      done({ kind: "low_confidence", confidence: "low" }),
+    );
+    const banner = await screen.findByText(
+      "Treat this as directional, not a firm answer.",
+    );
+    const surface = screen.getAllByText("AI-generated")[1]?.parentElement;
+    expect(surface).toContainElement(banner);
+  });
+});
