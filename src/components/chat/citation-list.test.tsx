@@ -1,5 +1,5 @@
-import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { CitationList } from "./citation-list";
 import { dataset } from "./chat-test-utils";
 
@@ -63,5 +63,55 @@ describe("CitationList unresolved", () => {
     expect(first).toHaveTextContent("No market “zz”");
     expect(second).toHaveTextContent("Couldn't match to the dataset");
     expect(second).toHaveTextContent("No product “nope”");
+  });
+});
+
+describe("CitationList link clicks", () => {
+  const citations = [{ marketId: "de", period: "2026-03" }];
+  const setup = (search: string) => {
+    window.history.replaceState(null, "", `/${search}`);
+    const push = vi.spyOn(window.history, "pushState");
+    render(<CitationList dataset={dataset} citations={citations} />);
+    return { push, link: screen.getByRole("link") };
+  };
+  afterEach(() => vi.restoreAllMocks());
+
+  it("pushes the selection into the URL, keeping other params", () => {
+    const { push, link } = setup("?mode=exec&market=it");
+    expect(fireEvent.click(link)).toBe(false);
+    expect(push).toHaveBeenCalledExactlyOnceWith(
+      null,
+      "",
+      "?mode=exec&market=de&period=2026-03",
+    );
+  });
+
+  it("does nothing when the URL already shows it", () => {
+    const { push, link } = setup("?market=de&period=2026-03");
+    fireEvent.click(link);
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["ctrl", { ctrlKey: true }],
+    ["meta", { metaKey: true }],
+    ["shift", { shiftKey: true }],
+    ["alt", { altKey: true }],
+    ["a non-primary button", { button: 1 }],
+  ])("leaves a click with %s to the browser", (_name, init) => {
+    const { push, link } = setup("");
+    // Checked after React's handler ran; preventing it here only silences jsdom's navigation.
+    let prevented: boolean | undefined;
+    document.addEventListener(
+      "click",
+      (event) => {
+        prevented = event.defaultPrevented;
+        event.preventDefault();
+      },
+      { once: true },
+    );
+    fireEvent.click(link, init);
+    expect(prevented).toBe(false);
+    expect(push).not.toHaveBeenCalled();
   });
 });
