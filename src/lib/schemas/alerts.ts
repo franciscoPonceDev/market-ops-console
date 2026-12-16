@@ -2,6 +2,8 @@ import { z } from "zod";
 import { roundPoints } from "@/lib/format";
 import type { Dataset } from "@/lib/schemas/dataset";
 
+export const MAX_RULES = 20;
+
 const RANGES = {
   growth: [-100, 100],
   attainment: [0, 200],
@@ -39,5 +41,30 @@ export function alertSettingsSchema(dataset: {
       if (!scopes.has(scope)) fail("scope", "Choose a market or region.");
     },
   );
-  return z.object({ rules: z.array(Rule) });
+  const Rules = z
+    .array(Rule)
+    .superRefine(
+      (rules, ctx) => {
+        const seen = new Map<string, number>();
+        rules.forEach((rule, index) => {
+          const key = [
+            rule?.metric,
+            rule?.operator,
+            rule?.scope,
+            rule?.severity,
+          ].join(" ");
+          const first = seen.get(key);
+          if (first === undefined) seen.set(key, index);
+          else
+            ctx.addIssue({
+              code: "custom",
+              path: [index, "scope"],
+              message: `Same as rule ${first + 1}.`,
+            });
+        });
+      },
+      // Without this, one empty threshold would hide every duplicate until it was fixed.
+      { when: ({ value }) => Array.isArray(value) },
+    );
+  return z.object({ rules: Rules });
 }

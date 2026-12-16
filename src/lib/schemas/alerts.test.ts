@@ -73,3 +73,24 @@ describe("alert rule scope", () => {
     expect(paths(parse({ ...rule, scope }))).toEqual(["0.scope"]);
   });
 });
+
+describe("duplicate alert rules", () => {
+  it("rejects a repeat on the later row", () => {
+    const result = parse(rule, { ...rule, scope: "market:de" }, rule);
+    expect(paths(result)).toEqual(["2.scope"]);
+    expect(result.error?.issues[0]?.message).toBe("Same as rule 1.");
+  });
+
+  it("allows the same rule at another severity", () => {
+    expect(parse(rule, { ...rule, severity: "critical" }).success).toBe(true);
+  });
+
+  it("treats a different threshold as a repeat", () => {
+    expect(paths(parse(rule, { ...rule, threshold: 90 }))).toEqual(["1.scope"]);
+  });
+
+  it("is still found while another row is invalid", () => {
+    const result = parse({ ...rule, threshold: NaN, scope: "market:de" }, rule, rule);
+    expect(paths(result)).toEqual(["0.threshold", "2.scope"]);
+  });
+});
