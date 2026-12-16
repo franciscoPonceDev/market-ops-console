@@ -171,6 +171,13 @@
   --default-transition-timing-function: var(--motion-ease);
 }
 
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+}
+
 body {
   @apply bg-canvas font-sans text-body text-ink tabular-nums;
 }

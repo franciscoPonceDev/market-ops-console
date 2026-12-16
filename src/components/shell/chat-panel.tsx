@@ -58,8 +58,10 @@ export function ChatPanel({
       aria-label="Assistant"
       style={{ "--panel-w": `${width}px` }}
       className={cn(
-        "relative flex shrink-0 flex-col gap-3 border-t border-line bg-surface p-4 outline-none lg:border-t-0 lg:border-l",
-        collapsed ? "lg:w-14 lg:items-center lg:px-2" : "lg:w-(--panel-w)",
+        "relative flex shrink-0 flex-col gap-3 border-t border-line bg-surface p-4 outline-none lg:border-t-0",
+        collapsed
+          ? "lg:w-14 lg:items-center lg:border-l lg:px-2"
+          : "lg:w-(--panel-w)",
       )}
     >
       {collapsed ? null : (
@@ -80,7 +82,7 @@ export function ChatPanel({
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onLostPointerCapture={onLostPointerCapture}
-          className="group absolute inset-y-0 -left-3.25 hidden w-6 cursor-col-resize touch-none justify-center focus-visible:outline-2 focus-visible:outline-focus lg:flex"
+          className="absolute inset-y-0 left-0 hidden w-6 -translate-x-1/2 cursor-col-resize touch-none justify-center outline-offset-0 lg:flex"
         >
           <span className="h-full w-0.5 bg-control" aria-hidden="true" />
         </div>

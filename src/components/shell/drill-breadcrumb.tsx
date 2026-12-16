@@ -21,7 +21,7 @@ export function DrillBreadcrumb({ items }: { items: BreadcrumbItem[] }) {
               ) : (
                 <Link
                   href={item.href}
-                  className="rounded-control text-accent underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                  className="rounded-control text-accent underline"
                 >
                   {item.label}
                 </Link>
