@@ -131,6 +131,7 @@ test("views stay coordinated through clicks, the picker, Back and reload", async
     .getByRole("link", { name: "France, Veltrix, Jan 2026" })
     .click();
   await expect(heading).toHaveText("Veltrix in France, Jan 2026");
+  await expect(heading).toBeFocused();
   await expect(figures(page)).toHaveAttribute("aria-rowcount", "25");
   await page.goBack();
   await expect(heading).toHaveText("France, Jan 2026");

@@ -41,7 +41,9 @@ const renderAt = (searchParams: string) =>
     </NuqsTestingAdapter>,
   );
 
-const facts = () => screen.findByRole("table", { name: "Figures by month" });
+// The table is loaded on demand, which can take over a second in a full run.
+const facts = () =>
+  screen.findByRole("table", { name: "Figures by month" }, { timeout: 5000 });
 const risks = () => screen.queryByRole("heading", { name: "Top risks" });
 
 describe("Dashboard by mode", () => {
