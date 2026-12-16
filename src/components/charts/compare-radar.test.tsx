@@ -79,7 +79,7 @@ describe("CompareRadar chart", () => {
       expect(
         container
           .querySelector(`[data-series="${id}"]`)
-          ?.closest("g.${colour}, .${colour}"),
+          ?.closest(`.${colour}`),
       ).not.toBeNull();
     }
   });
