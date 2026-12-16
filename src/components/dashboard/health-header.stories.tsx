@@ -16,6 +16,7 @@ const meta = preview.meta({
     period: latestPeriod,
     mode: "executive",
     hrefFor: (node) => selectionHref({ ...node, period: latestPeriod }),
+    onSelectPeriod: () => {},
   },
 });
 

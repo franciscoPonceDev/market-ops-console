@@ -24,7 +24,8 @@ const serializeDisplay = createSerializer({
 
 /** Everything below the header that follows the URL. */
 export function Dashboard({ dataset }: { dataset: Dataset }) {
-  const [{ region, market, product, period, mode, kpi }] = useViewParams();
+  const [{ region, market, product, period, mode, kpi }, setParams] =
+    useViewParams();
   const rawMode = useRawMode();
   const view = resolveView(dataset, {
     region,
@@ -82,6 +83,7 @@ export function Dashboard({ dataset }: { dataset: Dataset }) {
         period={view.period}
         mode={mode}
         hrefFor={hrefFor}
+        onSelectPeriod={(next) => void setParams({ period: next })}
       />
       {marketId ? (
         <>

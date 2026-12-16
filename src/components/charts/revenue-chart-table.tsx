@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { TABLE_CELL, TABLE_HEAD } from "@/components/ui/table-cell";
+import { TIGHT_CELL, TIGHT_HEAD } from "@/components/ui/table-cell";
 import { TEXT_LINK } from "@/components/ui/text-link";
 import type { Anomaly } from "@/lib/anomalies";
 import { formatPeriod, formatRevenue } from "@/lib/format";
@@ -45,14 +45,14 @@ export function RevenueTable({
           >
             <thead>
               <tr className="border-b border-line">
-                <th scope="col" className={`${TABLE_HEAD} text-left`}>
+                <th scope="col" className={`${TIGHT_HEAD} text-left`}>
                   Month
                 </th>
                 {["Actual", "Forecast", "Prior year"].map((name) => (
                   <th
                     key={name}
                     scope="col"
-                    className={`${TABLE_HEAD} text-right`}
+                    className={`${TIGHT_HEAD} text-right`}
                   >
                     {name}
                   </th>
@@ -73,7 +73,7 @@ export function RevenueTable({
                   >
                     <th
                       scope="row"
-                      className={`${TABLE_CELL} text-left font-normal text-ink`}
+                      className={`${TIGHT_CELL} text-left font-normal text-ink`}
                     >
                       <button
                         type="button"
@@ -97,7 +97,7 @@ export function RevenueTable({
                       (value, i) => (
                         <td
                           key={i}
-                          className={`${TABLE_CELL} text-right text-ink`}
+                          className={`${TIGHT_CELL} text-right text-ink`}
                         >
                           {formatRevenue(value)}
                         </td>

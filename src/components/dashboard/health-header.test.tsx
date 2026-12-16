@@ -26,6 +26,7 @@ function renderHeader(node: Node = {}, options: Options = {}) {
       period={period}
       mode={mode}
       hrefFor={hrefFor}
+      onSelectPeriod={() => {}}
     />,
   );
 }
@@ -121,10 +122,10 @@ describe("HealthHeader in Executive", () => {
     }
   });
 
-  it("includes the sparkline and the movers", () => {
+  it("includes the chart and the movers", () => {
     renderHeader();
     expect(
-      screen.getByRole("img", { name: /^Revenue, Portfolio/ }),
+      screen.getByRole("group", { name: /^Revenue, Portfolio/ }),
     ).toBeVisible();
     expect(
       screen.getByRole("heading", { name: "Biggest risers" }),
@@ -146,15 +147,23 @@ describe("HealthHeader follows the node and month", () => {
     expect(tile("Revenue")).toHaveTextContent("YoY −31.0%");
   });
 
-  it("draws Germany's own trend with March selected", () => {
+  it("charts Germany's own trend with March selected and its dip named", async () => {
     renderHeader({ marketId: "de" }, { period: "2026-03" });
+    const march = await screen.findByRole("button", {
+      name: /^Mar 2026: actual \$1\.21M, .*Germany: Revenue fell 27%/,
+    });
+    expect(march).toHaveAttribute("aria-current", "true");
     const values = trend(dataset, { marketId: "de" }).map((p) => p.actual);
     const name = screen
-      .getByRole("img", { name: /^Revenue, Germany/ })
+      .getByRole("group", { name: /^Revenue, Germany/ })
       .getAttribute("aria-label");
-    expect(name).toContain("Mar 2026: $1.21M.");
-    expect(name).toContain(`Low ${formatRevenue(Math.min(...values))} in`);
+    expect(name).toContain(`low ${formatRevenue(Math.min(...values))} in`);
     expect(name).toContain(`high ${formatRevenue(Math.max(...values))} in`);
+  });
+
+  it("notes no anomaly on a product", () => {
+    renderHeader({ marketId: "de", productId: "veltrix" });
+    expect(screen.queryByRole("list", { name: "Anomalies" })).toBeNull();
   });
 });
 

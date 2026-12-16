@@ -68,7 +68,7 @@ test("a citation opened in a new tab keeps the mode chosen after the answer", as
   await openDashboard(page);
   await askAtRisk(page);
   await page.getByRole("radio", { name: "Analyst" }).check();
-  await expect(page.getByText("Prior year")).toBeVisible();
+  await expect(page.getByText("Prior year", { exact: true })).toBeVisible();
   const link = page.getByRole("link", { name: /Germany · Mar 2026/ });
   await expect(link).toHaveAttribute("href", /mode=analyst/);
 

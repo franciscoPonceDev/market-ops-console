@@ -1,5 +1,6 @@
-import { Sparkline } from "@/components/charts/sparkline";
+import { RevenueChart } from "@/components/charts/revenue-chart";
 import { KpiTile } from "@/components/ui/kpi-tile";
+import { anomaliesFor } from "@/lib/anomalies";
 import {
   formatChange,
   formatCompact,
@@ -29,18 +30,16 @@ export function HealthHeader({
   period,
   mode,
   hrefFor,
+  onSelectPeriod,
 }: {
   dataset: Dataset;
   node: Node;
   period: string;
   mode: Mode;
   hrefFor: (node: Node) => string;
+  onSelectPeriod: (period: string) => void;
 }) {
   const at = totals(dataset, node, period);
-  const series = trend(dataset, node).map(({ period, actual }) => ({
-    period,
-    value: actual,
-  }));
   const showStatus = statusApplies(dataset, {
     period,
     productId: node.productId,
@@ -95,10 +94,12 @@ export function HealthHeader({
         ) : null}
       </div>
       <div className="rounded-card border border-line bg-surface p-4">
-        <Sparkline
+        <RevenueChart
           label={`Revenue, ${nodeName(dataset, node)}`}
-          series={series}
+          points={trend(dataset, node)}
+          anomalies={anomaliesFor(dataset, node)}
           selected={period}
+          onSelect={onSelectPeriod}
         />
       </div>
       <TopMovers

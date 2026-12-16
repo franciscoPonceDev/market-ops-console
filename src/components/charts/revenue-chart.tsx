@@ -5,7 +5,6 @@ import {
   CartesianGrid,
   Line,
   LineChart,
-  ResponsiveContainer,
   usePlotArea,
   useXAxisScale,
   useYAxisScale,
@@ -24,9 +23,8 @@ export type RevenuePoint = {
   priorYear: number;
 };
 
-const HEIGHT = 240;
-// Only used until the container is measured.
-const INITIAL = { width: 640, height: HEIGHT };
+// The size before the chart is measured; the style then fills the card.
+const SIZE = { width: 640, height: 240 };
 
 /** The three series, told apart by dash pattern as well as colour. */
 const SERIES = [
@@ -224,40 +222,47 @@ export function RevenueChart({
           </li>
         ))}
       </ul>
-      <div role="group" aria-label={summarize(label, points)}>
-        <ResponsiveContainer
-          width="100%"
-          height={HEIGHT}
-          initialDimension={INITIAL}
+      {/* Recharts hard-codes greys on its axes and grid, so they are restyled with tokens. */}
+      <div
+        role="group"
+        aria-label={summarize(label, points)}
+        className="text-caption [&_.recharts-cartesian-axis-line]:stroke-control [&_.recharts-cartesian-axis-tick-line]:stroke-control [&_.recharts-cartesian-axis-tick-value]:fill-muted [&_.recharts-cartesian-grid_line]:stroke-line"
+      >
+        <LineChart
+          data={points}
+          responsive
+          // An svg is an image to some screen readers, which would hide the month buttons.
+          role="group"
+          {...SIZE}
+          style={{ width: "100%", height: SIZE.height }}
+          accessibilityLayer={false}
         >
-          <LineChart data={points} accessibilityLayer={false}>
-            <CartesianGrid vertical={false} className="stroke-line" />
-            <XAxis
-              dataKey="period"
-              tickFormatter={(p: string) => formatPeriod(p)}
+          <CartesianGrid vertical={false} />
+          <XAxis
+            dataKey="period"
+            tickFormatter={(p: string) => formatPeriod(p)}
+          />
+          <YAxis tickFormatter={(v: number) => formatRevenue(v)} />
+          {SERIES.map((series) => (
+            <Line
+              key={series.key}
+              dataKey={series.key}
+              className={series.stroke}
+              stroke="currentColor"
+              strokeWidth={2}
+              strokeDasharray={series.dash}
+              dot={false}
+              activeDot={false}
+              isAnimationActive={false}
             />
-            <YAxis tickFormatter={(v: number) => formatRevenue(v)} />
-            {SERIES.map((series) => (
-              <Line
-                key={series.key}
-                dataKey={series.key}
-                className={series.stroke}
-                stroke="currentColor"
-                strokeWidth={2}
-                strokeDasharray={series.dash}
-                dot={false}
-                activeDot={false}
-                isAnimationActive={false}
-              />
-            ))}
-            <MonthPoints
-              points={points}
-              anomalies={anomalies}
-              selected={selected}
-              onSelect={onSelect}
-            />
-          </LineChart>
-        </ResponsiveContainer>
+          ))}
+          <MonthPoints
+            points={points}
+            anomalies={anomalies}
+            selected={selected}
+            onSelect={onSelect}
+          />
+        </LineChart>
       </div>
       {current ? (
         <p data-testid="chart-caption" className="text-small text-ink">

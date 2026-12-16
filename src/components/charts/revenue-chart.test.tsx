@@ -246,3 +246,11 @@ describe("RevenueChart table", () => {
     expect(onSelect).toHaveBeenCalledExactlyOnceWith("2026-01");
   });
 });
+
+describe("RevenueChart semantics", () => {
+  it("does not expose the drawing as an image, which would hide its buttons", async () => {
+    renderChart();
+    const svg = (await month(FEB)).closest("svg");
+    expect(svg).toHaveAttribute("role", "group");
+  });
+});

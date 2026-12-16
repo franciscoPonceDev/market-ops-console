@@ -1,15 +1,11 @@
 import { Card } from "@/components/ui/card";
 import { InPlaceLink } from "@/components/ui/in-place-link";
+import { TIGHT_CELL, TIGHT_HEAD } from "@/components/ui/table-cell";
 import { TEXT_LINK } from "@/components/ui/text-link";
 import { formatChange, formatCurrency, formatPercent } from "@/lib/format";
 import { nodeName } from "@/lib/resolve-view";
 import type { Dataset } from "@/lib/schemas/dataset";
 import { totals, type Node } from "@/lib/selectors";
-
-// Five columns need tighter cells than TABLE_HEAD and TABLE_CELL to fit at 320px.
-const HEAD =
-  "px-1 py-1 text-small font-medium text-muted first:pl-2 last:pr-2 sm:px-2 sm:first:pl-3 sm:last:pr-3";
-const CELL = "h-8 px-1 first:pl-2 last:pr-2 sm:px-2 sm:first:pl-3 sm:last:pr-3";
 
 /** One market's products for the selected month. Revenue is in whole dollars, as millions would hide small products. The selected product is marked in text, not only by style. */
 export function ProductsTable({
@@ -40,19 +36,19 @@ export function ProductsTable({
         >
           <thead>
             <tr className="border-b border-line">
-              <th scope="col" className={`${HEAD} text-left`}>
+              <th scope="col" className={`${TIGHT_HEAD} text-left`}>
                 Product
               </th>
-              <th scope="col" className={`${HEAD} text-right`}>
+              <th scope="col" className={`${TIGHT_HEAD} text-right`}>
                 Revenue
               </th>
-              <th scope="col" className={`${HEAD} text-right`}>
+              <th scope="col" className={`${TIGHT_HEAD} text-right`}>
                 MoM
               </th>
-              <th scope="col" className={`${HEAD} text-right`}>
+              <th scope="col" className={`${TIGHT_HEAD} text-right`}>
                 YoY
               </th>
-              <th scope="col" className={`${HEAD} text-right`}>
+              <th scope="col" className={`${TIGHT_HEAD} text-right`}>
                 Vs forecast
               </th>
             </tr>
@@ -73,7 +69,7 @@ export function ProductsTable({
                 >
                   <th
                     scope="row"
-                    className={`${CELL} text-left font-normal text-ink`}
+                    className={`${TIGHT_CELL} text-left font-normal text-ink`}
                   >
                     {current ? (
                       <>
@@ -89,16 +85,16 @@ export function ProductsTable({
                       </InPlaceLink>
                     )}
                   </th>
-                  <td className={`${CELL} text-right text-ink`}>
+                  <td className={`${TIGHT_CELL} text-right text-ink`}>
                     {at ? formatCurrency(at.actual) : "–"}
                   </td>
-                  <td className={`${CELL} text-right text-ink`}>
+                  <td className={`${TIGHT_CELL} text-right text-ink`}>
                     {formatChange(at?.momPct ?? null)}
                   </td>
-                  <td className={`${CELL} text-right text-ink`}>
+                  <td className={`${TIGHT_CELL} text-right text-ink`}>
                     {formatChange(at?.yoyPct ?? null)}
                   </td>
-                  <td className={`${CELL} text-right text-ink`}>
+                  <td className={`${TIGHT_CELL} text-right text-ink`}>
                     {at?.attainmentPct == null
                       ? "–"
                       : formatPercent(at.attainmentPct)}

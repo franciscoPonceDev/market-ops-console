@@ -21,14 +21,14 @@ afterEach(() => {
 });
 afterAll(() => server.close());
 
-// Recharts draws nothing into a zero-sized box, so give its container one.
+// Recharts draws nothing into a zero-sized box, so give its wrapper one.
 if (typeof HTMLElement !== "undefined") {
   const sized = (name: "clientWidth" | "clientHeight", value: number) => {
     const native = Object.getOwnPropertyDescriptor(Element.prototype, name);
     Object.defineProperty(HTMLElement.prototype, name, {
       configurable: true,
       get(this: HTMLElement) {
-        return this.classList.contains("recharts-responsive-container")
+        return this.classList.contains("recharts-wrapper")
           ? value
           : (native?.get?.call(this) ?? 0);
       },

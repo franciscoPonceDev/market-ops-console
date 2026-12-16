@@ -1,0 +1,36 @@
+import preview from "../../../.storybook/preview";
+import data from "@/data/data.json";
+import { anomaliesFor } from "@/lib/anomalies";
+import { DatasetSchema } from "@/lib/schemas/dataset";
+import { trend } from "@/lib/selectors";
+import { RevenueChart } from "./revenue-chart";
+
+const dataset = DatasetSchema.parse(data);
+const germany = { marketId: "de" };
+
+const meta = preview.meta({
+  title: "Charts/Revenue",
+  component: RevenueChart,
+  args: {
+    label: "Revenue, Portfolio",
+    points: trend(dataset, {}),
+    anomalies: anomaliesFor(dataset, {}),
+    selected: dataset.meta.latestPeriod,
+    onSelect: () => {},
+  },
+});
+
+export const Portfolio = meta.story({});
+
+export const GermanyDip = meta.story({
+  args: {
+    label: "Revenue, Germany",
+    points: trend(dataset, germany),
+    anomalies: anomaliesFor(dataset, germany),
+    selected: "2026-03",
+  },
+});
+
+export const NoAnomalies = meta.story({ args: { anomalies: [] } });
+
+export const Dark = meta.story({ globals: { theme: "dark" } });

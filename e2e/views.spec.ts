@@ -12,7 +12,7 @@ const VIEWS = [
 // The largest product revenue in the dataset, on the selected row: the widest the products table gets.
 const WIDEST_PRODUCTS = "/?market=cn&product=veltrix&period=2025-10";
 
-const openSparklineTable = (page: Page) =>
+const openChartTable = (page: Page) =>
   page.getByRole("button", { name: "View as table" }).click();
 
 test("an invalid link shows the portfolio and says what was ignored", async ({
@@ -44,7 +44,7 @@ for (const scheme of ["light", "dark"] as const) {
         await page.emulateMedia({ colorScheme: scheme });
         await openDashboard(page, url);
         // The table is open on the second view only, so both states are scanned.
-        if (index === 1) await openSparklineTable(page);
+        if (index === 1) await openChartTable(page);
         const results = await new AxeBuilder({ page })
           .withTags(AXE_TAGS)
           .analyze();
@@ -60,7 +60,7 @@ for (const width of [320, 1024]) {
       await page.setViewportSize({ width, height: 800 });
       await openDashboard(page, url);
       await expectNothingSpills(page);
-      await openSparklineTable(page);
+      await openChartTable(page);
       await expectNothingSpills(page);
     });
   }
