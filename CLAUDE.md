@@ -2,8 +2,8 @@
 
 @AGENTS.md
 
-Installed: Next.js 16.5 (App Router, Turbopack, cacheComponents) · React 19 · TS strict + noUncheckedIndexedAccess · Tailwind v4 · Zod 4 · nuqs · Vitest 5/RTL/MSW 3 · Playwright + axe · Storybook 11.
-Planned (add in the phase that needs it, not before): Radix primitives · RHF · TanStack Query (live-mode polling + alerts only) · TanStack Table + Virtual · Recharts + d3-geo · cmdk.
+Installed: Next.js 16.5 (App Router, Turbopack, cacheComponents) · React 19 · TS strict + noUncheckedIndexedAccess · Tailwind v4 · Zod 4 · nuqs · cmdk · Radix Dialog · Vitest 5/RTL/MSW 3 · Playwright + axe · Storybook 11.
+Planned (add in the phase that needs it, not before): other Radix primitives · RHF · TanStack Query (live-mode polling + alerts only) · TanStack Table + Virtual · Recharts + d3-geo.
 
 ## Commands
 
