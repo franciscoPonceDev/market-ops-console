@@ -22,7 +22,7 @@ const ISO_NUMERIC: Record<string, string> = {
 
 /**
  * Where a centroid would put two chips on top of each other, the label is
- * nudged, in points of the panel. Found by measuring the world panel from a
+ * nudged, by percentage points of the panel. Found by measuring the world panel from a
  * phone to a wide screen: Canada, the US and Mexico stack closely, as do China
  * and India, and Japan sits right beside China.
  */
@@ -74,18 +74,21 @@ function polygonsOf(geometry: Geometry): Position[][][] {
   return [];
 }
 
+const marketIds = new Set(Object.values(ISO_NUMERIC));
 const shapes = new Map<string, Shape>();
 for (const country of countries) {
+  if (!marketIds.has(String(country.id))) continue;
   let largest: Feature<Polygon> | undefined;
-  let area = -1;
+  let largestArea = -1;
   for (const coordinates of polygonsOf(country.geometry)) {
     const polygon: Feature<Polygon> = {
       type: "Feature",
       properties: {},
       geometry: { type: "Polygon", coordinates },
     };
-    if (geoArea(polygon) > area) {
-      area = geoArea(polygon);
+    const area = geoArea(polygon);
+    if (area > largestArea) {
+      largestArea = area;
       largest = polygon;
     }
   }

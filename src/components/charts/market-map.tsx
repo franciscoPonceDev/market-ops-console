@@ -7,7 +7,6 @@ import { RadioRow } from "@/components/ui/radio-row";
 import { KPI_LABELS } from "@/lib/kpi-scale";
 import { TableDisclosure } from "@/components/ui/table-disclosure";
 import { formatPeriod } from "@/lib/format";
-import { statusApplies } from "@/lib/status";
 import { MapPanelsPlaceholder } from "./map-panels-placeholder";
 import { MapLegend, StatusKey } from "./map-legend";
 import { mapModel } from "./map-model";
@@ -54,7 +53,6 @@ export function MarketMap({
     : dataset.regions.find((region) => region.id === INSET_REGION_ID);
   const [activeId, setActiveId] = useState<string | null>(null);
   const active = model.rows.find((row) => row.id === activeId);
-  const showStatus = statusApplies(dataset, { period, productId });
   return (
     <Card title="Markets map" titleId="market-map" level={3}>
       <div className="flex flex-col gap-2 p-3">
@@ -83,7 +81,7 @@ export function MarketMap({
           scale={model.scale}
           noData={model.rows.some((row) => row.value === null)}
         />
-        {showStatus ? <StatusKey /> : null}
+        {model.showStatus ? <StatusKey /> : null}
         <p data-testid="map-caption" className="min-h-10 text-small text-ink">
           {active
             ? `${active.name}.`
@@ -100,7 +98,7 @@ export function MarketMap({
                 dataset.regions.map((region) => [region.id, region.name]),
               )}
               productId={productId}
-              showStatus={showStatus}
+              showStatus={model.showStatus}
               hrefFor={hrefFor}
             />
           )}

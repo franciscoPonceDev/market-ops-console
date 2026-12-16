@@ -24,7 +24,12 @@ export type MapRow = {
   name: string;
 };
 
-export type MapModel = { scale: KpiScale; rows: MapRow[] };
+export type MapModel = {
+  scale: KpiScale;
+  rows: MapRow[];
+  /** Whether a status means anything in this view. */
+  showStatus: boolean;
+};
 
 const PHRASE: Record<Metric, string> = {
   revenue: "revenue",
@@ -54,6 +59,7 @@ export function mapModel(
   });
   return {
     scale,
+    showStatus,
     rows: matrix
       .filter(({ market }) => inView.has(market.id))
       .map(({ market, values }) => {
