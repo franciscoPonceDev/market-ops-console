@@ -151,3 +151,51 @@ describe("marketsByStatus", () => {
     expect(ids({ marketId: "de" }).off_track).toEqual(["de"]);
   });
 });
+
+describe("topMovers", () => {
+  const movers = (options: Parameters<typeof select.topMovers>[1]) => {
+    const { gainers, losers } = select.topMovers(dataset, options);
+    return {
+      gainers: gainers.map((m) => m.market.id),
+      losers: losers.map((m) => m.market.id),
+    };
+  };
+
+  it("ranks gainers and losers, limited to count", () => {
+    expect(movers({ period: "2026-05", metric: "yoy", count: 2 })).toEqual({
+      gainers: ["cn", "fr"],
+      losers: ["de", "es"],
+    });
+  });
+
+  it("stays inside the node", () => {
+    const { gainers, losers } = movers({
+      node: { regionId: "eu" },
+      period: "2026-05",
+      metric: "yoy",
+      count: 10,
+    });
+    expect(gainers).toEqual(["fr", "gb", "it"]);
+    expect(losers).toEqual(["de", "es"]);
+  });
+
+  it("breaks ties by id", () => {
+    const flat = {
+      ...dataset,
+      series: dataset.series.map((r) => ({ ...r, actual: 2, priorYear: 1 })),
+    };
+    const { gainers } = select.topMovers(flat, {
+      period: "2026-05",
+      metric: "yoy",
+      count: 3,
+    });
+    expect(gainers.map((m) => m.market.id)).toEqual(["au", "br", "ca"]);
+  });
+
+  it("leaves out markets with no base", () => {
+    expect(movers({ period: "2024-06", metric: "mom", count: 3 })).toEqual({
+      gainers: [],
+      losers: [],
+    });
+  });
+});

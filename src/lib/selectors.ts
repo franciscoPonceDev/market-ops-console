@@ -118,3 +118,40 @@ export function marketsByStatus(
   }
   return groups;
 }
+
+export type Metric = "revenue" | "mom" | "yoy" | "attainment";
+
+const METRIC_KEY = {
+  revenue: "actual",
+  mom: "momPct",
+  yoy: "yoyPct",
+  attainment: "attainmentPct",
+} as const satisfies Record<Metric, keyof Totals>;
+
+export function topMovers(
+  dataset: Dataset,
+  {
+    node = {},
+    period,
+    metric,
+    count,
+  }: { node?: Node; period: string; metric: "mom" | "yoy"; count: number },
+) {
+  const ranked = marketsFor(dataset, node).flatMap((market) => {
+    const at = totals(dataset, { ...node, marketId: market.id }, period);
+    const value = at?.[METRIC_KEY[metric]];
+    return value == null ? [] : [{ market, value }];
+  });
+  const byId = (a: (typeof ranked)[number], b: (typeof ranked)[number]) =>
+    a.market.id.localeCompare(b.market.id);
+  return {
+    gainers: ranked
+      .filter((m) => m.value > 0)
+      .sort((a, b) => b.value - a.value || byId(a, b))
+      .slice(0, count),
+    losers: ranked
+      .filter((m) => m.value < 0)
+      .sort((a, b) => a.value - b.value || byId(a, b))
+      .slice(0, count),
+  };
+}
