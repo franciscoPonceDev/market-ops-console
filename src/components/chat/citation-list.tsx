@@ -1,4 +1,5 @@
-import { useId, type MouseEvent } from "react";
+import { useId } from "react";
+import { InPlaceLink } from "@/components/ui/in-place-link";
 import { StatusPill } from "@/components/ui/status-pill";
 import {
   resolveCitation,
@@ -8,33 +9,17 @@ import {
 import { formatPeriod, formatRevenue, formatSignedPercent } from "@/lib/format";
 import type { Citation } from "@/lib/schemas/chat";
 import type { Dataset } from "@/lib/schemas/dataset";
-import { selectionHref, type Selection } from "@/lib/selection";
+import { selectionHref } from "@/lib/selection";
 
 const change = (points: number | null) =>
   points === null ? "–" : formatSignedPercent(points);
 
-/** Updates the URL in place; the dashboard follows it. Modified clicks stay the browser's. */
-function select(event: MouseEvent<HTMLAnchorElement>, selection: Selection) {
-  if (
-    event.button !== 0 ||
-    event.ctrlKey ||
-    event.metaKey ||
-    event.shiftKey ||
-    event.altKey
-  )
-    return;
-  event.preventDefault();
-  const next = selectionHref(selection, window.location.search);
-  if (next === window.location.search) return;
-  window.history.pushState(null, "", next);
-}
-
 function Source({ source }: { source: ResolvedCitation }) {
   const { name, period, values, status, selection } = source;
   return (
-    <a
+    <InPlaceLink
       href={selectionHref(selection)}
-      onClick={(event) => select(event, selection)}
+      hrefAt={() => selectionHref(selection, window.location.search)}
       className="flex flex-col gap-1 break-words rounded-control border border-line p-3 text-small text-ink hover:bg-sunken"
     >
       <span className="font-medium">
@@ -52,7 +37,7 @@ function Source({ source }: { source: ResolvedCitation }) {
           <StatusPill status={status} />
         </span>
       ) : null}
-    </a>
+    </InPlaceLink>
   );
 }
 

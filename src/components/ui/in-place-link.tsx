@@ -1,0 +1,41 @@
+"use client";
+
+import type { ComponentProps, MouseEvent } from "react";
+
+type InPlaceLinkProps = Omit<ComponentProps<"a">, "href"> & {
+  href: string;
+  /** Builds the destination when clicked, for links that depend on the current URL. Defaults to `href`. */
+  hrefAt?: () => string;
+};
+
+function sameView(a: URL, b: URL): boolean {
+  const entries = (url: URL) => [...url.searchParams].sort().join("&");
+  return a.pathname === b.pathname && entries(a) === entries(b);
+}
+
+/** Updates the URL in place and lets the page follow it. Modified clicks stay the browser's. */
+export function InPlaceLink({
+  href,
+  hrefAt,
+  onClick,
+  ...props
+}: InPlaceLinkProps) {
+  const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    onClick?.(event);
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      event.altKey
+    )
+      return;
+    event.preventDefault();
+    const next = hrefAt ? hrefAt() : href;
+    const current = new URL(window.location.href);
+    if (sameView(current, new URL(next, current))) return;
+    window.history.pushState(null, "", next);
+  };
+  return <a {...props} href={href} onClick={handleClick} />;
+}
