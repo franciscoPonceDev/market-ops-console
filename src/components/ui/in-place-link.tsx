@@ -9,8 +9,9 @@ type InPlaceLinkProps = Omit<ComponentProps<"a">, "href"> & {
 };
 
 function sameView(a: URL, b: URL): boolean {
-  const entries = (url: URL) => [...url.searchParams].sort().join("&");
-  return a.pathname === b.pathname && entries(a) === entries(b);
+  const params = (url: URL) =>
+    new URLSearchParams([...url.searchParams].sort()).toString();
+  return a.pathname === b.pathname && params(a) === params(b);
 }
 
 /** Updates the URL in place and lets the page follow it. Modified clicks stay the browser's. */

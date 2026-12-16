@@ -86,3 +86,15 @@ describe("InPlaceLink", () => {
     expect(push).not.toHaveBeenCalled();
   });
 });
+
+describe("InPlaceLink same-URL check", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("compares params exactly, not by a loose join", () => {
+    window.history.replaceState(null, "", "/?x=1&y=2");
+    const push = vi.spyOn(window.history, "pushState");
+    render(<InPlaceLink href="?x=1%26y%2C2">Odd</InPlaceLink>);
+    fireEvent.click(screen.getByRole("link", { name: "Odd" }));
+    expect(push).toHaveBeenCalledOnce();
+  });
+});

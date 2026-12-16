@@ -3,7 +3,7 @@ const BLOCK = "rounded-control bg-sunken motion-safe:animate-pulse";
 /** Stands in for the dashboard until the URL is readable; same rough layout as the real content. */
 export function DashboardSkeleton() {
   return (
-    <div className="flex flex-col gap-4">
+    <div className="@container flex flex-col gap-4">
       <p className="sr-only">Loading the dashboard</p>
       <div aria-hidden="true" className="flex flex-col gap-4">
         <div className={`${BLOCK} h-7 w-48`} />
