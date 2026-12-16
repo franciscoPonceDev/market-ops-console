@@ -115,7 +115,7 @@ const Row = memo(function Row({
               onBlur={onBlurCell}
               onMouseEnter={() => onEnter(at)}
               onMouseLeave={onLeave}
-              className={`relative flex h-6 min-w-7 items-center justify-center overflow-hidden text-small font-medium whitespace-nowrap forced-color-adjust-none hover:outline-2 hover:-outline-offset-2 hover:outline-ink focus-visible:z-20 focus-visible:ring-4 focus-visible:ring-surface focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus focus-visible:ring-inset ${
+              className={`relative flex h-6 min-w-7 items-center justify-center text-small font-medium whitespace-nowrap forced-color-adjust-none hover:outline-2 hover:-outline-offset-2 hover:outline-ink focus-visible:ring-4 focus-visible:ring-surface focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus focus-visible:ring-inset ${
                 cell.step === null
                   ? "text-ink"
                   : `${swatchClass(ramp, cell.step)} ${textClass(ramp, cell.step)}`

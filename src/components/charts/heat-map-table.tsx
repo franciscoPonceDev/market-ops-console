@@ -1,0 +1,95 @@
+import { TIGHT_CELL, TIGHT_HEAD } from "@/components/ui/table-cell";
+import { formatPeriod } from "@/lib/format";
+import type { HeatMapModel } from "./heat-map-model";
+
+/** The grid's figures as a table, months down and markets across. */
+export function HeatMapTable({
+  id,
+  label,
+  model,
+  period,
+}: {
+  id: string;
+  label: string;
+  model: HeatMapModel;
+  /** The selected month. */
+  period: string;
+}) {
+  return (
+    <div
+      data-scroll-x
+      role="region"
+      aria-label={label}
+      // A scroll box needs a way in for the keyboard; nothing inside it is focusable.
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+      tabIndex={0}
+      className="overflow-x-auto"
+    >
+      <table
+        id={id}
+        aria-label={label}
+        className="w-full border-separate border-spacing-0 text-small sm:text-body"
+      >
+        <thead>
+          <tr>
+            <th
+              scope="col"
+              className={`${TIGHT_HEAD} sticky left-0 z-10 bg-surface text-left`}
+            >
+              Month
+            </th>
+            {model.rows.map((row) => (
+              <th
+                key={row.id}
+                scope="col"
+                className={`${TIGHT_HEAD} text-right whitespace-nowrap`}
+              >
+                {row.market}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {model.periods.map((month, i) => {
+            const current = month === period;
+            return (
+              <tr key={month} aria-current={current ? "true" : undefined}>
+                <th
+                  scope="row"
+                  className={`${TIGHT_CELL} sticky left-0 z-10 bg-surface text-left font-normal whitespace-nowrap text-ink`}
+                >
+                  {formatPeriod(month)}
+                  {current ? (
+                    <span className="block text-muted">(Selected)</span>
+                  ) : null}
+                </th>
+                {model.rows.map((row) => {
+                  const cell = row.cells[i];
+                  return (
+                    <td
+                      key={row.id}
+                      className={`${TIGHT_CELL} text-right whitespace-nowrap text-ink`}
+                    >
+                      {cell?.value == null ? (
+                        <span className="sr-only">No data</span>
+                      ) : (
+                        <>
+                          {cell.text}
+                          {cell.anomaly ? (
+                            <span className="block text-muted">
+                              Anomaly noted
+                            </span>
+                          ) : null}
+                        </>
+                      )}
+                    </td>
+                  );
+                })}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
