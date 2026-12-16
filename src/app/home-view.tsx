@@ -1,37 +1,38 @@
+import { Suspense } from "react";
+import { Chat } from "@/components/chat/chat";
+import { Dashboard } from "@/components/dashboard/dashboard";
+import { DashboardSkeleton } from "@/components/dashboard/dashboard-skeleton";
+import { HeaderControls } from "@/components/dashboard/header-controls";
 import { AppHeader } from "@/components/shell/app-header";
 import { AppShell } from "@/components/shell/app-shell";
-import { DrillBreadcrumb } from "@/components/shell/drill-breadcrumb";
 import { ModeToggle } from "@/components/shell/mode-toggle";
 import { PeriodPicker } from "@/components/shell/period-picker";
-import { Chat } from "@/components/chat/chat";
-import { MarketsOverview } from "@/components/markets/markets-overview";
 import type { Dataset } from "@/lib/schemas/dataset";
 
-// Mode and period are inert until Phase 5 puts them in the URL, so they render disabled.
+// The URL is read in the browser, so the header controls and the dashboard each wait behind their own boundary; chat sits outside both.
 export function HomeView({ dataset }: { dataset: Dataset }) {
-  const { meta, regions, markets } = dataset;
+  const { periods, latestPeriod } = dataset.meta;
   return (
     <AppShell
       assistant={<Chat dataset={dataset} />}
       header={
         <AppHeader>
-          <ModeToggle value="executive" disabled />
-          <PeriodPicker
-            periods={meta.periods}
-            value={meta.latestPeriod}
-            disabled
-          />
+          <Suspense
+            fallback={
+              <>
+                <ModeToggle value="executive" disabled />
+                <PeriodPicker periods={periods} value={latestPeriod} disabled />
+              </>
+            }
+          >
+            <HeaderControls periods={periods} latestPeriod={latestPeriod} />
+          </Suspense>
         </AppHeader>
       }
     >
-      <div className="flex flex-col gap-4">
-        <DrillBreadcrumb items={[{ label: "Portfolio" }]} />
-        <MarketsOverview
-          regions={regions}
-          markets={markets}
-          period={meta.latestPeriod}
-        />
-      </div>
+      <Suspense fallback={<DashboardSkeleton />}>
+        <Dashboard dataset={dataset} />
+      </Suspense>
     </AppShell>
   );
 }

@@ -1,6 +1,7 @@
 import { definePreview } from "@storybook/nextjs-vite";
 import addonA11y from "@storybook/addon-a11y";
 import addonDocs from "@storybook/addon-docs";
+import { NuqsTestingAdapter } from "nuqs/adapters/testing";
 import { atkinson } from "../src/app/fonts";
 import "../src/app/globals.css";
 
@@ -32,7 +33,11 @@ export default definePreview({
       } else {
         root.removeAttribute("data-theme");
       }
-      return <Story />;
+      return (
+        <NuqsTestingAdapter>
+          <Story />
+        </NuqsTestingAdapter>
+      );
     },
   ],
   parameters: {

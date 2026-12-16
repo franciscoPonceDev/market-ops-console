@@ -1,10 +1,11 @@
 import { render, screen } from "@testing-library/react";
+import { NuqsTestingAdapter } from "nuqs/adapters/testing";
 import { describe, expect, it } from "vitest";
 import Home from "@/app/page";
 
 describe("smoke", () => {
   it("renders the home page heading", async () => {
-    render(await Home());
+    render(<NuqsTestingAdapter>{await Home()}</NuqsTestingAdapter>);
     expect(
       screen.getByRole("heading", {
         level: 1,

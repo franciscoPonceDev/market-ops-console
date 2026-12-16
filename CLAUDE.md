@@ -2,8 +2,8 @@
 
 @AGENTS.md
 
-Installed: Next.js 16.5 (App Router, Turbopack, cacheComponents) · React 19 · TS strict + noUncheckedIndexedAccess · Tailwind v4 · Zod 4 · Vitest 5/RTL/MSW 3 · Playwright + axe · Storybook 11.
-Planned (add in the phase that needs it, not before): nuqs · Radix primitives · RHF · TanStack Query (live-mode polling + alerts only) · TanStack Table + Virtual · Recharts + d3-geo · cmdk.
+Installed: Next.js 16.5 (App Router, Turbopack, cacheComponents) · React 19 · TS strict + noUncheckedIndexedAccess · Tailwind v4 · Zod 4 · nuqs · Vitest 5/RTL/MSW 3 · Playwright + axe · Storybook 11.
+Planned (add in the phase that needs it, not before): Radix primitives · RHF · TanStack Query (live-mode polling + alerts only) · TanStack Table + Virtual · Recharts + d3-geo · cmdk.
 
 ## Commands
 
@@ -29,7 +29,7 @@ pnpm dev | typecheck | lint | format | format:check | test | test:stories | e2e 
 - MSW 3: the option is `onUnhandledFrame`, not `onUnhandledRequest`.
 - Tailwind runs via the turbopack loader in Next and @tailwindcss/vite in Storybook.
 - cacheComponents stays on. Forbids a route segment `runtime` export.
-- Rendering rule: server components never read `searchParams`. page.tsx loads the `'use cache'` Zod-validated dataset and passes it as props; URL-driven views are client components reading nuqs inside one `<Suspense fallback={<DashboardSkeleton/>}>`. Chat panel sits outside that boundary. Anything reading `cookies()`/request data gets its own Suspense boundary.
+- Rendering rule: server components never read `searchParams`. page.tsx loads the `'use cache'` Zod-validated dataset and passes it as props; URL-driven views are client components reading nuqs inside two `<Suspense>` boundaries: header controls (fallback: the disabled controls) and the dashboard (fallback: `<DashboardSkeleton/>`). Chat panel sits outside both. Anything reading `cookies()`/request data gets its own Suspense boundary.
 - Never pipe a check through tail/head when its exit code matters.
 - On Windows, use forward slashes in bash/sed/node -e strings, never backslashes.
 
