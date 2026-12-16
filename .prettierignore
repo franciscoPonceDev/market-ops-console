@@ -1,0 +1,10 @@
+src/data/
+starter-pack/
+pnpm-lock.yaml
+pnpm-workspace.yaml
+.next/
+out/
+coverage/
+playwright-report/
+test-results/
+storybook-static/
