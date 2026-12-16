@@ -103,6 +103,42 @@ test.describe("resizing", () => {
     await page.keyboard.press("Home");
     expect(await widthOf()).toBeCloseTo(280, 0);
   });
+
+  test("the panel edge does not jump when the handle is grabbed off-centre", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const handle = page.getByRole("separator", { name: "Resize assistant" });
+    const box = await handle.boundingBox();
+    if (!box) throw new Error("handle has no box");
+    const x = box.x + 2;
+    const y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x - 1, y);
+    await page.mouse.up();
+    await expect(handle).toHaveAttribute("aria-valuenow", "361");
+    await page.mouse.move(x - 50, y);
+    await expect(handle).toHaveAttribute("aria-valuenow", "361");
+  });
+
+  for (const button of ["right", "middle"] as const) {
+    test(`the ${button} mouse button does not drag the handle`, async ({
+      page,
+    }) => {
+      await page.goto("/");
+      const handle = page.getByRole("separator", { name: "Resize assistant" });
+      const box = await handle.boundingBox();
+      if (!box) throw new Error("handle has no box");
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height / 2;
+      await page.mouse.move(x, y);
+      await page.mouse.down({ button });
+      await page.mouse.move(x - 100, y, { steps: 5 });
+      await page.mouse.up({ button });
+      await expect(handle).toHaveAttribute("aria-valuenow", "360");
+    });
+  }
 });
 
 for (const scheme of ["light", "dark"] as const) {

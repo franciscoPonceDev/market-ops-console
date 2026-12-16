@@ -1,4 +1,4 @@
-import type { KeyboardEvent, PointerEvent } from "react";
+import { useRef, type KeyboardEvent, type PointerEvent } from "react";
 import { ChevronsLeft, ChevronsRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
@@ -22,7 +22,11 @@ export function ChatPanel({
   onWidthChange,
   onCollapsedChange,
 }: ChatPanelProps) {
+  const dragStart = useRef<{ x: number; width: number } | null>(null);
+
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    // Alt, Ctrl and Cmd with an arrow are browser shortcuts (e.g. Alt+Left goes back).
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
     const next = widthAfterKey(width, event.key);
     if (next === null) return;
     event.preventDefault();
@@ -30,21 +34,21 @@ export function ChatPanel({
   }
 
   function onPointerDown(event: PointerEvent<HTMLDivElement>) {
+    if (event.button !== 0) return;
     event.currentTarget.setPointerCapture(event.pointerId);
+    dragStart.current = { x: event.clientX, width };
   }
 
   function onPointerMove(event: PointerEvent<HTMLDivElement>) {
-    if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
-    const panel = event.currentTarget.closest("aside");
-    if (!panel) return;
-    // The handle is on the left edge, so width is the distance to the right edge.
-    onWidthChange(
-      clampPanelWidth(panel.getBoundingClientRect().right - event.clientX),
-    );
+    if (!dragStart.current) return;
+    // The handle is on the left edge, so moving left widens the panel.
+    const moved = dragStart.current.x - event.clientX;
+    onWidthChange(clampPanelWidth(dragStart.current.width + moved));
   }
 
-  function onPointerUp(event: PointerEvent<HTMLDivElement>) {
-    event.currentTarget.releasePointerCapture(event.pointerId);
+  // Fires on release and on cancel, so a drag can't outlive the press.
+  function onLostPointerCapture() {
+    dragStart.current = null;
   }
 
   return (
@@ -75,8 +79,8 @@ export function ChatPanel({
           onKeyDown={onKeyDown}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
-          onPointerUp={onPointerUp}
-          className="group absolute inset-y-0 -left-3 hidden w-6 cursor-col-resize touch-none justify-center focus-visible:outline-2 focus-visible:outline-focus lg:flex"
+          onLostPointerCapture={onLostPointerCapture}
+          className="group absolute inset-y-0 -left-3.25 hidden w-6 cursor-col-resize touch-none justify-center focus-visible:outline-2 focus-visible:outline-focus lg:flex"
         >
           <span className="h-full w-0.5 bg-control" aria-hidden="true" />
         </div>

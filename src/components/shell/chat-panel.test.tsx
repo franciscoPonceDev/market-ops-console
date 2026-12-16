@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it } from "vitest";
@@ -80,6 +80,22 @@ describe("ChatPanel resize handle", () => {
         .style.getPropertyValue("--panel-w"),
     ).toBe(`${PANEL_MAX}px`);
   });
+
+  it.each(["altKey", "ctrlKey", "metaKey"])(
+    "leaves arrow shortcuts with %s to the browser",
+    (modifier) => {
+      render(<Harness />);
+      const handle = screen.getByRole("separator", {
+        name: "Resize assistant",
+      });
+      const notPrevented = fireEvent.keyDown(handle, {
+        key: "ArrowLeft",
+        [modifier]: true,
+      });
+      expect(notPrevented).toBe(true);
+      expect(handle).toHaveAttribute("aria-valuenow", String(PANEL_DEFAULT));
+    },
+  );
 
   it("is gone when collapsed", () => {
     render(<Harness startCollapsed />);
