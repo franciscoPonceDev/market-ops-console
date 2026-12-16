@@ -74,6 +74,10 @@ describe("resolveCitation", () => {
       "Germany isn't in APAC",
     ],
     ["only a label", {}, "No source given"],
+    // Never widened to the portfolio or the region, with figures nobody cited.
+    ["an empty market", { marketId: "", period: "2026-05" }, "No market “”"],
+    ["an empty region", { regionId: "", marketId: "de" }, "No region “”"],
+    ["an empty product", { productId: "", marketId: "de" }, "No product “”"],
   ])("does not resolve %s", (_name, ids, reason) => {
     expect(resolve({ ...ids, label: "Hint" })).toEqual({
       resolved: false,

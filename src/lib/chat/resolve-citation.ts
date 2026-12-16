@@ -36,9 +36,11 @@ export function resolveCitation(
   const market = dataset.markets.find((m) => m.id === marketId);
   const region = dataset.regions.find((r) => r.id === regionId);
   const product = dataset.products.find((p) => p.id === productId);
-  if (marketId && !market) return fail(`No market “${marketId}”`);
-  if (regionId && !region) return fail(`No region “${regionId}”`);
-  if (productId && !product) return fail(`No product “${productId}”`);
+  // An empty id is a bad reference, not a wider one.
+  if (marketId !== undefined && !market) return fail(`No market “${marketId}”`);
+  if (regionId !== undefined && !region) return fail(`No region “${regionId}”`);
+  if (productId !== undefined && !product)
+    return fail(`No product “${productId}”`);
   if (market && region && market.regionId !== region.id)
     return fail(`${market.name} isn't in ${region.name}`);
 
