@@ -11,7 +11,8 @@ import type { Dataset } from "@/lib/schemas/dataset";
 import { marketsFor, type Node } from "@/lib/selectors";
 import { AlertFlag } from "./alert-flag";
 import { AlertForm } from "./alert-form";
-import { useAlertRules } from "./use-alert-rules";
+import { SaveMessage } from "./save-message";
+import { useAlertRules, useSaveAlertRules } from "./use-alert-rules";
 
 function describeBreach({ rule, value }: Breach): string {
   const growth = rule.metric === "growth";
@@ -33,6 +34,7 @@ export function AlertPanel({
 }) {
   const { data: rules, isError, refetch } = useAlertRules(dataset);
   const { productId } = node;
+  const save = useSaveAlertRules();
   // Once opened, the form stays mounted and is only hidden, so its draft survives.
   const [editor, setEditor] = useState<"unopened" | "open" | "closed">(
     "unopened",
@@ -100,13 +102,14 @@ export function AlertPanel({
                 <AlertForm
                   dataset={dataset}
                   saved={rules}
-                  saving={false}
-                  onSave={() => {}}
+                  saving={save.isPending}
+                  onSave={(next, fail) => save.mutate({ rules: next, fail })}
                 />
               </div>
             )}
           </>
         ) : null}
+        <SaveMessage status={save.status} onDismiss={save.reset} />
       </div>
     </Card>
   );
