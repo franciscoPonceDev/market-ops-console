@@ -32,7 +32,7 @@ const SeriesRow = z.object({
   priorYear: z.number(),
 });
 
-export const DatasetSchema = z.object({
+const Fields = z.object({
   meta: z.object({
     currency: z.string(),
     periods: z.array(period).min(1),
@@ -43,6 +43,26 @@ export const DatasetSchema = z.object({
   products: z.array(Named),
   markets: z.array(Market),
   series: z.array(SeriesRow),
+});
+
+export const DatasetSchema = Fields.superRefine((data, ctx) => {
+  const fail = (message: string) => ctx.addIssue({ code: "custom", message });
+  const idSet = (kind: string, items: { id: string }[]) => {
+    const ids = new Set(items.map((item) => item.id));
+    if (ids.size !== items.length) fail(`duplicate ${kind} id`);
+    return ids;
+  };
+  const regions = idSet("region", data.regions);
+  const products = idSet("product", data.products);
+  const markets = idSet("market", data.markets);
+
+  for (const market of data.markets) {
+    if (!regions.has(market.regionId)) fail(`unknown region ${market.regionId}`);
+  }
+  for (const row of data.series) {
+    if (!markets.has(row.marketId)) fail(`unknown market ${row.marketId}`);
+    if (!products.has(row.productId)) fail(`unknown product ${row.productId}`);
+  }
 });
 
 export type Dataset = z.infer<typeof DatasetSchema>;
