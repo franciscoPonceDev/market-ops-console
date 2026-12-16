@@ -6,26 +6,13 @@
 // event contract (see CONTRACT.md) is what matters.
 //
 // Place this at: app/api/chat/route.ts
-// Adjust the import below to wherever you put fixtures.json.
+// The fixture lookup lives in lib/chat/pick-fixture.ts so tests can share it.
 
-import fixtures from "@/data/fixtures.json";
-import {
-  ChatRequestSchema,
-  FixturesSchema,
-  type ChatEvent,
-  type Fixture,
-} from "@/lib/schemas/chat";
+import { pickFixture } from "@/lib/chat/pick-fixture";
+import { ChatRequestSchema, type ChatEvent } from "@/lib/schemas/chat";
 
 // `export const runtime = "nodejs"` removed: Next 16 rejects it under
 // cacheComponents, and Node.js is already the default runtime.
-
-const { default: fallback, fixtures: list } = FixturesSchema.parse(fixtures);
-
-function pickFixture(question: string): Fixture {
-  const q = question.toLowerCase();
-  const hit = list.find((f) => f.keywords.some((k) => q.includes(k)));
-  return hit ?? fallback;
-}
 
 export async function POST(req: Request) {
   const body: unknown = await req.json().catch(() => undefined);
