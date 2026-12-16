@@ -54,3 +54,7 @@ export const FixturesSchema = z.object({
 });
 
 export type Fixture = z.infer<typeof Fixture>;
+
+export const ChatRequestSchema = z.object({
+  question: z.string().default(""),
+});

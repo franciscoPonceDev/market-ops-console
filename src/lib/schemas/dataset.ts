@@ -61,10 +61,12 @@ export const DatasetSchema = Fields.superRefine((data, ctx) => {
   // YYYY-MM sorts as text, so strictly increasing also means unique.
   if (periods.some((p, i) => i > 0 && p <= (periods[i - 1] ?? "")))
     fail("periods must be sorted and unique");
-  if (latestPeriod !== periods.at(-1)) fail("latestPeriod must be the last period");
+  if (latestPeriod !== periods.at(-1))
+    fail("latestPeriod must be the last period");
 
   for (const market of data.markets) {
-    if (!regions.has(market.regionId)) fail(`unknown region ${market.regionId}`);
+    if (!regions.has(market.regionId))
+      fail(`unknown region ${market.regionId}`);
     for (const anomaly of market.kpis.anomalies) {
       if (!known.has(anomaly.period))
         fail(`unknown anomaly period ${anomaly.period}`);

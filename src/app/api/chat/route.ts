@@ -9,31 +9,34 @@
 // Adjust the import below to wherever you put fixtures.json.
 
 import fixtures from "@/data/fixtures.json";
+import {
+  ChatRequestSchema,
+  FixturesSchema,
+  type ChatEvent,
+  type Fixture,
+} from "@/lib/schemas/chat";
 
 // `export const runtime = "nodejs"` removed: Next 16 rejects it under
 // cacheComponents, and Node.js is already the default runtime.
 
-type Fixture = {
-  id: string;
-  keywords?: string[];
-  kind: "normal" | "low_confidence" | "abstain" | "error";
-  answer: { text: string; citations: unknown[]; confidence: string };
-  error?: string;
-};
+const { default: fallback, fixtures: list } = FixturesSchema.parse(fixtures);
 
 function pickFixture(question: string): Fixture {
   const q = question.toLowerCase();
-  const list = fixtures.fixtures as Fixture[];
-  const hit = list.find((f) => (f.keywords ?? []).some((k) => q.includes(k)));
-  return hit ?? (fixtures.default as Fixture);
+  const hit = list.find((f) => f.keywords.some((k) => q.includes(k)));
+  return hit ?? fallback;
 }
 
 export async function POST(req: Request) {
-  const { question = "" } = (await req.json()) as { question?: string };
-  const fixture = pickFixture(question);
+  const body: unknown = await req.json().catch(() => undefined);
+  const request = ChatRequestSchema.safeParse(body);
+  if (!request.success) {
+    return Response.json({ error: "Invalid request body" }, { status: 400 });
+  }
+  const fixture = pickFixture(request.data.question);
   const encoder = new TextEncoder();
-  const send = (obj: unknown) =>
-    encoder.encode(`data: ${JSON.stringify(obj)}\n\n`);
+  const send = (event: ChatEvent) =>
+    encoder.encode(`data: ${JSON.stringify(event)}\n\n`);
 
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
@@ -42,7 +45,7 @@ export async function POST(req: Request) {
         controller.enqueue(
           send({
             type: "error",
-            message: fixture.error ?? "Something went wrong.",
+            message: fixture.error,
           }),
         );
         controller.close();
