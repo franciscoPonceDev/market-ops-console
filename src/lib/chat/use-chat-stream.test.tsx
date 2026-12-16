@@ -3,7 +3,7 @@ import { http, HttpResponse } from "msw";
 import { StrictMode } from "react";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { ChatEvent } from "@/lib/schemas/chat";
-import { manualChat } from "@/mocks/chat";
+import { manualChat, type Exchange } from "@/mocks/chat";
 import { server } from "@/mocks/server";
 import { useChatStream } from "./use-chat-stream";
 
@@ -134,5 +134,89 @@ describe("useChatStream stopping", () => {
     await reaches("done");
     act(() => result.current.stop());
     expect(result.current.status).toBe("done");
+  });
+});
+
+describe("useChatStream failures", () => {
+  it("shows the message of an error event", async () => {
+    const { result, last, reaches } = setup();
+    act(() => result.current.ask("First"));
+    (await exchange()).send({ type: "error", message: "Timed out" });
+    await reaches("error");
+    expect(last()).toMatchObject({ message: "Timed out", text: "" });
+  });
+
+  it.each<[string, (exchange: Exchange) => void]>([
+    ["a final event of kind error", (e) => e.send({ ...done, kind: "error" })],
+    ["a malformed event", (e) => e.raw("data: {oops\n\n")],
+    ["a lost connection", (e) => e.breakConnection()],
+    ["a stream that ends without a final event", (e) => e.close()],
+  ])("fails on %s and keeps the partial text", async (_name, breakIt) => {
+    const { result, last, reaches } = setup();
+    act(() => result.current.ask("First"));
+    const server = await exchange();
+    server.send(token("Partial "));
+    await reaches("streaming");
+    breakIt(server);
+    await reaches("error");
+    expect(last()).toMatchObject({
+      text: "Partial ",
+      message: "The answer was cut short. Please try again.",
+    });
+  });
+
+  it.each([
+    ["a 500", () => new HttpResponse(null, { status: 500 })],
+    ["a network failure", () => HttpResponse.error()],
+  ])("fails when the request gets %s", async (_name, respond) => {
+    server.use(http.post("*/api/chat", respond));
+    const { result, last, reaches } = setup();
+    act(() => result.current.ask("First"));
+    await reaches("error");
+    expect(last()).toMatchObject({
+      text: "",
+      message: "The assistant couldn't be reached. Please try again.",
+    });
+  });
+});
+
+describe("useChatStream retry", () => {
+  it("asks the same question again in place of the failed turn", async () => {
+    const { result, reaches } = setup();
+    act(() => result.current.ask("First"));
+    (await exchange()).send(token("Bad "), { type: "error", message: "x" });
+    await reaches("error");
+
+    act(() => result.current.retry());
+    expect(result.current.turns).toMatchObject([
+      { question: "First", status: "connecting", text: "" },
+    ]);
+    const second = await exchange(1);
+    expect(second.question).toBe("First");
+    second.send(token("Good"), done);
+    await reaches("done");
+    expect(result.current.turns).toMatchObject([{ text: "Good" }]);
+  });
+
+  it("does nothing unless the last turn failed", async () => {
+    const { result, reaches } = setup();
+    act(() => result.current.ask("First"));
+    (await exchange()).send(done);
+    await reaches("done");
+    act(() => result.current.retry());
+    expect(result.current.status).toBe("done");
+    expect(result.current.turns).toHaveLength(1);
+  });
+});
+
+describe("useChatStream unmounting", () => {
+  it("closes the request", async () => {
+    const { result, unmount, reaches } = setup();
+    act(() => result.current.ask("First"));
+    const server = await exchange();
+    server.send(token("Partial "));
+    await reaches("streaming");
+    unmount();
+    await waitFor(() => expect(server.cancelled).toBe(true));
   });
 });

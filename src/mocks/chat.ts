@@ -15,7 +15,7 @@ export function manualChat() {
   return { exchanges, handler };
 }
 
-class Exchange {
+export class Exchange {
   cancelled = false;
   private controller: ReadableStreamDefaultController<Uint8Array> | undefined;
   readonly body = new ReadableStream<Uint8Array>({
