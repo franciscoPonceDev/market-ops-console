@@ -8,8 +8,12 @@ export function useViewParams() {
   return useQueryStates(searchParams);
 }
 
-/** The mode exactly as the URL has it, so an unknown one can be named. `useViewParams` already replaced it with the default. */
-export function useRawMode(): string | null {
+/** The mode and kpi exactly as the URL has them, so an unknown one can be named. `useViewParams` already replaced it with the default. */
+export function useRawDisplayParams(): {
+  mode: string | null;
+  kpi: string | null;
+} {
   const [mode] = useQueryState("mode", parseAsString);
-  return mode;
+  const [kpi] = useQueryState("kpi", parseAsString);
+  return { mode, kpi };
 }

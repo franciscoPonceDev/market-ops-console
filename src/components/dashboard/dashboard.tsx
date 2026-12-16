@@ -11,7 +11,7 @@ import type { Dataset } from "@/lib/schemas/dataset";
 import { searchParams } from "@/lib/search-params";
 import { selectionHref } from "@/lib/selection";
 import type { Node } from "@/lib/selectors";
-import { useRawMode, useViewParams } from "@/lib/use-view-params";
+import { useRawDisplayParams, useViewParams } from "@/lib/use-view-params";
 import { focusLost, VIEW_HEADING_ID } from "@/lib/view-heading";
 import { breadcrumbItems } from "./breadcrumb-items";
 import { HealthHeader } from "./health-header";
@@ -26,13 +26,14 @@ const serializeDisplay = createSerializer({
 export function Dashboard({ dataset }: { dataset: Dataset }) {
   const [{ region, market, product, period, mode, kpi }, setParams] =
     useViewParams();
-  const rawMode = useRawMode();
+  const raw = useRawDisplayParams();
   const view = resolveView(dataset, {
     region,
     market,
     product,
     period,
-    mode: rawMode,
+    mode: raw.mode,
+    kpi: raw.kpi,
   });
   // Links carry the period always, and a mode or kpi only when it isn't the default.
   const display = serializeDisplay({ mode, kpi });
