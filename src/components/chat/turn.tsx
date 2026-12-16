@@ -2,7 +2,9 @@ import { memo } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { AiSurface } from "@/components/ui/ai-surface";
+import type { Dataset } from "@/lib/schemas/dataset";
 import type { Turn as TurnData } from "@/lib/chat/use-chat-stream";
+import { Confidence } from "./confidence";
 
 const paragraphsOf = (text: string) =>
   text.split(/\n\s*\n/).filter((paragraph) => paragraph.trim());
@@ -16,56 +18,101 @@ function Cursor() {
   );
 }
 
-export const Turn = memo(function Turn({
+/** What sits under the answer text, inside the AI surface. */
+function SurfaceFooter({ turn }: { turn: TurnData }) {
+  switch (turn.status) {
+    case "aborted":
+      return <Badge className="mt-3">Stopped</Badge>;
+    case "error":
+      return (
+        <Badge tone="at-risk" className="mt-3">
+          Incomplete
+        </Badge>
+      );
+    case "done":
+      return <Confidence level={turn.confidence} />;
+    default:
+      return null;
+  }
+}
+
+function Answer({ turn }: { turn: TurnData }) {
+  const paragraphs = paragraphsOf(turn.text);
+  if (paragraphs.length === 0) return null;
+  return (
+    <AiSurface>
+      <div className="flex flex-col gap-3">
+        {paragraphs.map((paragraph, index) => (
+          <p key={index}>
+            {paragraph.trim()}
+            {turn.status === "streaming" && index === paragraphs.length - 1 ? (
+              <Cursor />
+            ) : null}
+          </p>
+        ))}
+      </div>
+      <SurfaceFooter turn={turn} />
+    </AiSurface>
+  );
+}
+
+function ErrorCard({
+  message,
+  onRetry,
+}: {
+  message: string;
+  onRetry?: () => void;
+}) {
+  return (
+    <div className="flex flex-col items-start gap-2 rounded-card border border-off-track-mark bg-off-track-tint p-4">
+      <h4 className="text-body font-semibold text-off-track-text">
+        {"Couldn't get an answer"}
+      </h4>
+      <p className="text-body text-ink">{message}</p>
+      {onRetry ? <Button onClick={onRetry}>Retry</Button> : null}
+    </div>
+  );
+}
+
+/** What sits under the AI surface, outside it. */
+function Aftermath({
   turn,
   onRetry,
 }: {
   turn: TurnData;
+  dataset: Dataset;
   onRetry?: () => void;
 }) {
-  const paragraphs = paragraphsOf(turn.text);
-  const streaming = turn.status === "streaming";
-  return (
-    <article className="flex flex-col gap-3">
-      <h3 className="text-body font-semibold text-ink">{turn.question}</h3>
-      {turn.status === "connecting" ? (
-        <p className="text-body text-muted">Working on it…</p>
-      ) : null}
-      {paragraphs.length > 0 ? (
-        <AiSurface>
-          <div className="flex flex-col gap-3">
-            {paragraphs.map((paragraph, index) => (
-              <p key={index}>
-                {paragraph.trim()}
-                {streaming && index === paragraphs.length - 1 ? (
-                  <Cursor />
-                ) : null}
-              </p>
-            ))}
-          </div>
-          {turn.status === "aborted" ? (
-            <Badge className="mt-3">Stopped</Badge>
-          ) : null}
-          {turn.status === "error" ? (
-            <Badge tone="at-risk" className="mt-3">
-              Incomplete
-            </Badge>
-          ) : null}
-        </AiSurface>
-      ) : turn.status === "aborted" ? (
+  switch (turn.status) {
+    case "connecting":
+      return <p className="text-body text-muted">Working on it…</p>;
+    case "aborted":
+      return turn.text.trim() ? null : (
         <p className="text-body text-muted">
           Stopped before an answer arrived.
         </p>
-      ) : null}
-      {turn.status === "error" ? (
-        <div className="flex flex-col items-start gap-2 rounded-card border border-off-track-mark bg-off-track-tint p-4">
-          <h4 className="text-body font-semibold text-off-track-text">
-            {"Couldn't get an answer"}
-          </h4>
-          <p className="text-body text-ink">{turn.message}</p>
-          {onRetry ? <Button onClick={onRetry}>Retry</Button> : null}
-        </div>
-      ) : null}
+      );
+    case "error":
+      return <ErrorCard message={turn.message} onRetry={onRetry} />;
+    default:
+      return null;
+  }
+}
+
+export const Turn = memo(function Turn({
+  turn,
+  dataset,
+  onRetry,
+}: {
+  turn: TurnData;
+  dataset: Dataset;
+  onRetry?: () => void;
+}) {
+  return (
+    <article className="flex flex-col gap-3">
+      <h3 className="text-body font-semibold text-ink">{turn.question}</h3>
+      <Answer turn={turn} />
+      <Aftermath turn={turn} dataset={dataset} onRetry={onRetry} />
     </article>
   );
 });

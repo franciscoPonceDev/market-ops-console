@@ -1,0 +1,47 @@
+import { screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import {
+  ask,
+  done,
+  renderChat,
+  token,
+  withManualChat,
+} from "./chat-test-utils";
+
+const { exchange } = withManualChat();
+
+describe("Confidence", () => {
+  it.each([
+    [
+      "high",
+      "High confidence",
+      "The assistant rates this well supported by the data.",
+    ],
+    [
+      "medium",
+      "Medium confidence",
+      "The assistant rates this partly supported. Check the sources.",
+    ],
+    [
+      "low",
+      "Low confidence",
+      "The assistant rates this weakly supported. Check it before acting.",
+    ],
+  ] as const)(
+    "shows %s inside the AI surface once the answer is done",
+    async (confidence, label, line) => {
+      const { user } = renderChat();
+      await ask(user, "Q");
+      const server = await exchange();
+      server.send(token("An answer."));
+      await screen.findByText("An answer.");
+      expect(screen.queryByText(label)).toBeNull();
+
+      server.send(done({ confidence }));
+      const surface = screen.getByText("AI-generated").parentElement;
+      expect(await screen.findByText(label)).toBeVisible();
+      expect(surface).toContainElement(screen.getByText(label));
+      expect(surface).toContainElement(screen.getByText(line));
+    },
+  );
+});

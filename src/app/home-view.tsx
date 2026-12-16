@@ -12,7 +12,7 @@ export function HomeView({ dataset }: { dataset: Dataset }) {
   const { meta, regions, markets } = dataset;
   return (
     <AppShell
-      assistant={<Chat />}
+      assistant={<Chat dataset={dataset} />}
       header={
         <AppHeader>
           <ModeToggle value="executive" disabled />

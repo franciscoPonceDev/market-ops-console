@@ -5,6 +5,7 @@ import { SUGGESTIONS } from "@/lib/chat/suggestions";
 import { manualChat } from "@/mocks/chat";
 import { server } from "@/mocks/server";
 import { Chat } from "./chat";
+import { dataset } from "./chat-test-utils";
 
 let chat: ReturnType<typeof manualChat>;
 beforeEach(() => {
@@ -23,7 +24,7 @@ async function exchange(index = 0) {
 describe("Chat empty state", () => {
   it("offers the suggestions as buttons in a list, and asking one sends it", async () => {
     const user = userEvent.setup();
-    render(<Chat />);
+    render(<Chat dataset={dataset} />);
     const list = screen.getByRole("list", { name: "Suggested questions" });
     const buttons = within(list).getAllByRole("button");
     expect(buttons.map((b) => b.textContent)).toEqual([...SUGGESTIONS]);
@@ -36,7 +37,7 @@ describe("Chat empty state", () => {
 describe("Chat composer", () => {
   it("asks on Enter, clears the input and shows the question as a heading", async () => {
     const user = userEvent.setup();
-    render(<Chat />);
+    render(<Chat dataset={dataset} />);
     const input = screen.getByRole("textbox", {
       name: "Ask about the portfolio",
     });
@@ -54,7 +55,7 @@ describe("Chat composer", () => {
 
   it("ignores blank input", async () => {
     const user = userEvent.setup();
-    render(<Chat />);
+    render(<Chat dataset={dataset} />);
     const input = screen.getByRole("textbox", {
       name: "Ask about the portfolio",
     });
@@ -72,7 +73,7 @@ describe("Chat composer", () => {
 describe("Chat while busy", () => {
   it("shows progress, swaps Send for Stop and keeps what is typed on Enter", async () => {
     const user = userEvent.setup();
-    render(<Chat />);
+    render(<Chat dataset={dataset} />);
     const input = screen.getByRole("textbox", {
       name: "Ask about the portfolio",
     });
@@ -102,7 +103,7 @@ describe("Chat while busy", () => {
 describe("Chat answer", () => {
   it("renders paragraphs inside the AI surface and shows HTML as text", async () => {
     const user = userEvent.setup();
-    const { container } = render(<Chat />);
+    const { container } = render(<Chat dataset={dataset} />);
     await user.type(
       screen.getByRole("textbox", { name: "Ask about the portfolio" }),
       "Q{Enter}",
@@ -130,7 +131,7 @@ describe("Chat answer", () => {
 describe("Chat stopping", () => {
   it("keeps the partial answer and marks it Stopped", async () => {
     const user = userEvent.setup();
-    render(<Chat />);
+    render(<Chat dataset={dataset} />);
     await user.type(
       screen.getByRole("textbox", { name: "Ask about the portfolio" }),
       "Q{Enter}",
@@ -146,7 +147,7 @@ describe("Chat stopping", () => {
 
   it("says so, outside the AI surface, when stopped before any text", async () => {
     const user = userEvent.setup();
-    render(<Chat />);
+    render(<Chat dataset={dataset} />);
     await user.type(
       screen.getByRole("textbox", { name: "Ask about the portfolio" }),
       "Q{Enter}",
@@ -170,7 +171,7 @@ describe("Chat errors", () => {
 
   it("shows a separate error card with Retry that asks again, partial text kept above", async () => {
     const user = userEvent.setup();
-    render(<Chat />);
+    render(<Chat dataset={dataset} />);
     await ask(user, "Q");
     const first = await exchange();
     first.send(
@@ -194,7 +195,7 @@ describe("Chat errors", () => {
 
   it("offers Retry only on the last turn", async () => {
     const user = userEvent.setup();
-    render(<Chat />);
+    render(<Chat dataset={dataset} />);
     await ask(user, "One");
     (await exchange()).send({ type: "error", message: "Nope" });
     await screen.findByText("Nope");

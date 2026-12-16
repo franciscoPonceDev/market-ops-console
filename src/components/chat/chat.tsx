@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
+import type { Dataset } from "@/lib/schemas/dataset";
 import { SUGGESTIONS } from "@/lib/chat/suggestions";
 import { useChatStream } from "@/lib/chat/use-chat-stream";
 import { Composer } from "./composer";
@@ -10,7 +11,7 @@ import { Turn } from "./turn";
 // How far from the bottom still counts as reading the latest text.
 const NEAR_BOTTOM = 48;
 
-export function Chat() {
+export function Chat({ dataset }: { dataset: Dataset }) {
   const { turns, status, ask, stop, retry } = useChatStream();
   const region = useRef<HTMLDivElement>(null);
   const following = useRef(true);
@@ -78,6 +79,7 @@ export function Chat() {
             <Turn
               key={turn.id}
               turn={turn}
+              dataset={dataset}
               onRetry={index === turns.length - 1 ? retryAndFollow : undefined}
             />
           ))
