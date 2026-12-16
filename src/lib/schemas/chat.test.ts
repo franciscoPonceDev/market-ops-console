@@ -31,8 +31,13 @@ describe("ChatEventSchema", () => {
     ["unknown kind", { ...done, kind: "maybe" }],
     ["unknown confidence", { ...done, confidence: "certain" }],
     ["non-string citation id", { ...done, citations: [{ marketId: 1 }] }],
-    ["malformed citation period", { ...done, citations: [{ period: "May" }] }],
   ])("rejects: %s", (_name, event) => {
     expect(ChatEventSchema.safeParse(event).success).toBe(false);
+  });
+
+  // One bad reference must not cost the whole answer; the UI shows it as unmatched.
+  it("accepts a malformed citation period", () => {
+    const event = { ...done, citations: [{ period: "May" }] };
+    expect(ChatEventSchema.parse(event)).toEqual(event);
   });
 });
