@@ -20,6 +20,7 @@ export function formatRevenue(amount: number, locale = "en-US"): string {
     return formatNumber(amount, locale, {
       ...USD,
       notation: "compact",
+      minimumFractionDigits: 0,
       maximumFractionDigits: 2,
     });
   }
