@@ -23,7 +23,7 @@ export type AlertRule = z.infer<typeof AlertRuleFields>;
 
 /** The whole saved list, checked against the dataset. Shared by the form and the route. */
 export function alertSettingsSchema(dataset: {
-  regions: Pick<Dataset["regions"][number], "id">[];
+  regions: Dataset["regions"];
   markets: Pick<Dataset["markets"][number], "id">[];
 }) {
   const scopes = new Set([
