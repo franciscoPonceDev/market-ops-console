@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 
 export function Composer({
@@ -19,7 +19,8 @@ export function Composer({
 
   const form = useRef<HTMLFormElement>(null);
   const wasBusy = useRef(false);
-  useEffect(() => {
+  // Layout effect, so focus moves in the same commit as the finished answer.
+  useLayoutEffect(() => {
     // The button stays in place but turns from Stop into Send.
     const active = document.activeElement;
     if (
