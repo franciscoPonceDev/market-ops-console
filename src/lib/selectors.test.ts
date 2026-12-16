@@ -122,3 +122,32 @@ describe("the dataset story", () => {
     }
   });
 });
+
+describe("marketsByStatus", () => {
+  const ids = (node: select.Node) => {
+    const groups = select.marketsByStatus(dataset, node);
+    return Object.fromEntries(
+      Object.entries(groups).map(([status, markets]) => [
+        status,
+        markets.map((m) => m.id).sort(),
+      ]),
+    );
+  };
+
+  it("groups markets by the status in the data", () => {
+    expect(ids({})).toEqual({
+      at_risk: ["br", "fr", "gb", "it"],
+      off_track: ["de", "es"],
+      on_track: ["au", "ca", "cn", "in", "jp", "mx", "us"],
+    });
+  });
+
+  it("scopes by region and market, ignoring product", () => {
+    expect(ids({ regionId: "eu", productId: "veltrix" })).toEqual({
+      at_risk: ["fr", "gb", "it"],
+      off_track: ["de", "es"],
+      on_track: [],
+    });
+    expect(ids({ marketId: "de" }).off_track).toEqual(["de"]);
+  });
+});

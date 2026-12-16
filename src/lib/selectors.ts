@@ -1,4 +1,5 @@
-import type { Dataset, SeriesRow } from "@/lib/schemas/dataset";
+import type { Dataset, Market, SeriesRow } from "@/lib/schemas/dataset";
+import type { Status } from "@/lib/status";
 
 export function slicePeriods<T extends { period: string }>(
   items: T[],
@@ -23,15 +24,10 @@ export type Sums = Pick<
 >;
 
 function rowsFor(dataset: Dataset, node: Node): SeriesRow[] {
-  const inRegion = new Set(
-    dataset.markets
-      .filter((m) => !node.regionId || m.regionId === node.regionId)
-      .map((m) => m.id),
-  );
+  const marketIds = new Set(marketsFor(dataset, node).map((m) => m.id));
   return dataset.series.filter(
     (row) =>
-      inRegion.has(row.marketId) &&
-      (!node.marketId || row.marketId === node.marketId) &&
+      marketIds.has(row.marketId) &&
       (!node.productId || row.productId === node.productId),
   );
 }
@@ -97,4 +93,28 @@ export function totals(
     points,
     points.findIndex((p) => p.period === period),
   );
+}
+
+function marketsFor(dataset: Dataset, { regionId, marketId }: Node): Market[] {
+  return dataset.markets.filter(
+    (m) =>
+      (!regionId || m.regionId === regionId) &&
+      (!marketId || m.id === marketId),
+  );
+}
+
+/** Reads `kpis.status`; a status is never derived, and regions have none. */
+export function marketsByStatus(
+  dataset: Dataset,
+  node: Node,
+): Record<Status, Market[]> {
+  const groups: Record<Status, Market[]> = {
+    on_track: [],
+    at_risk: [],
+    off_track: [],
+  };
+  for (const market of marketsFor(dataset, node)) {
+    groups[market.kpis.status].push(market);
+  }
+  return groups;
 }
