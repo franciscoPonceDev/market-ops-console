@@ -3,6 +3,7 @@ import { StatusPill } from "@/components/ui/status-pill";
 import {
   resolveCitation,
   type ResolvedCitation,
+  type UnresolvedCitation,
 } from "@/lib/chat/resolve-citation";
 import { formatPeriod, formatRevenue, formatSignedPercent } from "@/lib/format";
 import type { Citation } from "@/lib/schemas/chat";
@@ -38,6 +39,18 @@ function Source({ source }: { source: ResolvedCitation }) {
   );
 }
 
+function Unmatched({ source }: { source: UnresolvedCitation }) {
+  return (
+    <div className="flex flex-col gap-1 rounded-control border border-dashed border-line p-3 text-small">
+      <span className="font-medium text-ink">
+        {"Couldn't match to the dataset"}
+      </span>
+      {source.label ? <span className="text-ink">{source.label}</span> : null}
+      <span className="text-muted">{source.reason}</span>
+    </div>
+  );
+}
+
 export function CitationList({
   dataset,
   citations,
@@ -56,7 +69,11 @@ export function CitationList({
           const source = resolveCitation(dataset, citation);
           return (
             <li key={index} className="min-w-0">
-              {source.resolved ? <Source source={source} /> : null}
+              {source.resolved ? (
+                <Source source={source} />
+              ) : (
+                <Unmatched source={source} />
+              )}
             </li>
           );
         })}

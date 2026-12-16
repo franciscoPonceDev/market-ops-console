@@ -43,3 +43,25 @@ describe("CitationList", () => {
     expect(screen.getByRole("link")).toHaveTextContent(/MoM – · YoY/);
   });
 });
+
+describe("CitationList unresolved", () => {
+  it("shows a plain item with the label and the reason, not a link", () => {
+    render(
+      <CitationList
+        dataset={dataset}
+        citations={[
+          { marketId: "zz", label: "Atlantis revenue" },
+          { productId: "nope" },
+        ]}
+      />,
+    );
+    expect(screen.queryByRole("link")).toBeNull();
+    const [first, second] = screen.getAllByRole("listitem");
+    if (!first || !second) throw new Error("missing items");
+    expect(first).toHaveTextContent("Couldn't match to the dataset");
+    expect(first).toHaveTextContent("Atlantis revenue");
+    expect(first).toHaveTextContent("No market “zz”");
+    expect(second).toHaveTextContent("Couldn't match to the dataset");
+    expect(second).toHaveTextContent("No product “nope”");
+  });
+});
