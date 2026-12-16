@@ -8,3 +8,58 @@ export async function openDashboard(page: Page, url = "/") {
   await page.goto(url);
   await expect(dashboardHeading(page)).toBeVisible();
 }
+
+/** No sideways page scroll, no table wider than its container, and no text spilling out of a cell or box. */
+export async function expectNothingSpills(page: Page) {
+  const overflow = await page.evaluate(
+    () =>
+      document.documentElement.scrollWidth -
+      document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+
+  const wide = await page.getByRole("table").evaluateAll((tables) =>
+    tables.flatMap((table) => {
+      const container = table.parentElement;
+      if (!container) throw new Error("table has no container");
+      const excess =
+        table.getBoundingClientRect().right -
+        container.getBoundingClientRect().right;
+      return excess > 0 ? [table.getAttribute("aria-label")] : [];
+    }),
+  );
+  expect(wide).toEqual([]);
+
+  // Fixed column widths can hide text spilling into the next cell.
+  const spilling = await page.locator("th, td").evaluateAll((cells) =>
+    cells
+      .filter((cell) => {
+        const range = document.createRange();
+        range.selectNodeContents(cell);
+        const text = range.getBoundingClientRect();
+        const style = getComputedStyle(cell);
+        const box = cell.getBoundingClientRect();
+        return (
+          text.left < box.left + parseFloat(style.paddingLeft) - 1 ||
+          text.right > box.right - parseFloat(style.paddingRight) + 1
+        );
+      })
+      .map((cell) => cell.textContent),
+  );
+  expect(spilling).toEqual([]);
+
+  const clipped = await page
+    .getByRole("main")
+    .locator("*")
+    .evaluateAll((elements) =>
+      elements
+        .filter(
+          (el) =>
+            !(el instanceof SVGElement) &&
+            el.scrollWidth > el.clientWidth + 1 &&
+            getComputedStyle(el).display !== "inline",
+        )
+        .map((el) => el.textContent?.slice(0, 40)),
+    );
+  expect(clipped).toEqual([]);
+}
