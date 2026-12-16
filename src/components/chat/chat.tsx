@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { SUGGESTIONS } from "@/lib/chat/suggestions";
 import { useChatStream } from "@/lib/chat/use-chat-stream";
@@ -20,6 +20,19 @@ export function Chat() {
     const el = region.current;
     if (el && following.current) el.scrollTop = el.scrollHeight;
   }, [turns]);
+
+  // Asking again always follows the new answer, wherever the reader had scrolled.
+  const askAndFollow = useCallback(
+    (question: string) => {
+      following.current = true;
+      ask(question);
+    },
+    [ask],
+  );
+  const retryAndFollow = useCallback(() => {
+    following.current = true;
+    retry();
+  }, [retry]);
 
   const busy = status === "connecting" || status === "streaming";
 
@@ -52,7 +65,7 @@ export function Chat() {
                 <li key={suggestion}>
                   <Button
                     className="h-auto py-2 text-left"
-                    onClick={() => ask(suggestion)}
+                    onClick={() => askAndFollow(suggestion)}
                   >
                     {suggestion}
                   </Button>
@@ -65,12 +78,12 @@ export function Chat() {
             <Turn
               key={turn.id}
               turn={turn}
-              onRetry={index === turns.length - 1 ? retry : undefined}
+              onRetry={index === turns.length - 1 ? retryAndFollow : undefined}
             />
           ))
         )}
       </div>
-      <Composer busy={busy} onAsk={ask} onStop={stop} />
+      <Composer busy={busy} onAsk={askAndFollow} onStop={stop} />
     </div>
   );
 }
