@@ -1,18 +1,37 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
-import { Composer } from "./composer";
-import { Turn } from "./turn";
 import { SUGGESTIONS } from "@/lib/chat/suggestions";
 import { useChatStream } from "@/lib/chat/use-chat-stream";
+import { Composer } from "./composer";
+import { Turn } from "./turn";
+
+// How far from the bottom still counts as reading the latest text.
+const NEAR_BOTTOM = 48;
 
 export function Chat() {
   const { turns, status, ask, stop, retry } = useChatStream();
+  const region = useRef<HTMLDivElement>(null);
+  const following = useRef(true);
+
+  // Follow new text only while the reader is at the bottom.
+  useEffect(() => {
+    const el = region.current;
+    if (el && following.current) el.scrollTop = el.scrollHeight;
+  }, [turns]);
+
   const busy = status === "connecting" || status === "streaming";
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       <div
+        ref={region}
+        onScroll={(event) => {
+          const el = event.currentTarget;
+          following.current =
+            el.scrollHeight - el.scrollTop - el.clientHeight <= NEAR_BOTTOM;
+        }}
         role="region"
         aria-label="Conversation"
         // A scrollable region must be keyboard reachable.
