@@ -28,7 +28,8 @@ pnpm dev | typecheck | lint | format | format:check | test | test:stories | e2e 
 - Next 16 differs from training data: read node_modules/next/dist/docs before using its APIs.
 - MSW 3: the option is `onUnhandledFrame`, not `onUnhandledRequest`.
 - Tailwind runs via the turbopack loader in Next and @tailwindcss/vite in Storybook.
-- cacheComponents forbids a route segment `runtime` export.
+- cacheComponents stays on. Forbids a route segment `runtime` export.
+- Rendering rule: server components never read `searchParams`. page.tsx loads the `'use cache'` Zod-validated dataset and passes it as props; URL-driven views are client components reading nuqs inside one `<Suspense fallback={<DashboardSkeleton/>}>`. Chat panel sits outside that boundary. Anything reading `cookies()`/request data gets its own Suspense boundary.
 - Never pipe a check through tail/head when its exit code matters.
 - On Windows, use forward slashes in bash/sed/node -e strings, never backslashes.
 
