@@ -20,3 +20,20 @@ afterEach(() => {
   server.resetHandlers();
 });
 afterAll(() => server.close());
+
+// Recharts draws nothing into a zero-sized box, so give its container one.
+if (typeof HTMLElement !== "undefined") {
+  const sized = (name: "clientWidth" | "clientHeight", value: number) => {
+    const native = Object.getOwnPropertyDescriptor(Element.prototype, name);
+    Object.defineProperty(HTMLElement.prototype, name, {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.classList.contains("recharts-responsive-container")
+          ? value
+          : (native?.get?.call(this) ?? 0);
+      },
+    });
+  };
+  sized("clientWidth", 640);
+  sized("clientHeight", 240);
+}

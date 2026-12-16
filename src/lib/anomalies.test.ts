@@ -6,6 +6,7 @@ import { anomaliesFor } from "./anomalies";
 const dataset = DatasetSchema.parse(data);
 const dip = {
   period: "2026-03",
+  type: "dip",
   text: "Germany: Revenue fell 27% versus the prior month.",
 };
 
