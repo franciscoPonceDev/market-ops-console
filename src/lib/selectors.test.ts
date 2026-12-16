@@ -230,45 +230,46 @@ describe("heatMapMatrix", () => {
 });
 
 describe("radarSeries", () => {
+  type Options = Parameters<typeof select.radarSeries>[1];
   const period = "2026-05";
-  const radar = (nodes: select.Node[], at = period, from = dataset) =>
-    select.radarSeries(from, { nodes, period: at });
-  const allMarkets = dataset.markets.map((m) => ({ marketId: m.id }));
+  const markets = (ids: string[], options: Partial<Options> = {}) =>
+    select.radarSeries(dataset, { level: "market", ids, period, ...options });
+  const allMarkets = dataset.markets.map((m) => m.id);
 
   it("returns raw values scaled 0 to 100 among markets", () => {
-    const series = radar(allMarkets);
+    const series = markets(allMarkets);
     const revenue = series.map((s) => s.values.revenue);
+    expect(series.map((s) => s.id)).toEqual(allMarkets);
     expect(Math.max(...revenue.map((v) => v.scaled ?? NaN))).toBe(100);
     expect(Math.min(...revenue.map((v) => v.scaled ?? NaN))).toBe(0);
     expect(series[0]?.values.revenue.raw).toBe(
-      select.totals(dataset, allMarkets[0] ?? {}, period)?.actual,
+      select.totals(dataset, { marketId: allMarkets[0] }, period)?.actual,
     );
   });
 
-  it("scales one node against all its peers, not just the selection", () => {
-    const [alone] = radar([{ marketId: "de" }]);
-    const among = radar(allMarkets).find((s) => s.node.marketId === "de");
+  it("scales one market against all its peers, not just the selection", () => {
+    const [alone] = markets(["de"]);
+    const among = markets(allMarkets).find((s) => s.id === "de");
     expect(alone?.values).toEqual(among?.values);
   });
 
   it("scales regions against regions", () => {
-    const series = radar(dataset.regions.map((r) => ({ regionId: r.id })));
+    const series = select.radarSeries(dataset, {
+      level: "region",
+      ids: dataset.regions.map((r) => r.id),
+      period,
+    });
     const scaled = series.map((s) => s.values.revenue.scaled ?? NaN);
     expect(Math.max(...scaled)).toBe(100);
     expect(Math.min(...scaled)).toBe(0);
   });
 
-  it("refuses mixed or empty nodes", () => {
-    expect(() => radar([{ regionId: "eu" }, { marketId: "de" }])).toThrow();
-    expect(() => radar([{}])).toThrow();
-  });
-
-  it("refuses nodes with different products, which would scale apart", () => {
-    const veltrix = { marketId: "gb", productId: "veltrix" };
-    expect(() =>
-      radar([veltrix, { marketId: "gb", productId: "calyx" }]),
-    ).toThrow("same product");
-    expect(() => radar([veltrix, { marketId: "gb" }])).toThrow("same product");
+  it("narrows every market to one product", () => {
+    const [gb] = markets(["gb"], { productId: "veltrix" });
+    expect(gb?.values.revenue.raw).toBe(
+      select.totals(dataset, { marketId: "gb", productId: "veltrix" }, period)
+        ?.actual,
+    );
   });
 
   it("gives 100 when every peer is equal", () => {
@@ -276,19 +277,26 @@ describe("radarSeries", () => {
       ...dataset,
       series: dataset.series.map((r) => ({ ...r, actual: 1, forecast: 1 })),
     };
-    const [first] = radar([{ marketId: "de" }], period, flat);
+    const [first] = select.radarSeries(flat, {
+      level: "market",
+      ids: ["de"],
+      period,
+    });
     expect(first?.values.attainment).toEqual({ raw: 100, scaled: 100 });
   });
 
   it("has share only for markets at the latest period", () => {
-    const share = (node: select.Node, at = period) =>
-      radar([node], at)[0]?.values.share;
-    expect(share({ marketId: "us" })?.raw).toBe(8.8);
-    expect(share({ marketId: "us" }, "2026-04")).toEqual({
+    const share = (id: string, options?: Partial<Options>) =>
+      markets([id], options)[0]?.values.share;
+    expect(share("us")?.raw).toBe(8.8);
+    expect(share("us", { period: "2026-04" })).toEqual({
       raw: null,
       scaled: null,
     });
-    expect(share({ regionId: "eu" })).toEqual({ raw: null, scaled: null });
-    expect(share({ marketId: "us", productId: "veltrix" })?.raw).toBeNull();
+    expect(share("eu", { level: "region" })).toEqual({
+      raw: null,
+      scaled: null,
+    });
+    expect(share("us", { productId: "veltrix" })?.raw).toBeNull();
   });
 });

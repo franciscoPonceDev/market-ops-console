@@ -174,9 +174,6 @@ export function heatMapMatrix(
 
 type Axis = "revenue" | "yoy" | "attainment" | "share";
 
-const levelOf = ({ marketId, regionId }: Node) =>
-  marketId ? "market" : regionId ? "region" : null;
-
 function axisValues(
   dataset: Dataset,
   node: Node,
@@ -207,23 +204,30 @@ function scale(raw: number | null, peers: (number | null)[]): number | null {
 /** Each axis is min-max scaled against every peer at the same level. */
 export function radarSeries(
   dataset: Dataset,
-  { nodes, period }: { nodes: Node[]; period: string },
+  {
+    level,
+    ids,
+    productId,
+    period,
+  }: {
+    level: "market" | "region";
+    ids: string[];
+    productId?: string;
+    period: string;
+  },
 ) {
-  const level = nodes[0] ? levelOf(nodes[0]) : null;
-  const productId = nodes[0]?.productId;
-  if (nodes.some((node) => !level || levelOf(node) !== level)) {
-    throw new Error("radar nodes must be all markets or all regions");
-  }
-  if (nodes.some((node) => node.productId !== productId)) {
-    throw new Error("radar nodes must share the same product");
-  }
-  const peerNodes: Node[] =
-    level === "market"
-      ? dataset.markets.map(({ id }) => ({ marketId: id, productId }))
-      : dataset.regions.map(({ id }) => ({ regionId: id, productId }));
-  const peers = peerNodes.map((node) => axisValues(dataset, node, period));
-  return nodes.map((node) => {
-    const own = axisValues(dataset, node, period);
+  const valuesOf = (id: string) =>
+    axisValues(
+      dataset,
+      level === "market"
+        ? { marketId: id, productId }
+        : { regionId: id, productId },
+      period,
+    );
+  const all = level === "market" ? dataset.markets : dataset.regions;
+  const peers = all.map(({ id }) => valuesOf(id));
+  return ids.map((id) => {
+    const own = valuesOf(id);
     const axis = (name: Axis) => ({
       raw: own[name],
       scaled: scale(
@@ -232,7 +236,7 @@ export function radarSeries(
       ),
     });
     return {
-      node,
+      id,
       values: {
         revenue: axis("revenue"),
         yoy: axis("yoy"),
