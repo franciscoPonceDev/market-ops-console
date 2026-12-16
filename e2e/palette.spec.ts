@@ -62,18 +62,23 @@ for (const width of [1280, 320]) {
     });
   });
 
-  test(`the open palette has no axe violations at ${width}px`, async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width, height: 700 });
-    await openDashboard(page);
-    await openPalette(page);
-    const scan = () => new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
-    expect((await scan()).violations).toEqual([]);
-    await page.keyboard.type("zzz");
-    await expect(palette(page).getByRole("status")).toContainText("No matches");
-    expect((await scan()).violations).toEqual([]);
-  });
+  for (const scheme of ["light", "dark"] as const) {
+    test(`the open palette has no axe violations, ${scheme} at ${width}px`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.setViewportSize({ width, height: 700 });
+      await openDashboard(page);
+      await openPalette(page);
+      const scan = () => new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
+      expect((await scan()).violations).toEqual([]);
+      await page.keyboard.type("zzz");
+      await expect(palette(page).getByRole("status")).toContainText(
+        "No matches",
+      );
+      expect((await scan()).violations).toEqual([]);
+    });
+  }
 }
 
 test("Escape leaves a scrolled page where it was", async ({ page }) => {
