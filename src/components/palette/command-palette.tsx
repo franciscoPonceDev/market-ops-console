@@ -1,12 +1,19 @@
 "use client";
 
 import { Search } from "lucide-react";
+import { createSerializer } from "nuqs";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { goToView } from "@/lib/go-to-view";
+import type { Dataset } from "@/lib/schemas/dataset";
+import { searchParams } from "@/lib/search-params";
 import { VIEW_HEADING_ID } from "@/lib/view-heading";
-import type { CommandDialog } from "./command-dialog";
+import type { CommandDialog, PaletteAction } from "./command-dialog";
+import { placeHref, placeItems } from "./palette-items";
 
 const load = () => import("./command-dialog");
+
+const serialize = createSerializer(searchParams);
 
 /** Focus goes back where it was, or to the view heading if that place is gone. */
 function restoreFocus(origin: Element | null) {
@@ -19,11 +26,28 @@ function restoreFocus(origin: Element | null) {
   else document.getElementById(VIEW_HEADING_ID)?.focus();
 }
 
+/** Does what was chosen. The URL is read now, as it may have changed while the palette was open. */
+function run(dataset: Dataset, action: PaletteAction, origin: Element | null) {
+  const { pathname, search, hash } = window.location;
+  if (action.type === "place") {
+    const item = placeItems(dataset, search).find((i) => i.id === action.id);
+    if (item) goToView(placeHref(dataset, item.node, search));
+    return;
+  }
+  // The path is spelled out: the default mode leaves no query, and "" would change nothing.
+  const query = serialize(search, { mode: action.mode });
+  window.history.replaceState(null, "", `${pathname}${query}${hash}`);
+  // What the page shows differs between modes, so don't return into it.
+  restoreFocus(origin?.closest("main") ? null : origin);
+}
+
 /** The header's search button and the Ctrl/Cmd+K palette it opens. */
-export function CommandPalette() {
+export function CommandPalette({ dataset }: { dataset: Dataset }) {
   const [open, setOpen] = useState(false);
   const [Dialog, setDialog] = useState<typeof CommandDialog | null>(null);
   const origin = useRef<Element | null>(null);
+  // Run after the dialog closes, so that focus and scrolling act on the page.
+  const chosen = useRef<PaletteAction | null>(null);
 
   const fetchDialog = useCallback(
     () => void load().then((m) => setDialog(() => m.CommandDialog)),
@@ -39,6 +63,7 @@ export function CommandPalette() {
   const openFrom = useCallback(
     (from: Element | null) => {
       origin.current = from;
+      chosen.current = null;
       fetchDialog();
       setOpen(true);
     },
@@ -77,8 +102,18 @@ export function CommandPalette() {
       {Dialog ? (
         <Dialog
           open={open}
+          dataset={dataset}
           onOpenChange={setOpen}
-          onClosed={() => restoreFocus(origin.current)}
+          onChoose={(action) => {
+            chosen.current = action;
+            setOpen(false);
+          }}
+          onClosed={() => {
+            const action = chosen.current;
+            chosen.current = null;
+            if (action) run(dataset, action, origin.current);
+            else restoreFocus(origin.current);
+          }}
         />
       ) : null}
     </>

@@ -30,7 +30,7 @@ export function HomeView({ dataset }: { dataset: Dataset }) {
         />
       }
       header={
-        <AppHeader search={<CommandPalette />}>
+        <AppHeader search={<CommandPalette dataset={dataset} />}>
           <Suspense
             fallback={
               <>
