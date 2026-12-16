@@ -55,6 +55,7 @@ export const OneProduct = meta.story({
 /** The first month has nothing to compare with. */
 export const NoData = meta.story({
   args: {
+    label: "Month-on-month by market, first month",
     rows: firstMonth.rows,
     kpiLabel: "Month-on-month",
     showStatus: firstMonth.showStatus,
