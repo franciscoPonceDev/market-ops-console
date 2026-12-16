@@ -3,6 +3,7 @@
 import { Search } from "lucide-react";
 import { createSerializer } from "nuqs";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useAsker } from "@/components/shell/assistant-bridge";
 import { Button } from "@/components/ui/button";
 import { goToView } from "@/lib/go-to-view";
 import type { Dataset } from "@/lib/schemas/dataset";
@@ -27,7 +28,11 @@ function restoreFocus(origin: Element | null) {
 }
 
 /** Does what was chosen. The URL is read now, as it may have changed while the palette was open. */
-function run(dataset: Dataset, action: PaletteAction, origin: Element | null) {
+function run(
+  dataset: Dataset,
+  action: Exclude<PaletteAction, { type: "ask" }>,
+  origin: Element | null,
+) {
   const { pathname, search, hash } = window.location;
   if (action.type === "place") {
     const item = placeItems(dataset, search).find((i) => i.id === action.id);
@@ -44,6 +49,7 @@ function run(dataset: Dataset, action: PaletteAction, origin: Element | null) {
 /** The header's search button and the Ctrl/Cmd+K palette it opens. */
 export function CommandPalette({ dataset }: { dataset: Dataset }) {
   const [open, setOpen] = useState(false);
+  const { busy, ask, show } = useAsker();
   const [Dialog, setDialog] = useState<typeof CommandDialog | null>(null);
   const origin = useRef<Element | null>(null);
   // Run after the dialog closes, so that focus and scrolling act on the page.
@@ -103,16 +109,20 @@ export function CommandPalette({ dataset }: { dataset: Dataset }) {
         <Dialog
           open={open}
           dataset={dataset}
+          busy={busy}
           onOpenChange={setOpen}
           onChoose={(action) => {
             chosen.current = action;
+            // Now, so the panel is visible by the time it takes focus.
+            if (action.type === "ask") show();
             setOpen(false);
           }}
           onClosed={() => {
             const action = chosen.current;
             chosen.current = null;
-            if (action) run(dataset, action, origin.current);
-            else restoreFocus(origin.current);
+            if (!action) restoreFocus(origin.current);
+            else if (action.type === "ask") ask(action.question);
+            else run(dataset, action, origin.current);
           }}
         />
       ) : null}

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useCallback, useState, type ReactNode } from "react";
+import { AssistantBridge } from "./assistant-bridge";
 import { ChatPanel } from "./chat-panel";
 import { PANEL_DEFAULT } from "./panel-width";
 
@@ -20,32 +21,36 @@ export function AppShell({
   const [width, setWidth] = useState(PANEL_DEFAULT);
   const [collapsed, setCollapsed] = useState(false);
 
+  const showAssistant = useCallback(() => setCollapsed(false), []);
+
   return (
-    <div className="flex min-h-screen flex-1 flex-col">
-      <a href="#main" className={SKIP_LINK}>
-        Skip to main content
-      </a>
-      <a href="#assistant" className={SKIP_LINK}>
-        Skip to assistant
-      </a>
-      {header}
-      <div className="flex flex-1 flex-col lg:flex-row">
-        <main
-          id="main"
-          tabIndex={-1}
-          className="min-w-0 flex-1 p-3 outline-none sm:p-4 lg:p-6"
-        >
-          {children}
-        </main>
-        <ChatPanel
-          width={width}
-          collapsed={collapsed}
-          onWidthChange={setWidth}
-          onCollapsedChange={setCollapsed}
-        >
-          {assistant}
-        </ChatPanel>
+    <AssistantBridge onShow={showAssistant}>
+      <div className="flex min-h-screen flex-1 flex-col">
+        <a href="#main" className={SKIP_LINK}>
+          Skip to main content
+        </a>
+        <a href="#assistant" className={SKIP_LINK}>
+          Skip to assistant
+        </a>
+        {header}
+        <div className="flex flex-1 flex-col lg:flex-row">
+          <main
+            id="main"
+            tabIndex={-1}
+            className="min-w-0 flex-1 p-3 outline-none sm:p-4 lg:p-6"
+          >
+            {children}
+          </main>
+          <ChatPanel
+            width={width}
+            collapsed={collapsed}
+            onWidthChange={setWidth}
+            onCollapsedChange={setCollapsed}
+          >
+            {assistant}
+          </ChatPanel>
+        </div>
       </div>
-    </div>
+    </AssistantBridge>
   );
 }

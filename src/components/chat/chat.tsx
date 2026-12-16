@@ -1,6 +1,14 @@
 "use client";
 
-import { useCallback, useId, useRef, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useId,
+  useRef,
+  type ReactNode,
+} from "react";
+import { useAssistant } from "@/components/shell/assistant-bridge";
 import { Button } from "@/components/ui/button";
 import type { Dataset } from "@/lib/schemas/dataset";
 import { SUGGESTIONS } from "@/lib/chat/suggestions";
@@ -46,6 +54,17 @@ export function Chat({
     follow();
     ask(question, toViewContext(dataset, readViewParams()));
   };
+  // A question asked from elsewhere on the page brings the conversation along.
+  const askFromOutside = useEffectEvent((question: string) => {
+    askAndFollow(question);
+    focusConversation();
+    // Below the dashboard on narrow screens, where focusing alone shows nothing.
+    region.current?.scrollIntoView({ block: "nearest" });
+  });
+  const { register, setBusy } = useAssistant();
+  useEffect(() => register((question) => askFromOutside(question)), [register]);
+  useEffect(() => setBusy(busy), [busy, setBusy]);
+
   const retryAndFollow = () => {
     follow();
     retry();

@@ -99,7 +99,7 @@ describe("Command palette: results", () => {
     expect(status()).toHaveTextContent("24 results");
     await user.type(search(), "germany");
     expect(status()).toHaveTextContent("1 result");
-    expect(options()).toEqual(["Germany"]);
+    expect(options()).toEqual(["Germany", "Ask assistant: germany"]);
     await user.clear(search());
     await user.type(search(), "zzz");
     expect(status()).toHaveTextContent("No matches");
@@ -136,18 +136,15 @@ describe("Command palette: going somewhere", () => {
   it.each([
     ["/", "portfolio", /^Portfolio/],
     ["/?market=de", "germany", /^Germany/],
-  ])(
-    "adds no history when already at %s",
-    async (url, query, heading) => {
-      const { user } = renderHome(url);
-      const push = vi.spyOn(window.history, "pushState");
-      await openPalette(user);
-      await user.type(search(), `${query}{Enter}`);
-      await closed();
-      expect(push).not.toHaveBeenCalled();
-      expect(viewHeading(heading)).toHaveFocus();
-    },
-  );
+  ])("adds no history when already at %s", async (url, query, heading) => {
+    const { user } = renderHome(url);
+    const push = vi.spyOn(window.history, "pushState");
+    await openPalette(user);
+    await user.type(search(), `${query}{Enter}`);
+    await closed();
+    expect(push).not.toHaveBeenCalled();
+    expect(viewHeading(heading)).toHaveFocus();
+  });
 });
 
 describe("Command palette: switching mode", () => {

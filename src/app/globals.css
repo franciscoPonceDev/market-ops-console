@@ -11,7 +11,7 @@
   /* Surfaces */
   --canvas: light-dark(#eef1f2, #10191d);
   --surface: light-dark(#ffffff, #18242a);
-  --backdrop: light-dark(rgb(24 36 42 / 0.5), rgb(0 0 0 / 0.65));
+  --backdrop: light-dark(#18242a, #000000);
   --sunken: light-dark(#e3e8ea, #0b1215);
 
   /* Borders */
