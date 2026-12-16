@@ -1,6 +1,7 @@
 "use client";
 
 import type { ComponentProps, MouseEvent } from "react";
+import { VIEW_HEADING_ID } from "@/lib/view-heading";
 
 type InPlaceLinkProps = Omit<ComponentProps<"a">, "href"> & {
   href: string;
@@ -36,8 +37,12 @@ export function InPlaceLink({
     event.preventDefault();
     const next = hrefAt ? hrefAt() : href;
     const current = new URL(window.location.href);
-    if (sameView(current, new URL(next, current))) return;
-    window.history.pushState(null, "", next);
+    if (!sameView(current, new URL(next, current)))
+      window.history.pushState(null, "", next);
+    // Only a click scrolls; Back, Forward and the period picker leave the page where it is.
+    document
+      .getElementById(VIEW_HEADING_ID)
+      ?.scrollIntoView({ block: "nearest" });
   };
   return (
     <a {...props} href={href} onClick={handleClick}>
