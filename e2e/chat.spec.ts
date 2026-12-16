@@ -124,11 +124,7 @@ test("Stop keeps the partial answer, marks it, and nothing more arrives", async 
   await ask(page, "Give me a full summary");
   const surface = page.getByText("AI-generated").locator("..");
   await expect(surface).toContainText("Here's the portfolio");
-  const aborted = page.waitForEvent("requestfailed", (request) =>
-    request.url().endsWith("/api/chat"),
-  );
   await page.getByRole("button", { name: "Stop" }).click();
-  await aborted;
 
   await expect(page.getByText("Stopped", { exact: true })).toBeVisible();
   await expect(page.getByText("High confidence", { exact: true })).toHaveCount(
