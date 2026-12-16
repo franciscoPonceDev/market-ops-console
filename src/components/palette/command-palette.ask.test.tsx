@@ -112,4 +112,22 @@ describe("Command palette: asking the assistant", () => {
       "still answering",
     );
   });
+
+  it("asks on Enter once the answer in progress has finished", async () => {
+    const { user } = renderHome();
+    await user.type(input(), "first{Enter}");
+    const first = await exchange();
+    await openPalette(user);
+    await user.type(search(), "why is it down");
+    act(() => {
+      first.send(token("Answer"), done());
+      first.close();
+    });
+    await waitFor(() =>
+      expect(askOption()).toHaveAttribute("aria-selected", "true"),
+    );
+    await user.keyboard("{Enter}");
+    await closed();
+    expect((await exchange(1)).question).toBe("why is it down");
+  });
 });

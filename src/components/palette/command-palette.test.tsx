@@ -107,6 +107,21 @@ describe("Command palette: results", () => {
 });
 
 describe("Command palette: going somewhere", () => {
+  it("names places for the URL as it is now, even if it changes while open", async () => {
+    const { user } = renderHome("/?market=de");
+    await openPalette(user);
+    await user.type(search(), "veltrix");
+    expect(options()[0]).toBe("Veltrix in Germany");
+    act(() => {
+      window.history.pushState(null, "", "/?market=fr&mode=analyst");
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+    await waitFor(() => expect(options()[0]).toBe("Veltrix in France"));
+    await user.clear(search());
+    await user.type(search(), "switch");
+    expect(options()[0]).toBe("Switch to executive view");
+  });
+
   it("shows the place and focuses its heading", async () => {
     const { user } = renderHome("/?period=2026-03");
     const push = vi.spyOn(window.history, "pushState");

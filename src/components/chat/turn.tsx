@@ -164,7 +164,8 @@ export const Turn = memo(function Turn({
   onRetry?: () => void;
 }) {
   return (
-    <article className="flex flex-col gap-3">
+    // The margin leaves room below for the answer when the page scrolls to a new question.
+    <article className="flex flex-col gap-3 max-lg:scroll-mb-[50dvh]">
       <div>
         <h3 className="text-body font-semibold text-ink">{turn.question}</h3>
         {turn.context ? (

@@ -8,6 +8,7 @@ import {
   useRef,
   type ReactNode,
 } from "react";
+import { flushSync } from "react-dom";
 import { useAssistant } from "@/components/shell/assistant-bridge";
 import { Button } from "@/components/ui/button";
 import type { Dataset } from "@/lib/schemas/dataset";
@@ -56,10 +57,13 @@ export function Chat({
   };
   // A question asked from elsewhere on the page brings the conversation along.
   const askFromOutside = useEffectEvent((question: string) => {
-    askAndFollow(question);
+    // Rendered now, so the new question can be scrolled to.
+    flushSync(() => askAndFollow(question));
     focusConversation();
-    // Below the dashboard on narrow screens, where focusing alone shows nothing.
+    // Below the dashboard on narrow screens, where focusing alone shows nothing,
+    // and the page scrolls there, not the conversation.
     region.current?.scrollIntoView({ block: "nearest" });
+    content.current?.lastElementChild?.scrollIntoView({ block: "nearest" });
   });
   const { register, setBusy } = useAssistant();
   useEffect(() => register((question) => askFromOutside(question)), [register]);

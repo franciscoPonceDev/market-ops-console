@@ -1,4 +1,9 @@
-import { parseAsArrayOf, parseAsString, parseAsStringLiteral } from "nuqs";
+import {
+  createSerializer,
+  parseAsArrayOf,
+  parseAsString,
+  parseAsStringLiteral,
+} from "nuqs";
 import { METRICS } from "@/lib/selectors";
 
 export const MODES = ["executive", "analyst"] as const;
@@ -25,3 +30,6 @@ export const searchParams = {
     .withDefault("mom")
     .withOptions({ history: "replace" }),
 };
+
+/** Writes params as a query string, onto an existing one if given. */
+export const serializeParams = createSerializer(searchParams);

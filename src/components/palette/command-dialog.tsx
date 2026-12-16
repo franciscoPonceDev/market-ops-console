@@ -2,8 +2,8 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { Command } from "cmdk";
 import { useState, type ComponentProps, type ReactNode } from "react";
 import type { Dataset } from "@/lib/schemas/dataset";
-import { MODES, type Mode } from "@/lib/search-params";
-import { readViewParams } from "@/lib/use-view-params";
+import { MODES, serializeParams, type Mode } from "@/lib/search-params";
+import { useViewParams } from "@/lib/use-view-params";
 import { filterPlaces, placeItems } from "./palette-items";
 
 export type PaletteAction =
@@ -58,11 +58,13 @@ function Palette({
   onChoose,
 }: Pick<CommandDialogProps, "dataset" | "busy" | "onChoose">) {
   const [query, setQuery] = useState("");
+  // Followed, as Back can change the URL while the palette is open.
+  const [params] = useViewParams();
   const places = filterPlaces(
-    placeItems(dataset, window.location.search),
+    placeItems(dataset, serializeParams(params)),
     query,
   );
-  const mode = MODES.find((m) => m !== readViewParams().mode) ?? MODES[0];
+  const mode = MODES.find((m) => m !== params.mode) ?? MODES[0];
   const modeLabel = `Switch to ${mode} view`;
   const showMode = modeLabel.toLowerCase().includes(query.trim().toLowerCase());
   const count = places.length + (showMode ? 1 : 0);
@@ -111,6 +113,8 @@ function Palette({
         {question ? (
           <Group heading="Assistant">
             <Item
+              // Remounted when it becomes available: cmdk only highlights an item as it's added.
+              key={busy ? "busy" : "ready"}
               value="ask"
               disabled={busy}
               onSelect={() => onChoose({ type: "ask", question })}
