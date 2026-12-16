@@ -9,7 +9,7 @@ import {
 } from "@/lib/format";
 import type { Mode } from "@/lib/search-params";
 import { DatasetSchema, type Dataset } from "@/lib/schemas/dataset";
-import { marketsByStatus, totals, type Node } from "@/lib/selectors";
+import { marketsByStatus, totals, trend, type Node } from "@/lib/selectors";
 import { HealthHeader } from "./health-header";
 
 const dataset = DatasetSchema.parse(data);
@@ -136,6 +136,25 @@ describe("HealthHeader in Executive", () => {
     expect(
       screen.queryByRole("heading", { name: "Biggest risers" }),
     ).toBeNull();
+  });
+});
+
+describe("HealthHeader follows the node and month", () => {
+  it("shows Germany's own figures for March", () => {
+    renderHeader({ marketId: "de" }, { period: "2026-03" });
+    expect(tile("Revenue")).toHaveTextContent("$1.21M");
+    expect(tile("Revenue")).toHaveTextContent("YoY −31.0%");
+  });
+
+  it("draws Germany's own trend with March selected", () => {
+    renderHeader({ marketId: "de" }, { period: "2026-03" });
+    const values = trend(dataset, { marketId: "de" }).map((p) => p.actual);
+    const name = screen
+      .getByRole("img", { name: /^Revenue, Germany/ })
+      .getAttribute("aria-label");
+    expect(name).toContain("Mar 2026: $1.21M.");
+    expect(name).toContain(`Low ${formatRevenue(Math.min(...values))} in`);
+    expect(name).toContain(`high ${formatRevenue(Math.max(...values))} in`);
   });
 });
 

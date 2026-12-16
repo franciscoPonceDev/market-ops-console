@@ -161,3 +161,39 @@ describe("TopMovers in Analyst", () => {
     expect(screen.queryByRole("table")).toBeNull();
   });
 });
+
+describe("TopMovers follows the region and product", () => {
+  it.each([
+    ["a region", { regionId: "eu" }],
+    ["a product", { productId: "veltrix" }],
+    ["a product in a region", { regionId: "eu", productId: "veltrix" }],
+  ] as const)("ranks only %s, with its own MoM and YoY", (_name, node) => {
+    renderMovers(node, { mode: "analyst", period: BOTH_SIDES });
+    const { gainers, losers } = expected(node, 5);
+    const all = [...gainers, ...losers];
+    expect(all.length).toBeGreaterThan(0);
+    const rows = screen.getAllByRole("row").flatMap((row) => {
+      const cells = within(row).queryAllByRole("cell");
+      const link = within(row).queryByRole("link");
+      return link
+        ? [[link.textContent, ...cells.map((c) => c.textContent)]]
+        : [];
+    });
+    expect(rows).toEqual(
+      all.map(({ market, value }) => [
+        market.name,
+        formatChange(value),
+        formatChange(
+          totals(
+            dataset,
+            {
+              marketId: market.id,
+              productId: "productId" in node ? node.productId : undefined,
+            },
+            BOTH_SIDES,
+          )?.yoyPct ?? null,
+        ),
+      ]),
+    );
+  });
+});

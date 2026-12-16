@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { Sparkline } from "./sparkline";
+import { linePath, sparklinePoints } from "./sparkline-geometry";
 
 const series = [
   { period: "2026-01", value: 1_000_000 },
@@ -28,6 +29,33 @@ describe("Sparkline", () => {
     const { container } = renderSparkline();
     expect(container.querySelectorAll("svg circle")).toHaveLength(1);
     expect(screen.getByText("Feb 2026: $3.00M")).toBeVisible();
+  });
+
+  it("draws the line through every value and puts the marker on the selected one", () => {
+    const { container } = renderSparkline();
+    const points = sparklinePoints(series.map(({ value }) => value));
+    expect(container.querySelector("svg path")).toHaveAttribute(
+      "d",
+      linePath(points),
+    );
+    const marker = container.querySelector("svg circle");
+    expect(marker).toHaveAttribute("cx", String(points[1]?.x));
+    expect(marker).toHaveAttribute("cy", String(points[1]?.y));
+  });
+
+  it("has no marker or value line when the selected month isn't in the series", () => {
+    const { container } = render(
+      <Sparkline label="Revenue" series={series} selected="2025-01" />,
+    );
+    expect(container.querySelector("svg circle")).toBeNull();
+    expect(screen.queryByText(/Jan 2025/)).toBeNull();
+  });
+
+  it("says there is no data for an empty series", () => {
+    render(<Sparkline label="Revenue" series={[]} selected="2026-01" />);
+    expect(
+      screen.getByRole("img", { name: "Revenue: no data." }),
+    ).toBeInTheDocument();
   });
 
   it("mounts the table only while it is open", async () => {
