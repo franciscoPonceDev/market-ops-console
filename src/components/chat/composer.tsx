@@ -1,7 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type MouseEvent,
+} from "react";
 import { Button } from "@/components/ui/button";
+
+/** The second click of a double-click lands on whatever the first one changed. */
+const isRepeatClick = (event: MouseEvent) => event.detail > 1;
 
 export function Composer({
   busy,
@@ -52,9 +61,24 @@ export function Composer({
         className="min-h-8 min-w-0 flex-1 rounded-control border border-control bg-surface px-3 text-body text-ink"
       />
       {busy ? (
-        <Button onClick={onStop}>Stop</Button>
+        <Button
+          onClick={(event) => {
+            // Stopping turns this button into Send before the click has ended,
+            // which would submit the draft.
+            event.preventDefault();
+            if (!isRepeatClick(event)) onStop();
+          }}
+        >
+          Stop
+        </Button>
       ) : (
-        <Button type="submit" variant="primary">
+        <Button
+          type="submit"
+          variant="primary"
+          onClick={(event) => {
+            if (isRepeatClick(event)) event.preventDefault();
+          }}
+        >
           Send
         </Button>
       )}

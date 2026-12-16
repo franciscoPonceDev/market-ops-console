@@ -146,6 +146,42 @@ test("Stop keeps the partial answer, marks it, and nothing more arrives", async 
   expect(await surface.innerText()).toBe(kept);
 });
 
+test("Stop doesn't send the question being drafted", async ({ page }) => {
+  await page.goto("/");
+  await ask(page, "Give me a full summary");
+  await composer(page).fill("Second?");
+  await page.getByRole("button", { name: "Stop" }).click();
+
+  await expect(page.getByRole("button", { name: "Send" })).toBeVisible();
+  await expect(composer(page)).toHaveValue("Second?");
+  await expect(
+    conversation(page).getByRole("heading", { level: 3 }),
+  ).toHaveCount(1);
+});
+
+test("double-clicking Send asks once and doesn't stop the answer", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await composer(page).fill("Give me a full summary");
+  await page.getByRole("button", { name: "Send" }).dblclick();
+
+  await expect(page.getByText("AI-generated")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Stop" })).toBeVisible();
+});
+
+test("double-clicking Stop doesn't send the question being drafted", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await ask(page, "Give me a full summary");
+  await composer(page).fill("Second?");
+  await page.getByRole("button", { name: "Stop" }).dblclick();
+
+  await expect(page.getByRole("button", { name: "Send" })).toBeVisible();
+  await expect(composer(page)).toHaveValue("Second?");
+});
+
 test.describe("following the stream", () => {
   test.use({ viewport: { width: 1280, height: 800 } });
   // The summary takes several seconds to stream, twice.
