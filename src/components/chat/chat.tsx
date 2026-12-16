@@ -23,6 +23,16 @@ export function Chat({ dataset }: { dataset: Dataset }) {
     if (el && following.current) el.scrollTop = el.scrollHeight;
   }, [turns]);
 
+  // A control that just disappeared must not leave focus on the page body.
+  const focusConversation = useCallback(
+    () => region.current?.focus({ preventScroll: true }),
+    [],
+  );
+  const stopAndFocus = useCallback(() => {
+    stop();
+    focusConversation();
+  }, [stop, focusConversation]);
+
   // Asking again always follows the new answer, wherever the reader had scrolled.
   const askAndFollow = useCallback(
     (question: string) => {
@@ -34,7 +44,8 @@ export function Chat({ dataset }: { dataset: Dataset }) {
   const retryAndFollow = useCallback(() => {
     following.current = true;
     retry();
-  }, [retry]);
+    focusConversation();
+  }, [retry, focusConversation]);
 
   const busy = status === "connecting" || status === "streaming";
 
@@ -67,7 +78,10 @@ export function Chat({ dataset }: { dataset: Dataset }) {
                 <li key={suggestion}>
                   <Button
                     className="h-auto py-2 text-left"
-                    onClick={() => askAndFollow(suggestion)}
+                    onClick={() => {
+                      askAndFollow(suggestion);
+                      focusConversation();
+                    }}
                   >
                     {suggestion}
                   </Button>
@@ -89,7 +103,12 @@ export function Chat({ dataset }: { dataset: Dataset }) {
       <p role="status" className="sr-only">
         {announcement(turns.at(-1))}
       </p>
-      <Composer busy={busy} onAsk={askAndFollow} onStop={stop} />
+      <Composer
+        busy={busy}
+        onAsk={askAndFollow}
+        onStop={stopAndFocus}
+        onSettle={focusConversation}
+      />
     </div>
   );
 }

@@ -1,18 +1,36 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 
 export function Composer({
   busy,
   onAsk,
   onStop,
+  onSettle,
 }: {
   busy: boolean;
   onAsk: (question: string) => void;
   onStop: () => void;
+  /** Called when an answer ends while the Stop/Send button still has focus. */
+  onSettle: () => void;
 }) {
   const [text, setText] = useState("");
+
+  const form = useRef<HTMLFormElement>(null);
+  const wasBusy = useRef(false);
+  useEffect(() => {
+    // The button stays in place but turns from Stop into Send.
+    const active = document.activeElement;
+    if (
+      wasBusy.current &&
+      !busy &&
+      active instanceof HTMLButtonElement &&
+      form.current?.contains(active)
+    )
+      onSettle();
+    wasBusy.current = busy;
+  }, [busy, onSettle]);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -22,7 +40,7 @@ export function Composer({
   }
 
   return (
-    <form onSubmit={submit} className="flex gap-2">
+    <form ref={form} onSubmit={submit} className="flex gap-2">
       <label htmlFor="chat-input" className="sr-only">
         Ask about the portfolio
       </label>
