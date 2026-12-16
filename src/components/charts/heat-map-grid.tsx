@@ -8,6 +8,7 @@ import {
   useState,
   type FocusEvent,
   type KeyboardEvent,
+  type MouseEvent,
 } from "react";
 import { InPlaceLink } from "@/components/ui/in-place-link";
 import { presentationFor } from "@/components/ui/status-pill";
@@ -148,8 +149,11 @@ const Row = memo(function Row({
   );
 });
 
-/** Markets by months. One tab stop, arrow keys inside; each cell links to that market in that month. */
-export function HeatMapGrid({
+const cellAt = (target: EventTarget) =>
+  (target as HTMLElement).closest("[data-cell]");
+
+/** Markets by months. One tab stop, arrow keys inside; each cell links to that market in that month. Memoized: the card redraws on every hover. */
+export const HeatMapGrid = memo(function HeatMapGrid({
   model,
   period,
   label,
@@ -167,6 +171,8 @@ export function HeatMapGrid({
     report.current = onActive;
   });
   const focusedCell = useRef<HeatCellRef | null>(null);
+  // Focus can scroll other cells under a pointer at rest, and the browser says the pointer entered them. Ignore that until it moves.
+  const pointerResting = useRef(false);
   // The last cell focused stays the tab stop; the first market in the selected month until then.
   const [cursor, setCursor] = useState<HeatCellRef | null>(null);
 
@@ -191,9 +197,12 @@ export function HeatMapGrid({
   }, []);
   const onBlurCell = useCallback(() => {
     focusedCell.current = null;
+    pointerResting.current = false;
     report.current(null);
   }, []);
-  const onEnter = useCallback((cell: HeatCellRef) => report.current(cell), []);
+  const onEnter = useCallback((cell: HeatCellRef) => {
+    if (!pointerResting.current) report.current(cell);
+  }, []);
   // Back to the cell in focus, if there is one.
   const onLeave = useCallback(() => report.current(focusedCell.current), []);
 
@@ -221,15 +230,23 @@ export function HeatMapGrid({
 
   // The browser scrolls a focused cell only until a sliver shows, which can leave it under the names. Finish the job.
   function onFocus(event: FocusEvent<HTMLTableElement>) {
+    pointerResting.current = true;
     const box = scroller.current;
     const names = box?.querySelector("th[scope=row]");
-    const cell = (event.target as HTMLElement).closest("[data-cell]");
+    const cell = cellAt(event.target);
     if (!box || !names || !cell) return;
     const edge = names.getBoundingClientRect().right;
     const at = cell.getBoundingClientRect();
     const end = box.getBoundingClientRect().left + box.clientWidth;
     if (at.left < edge) box.scrollLeft -= edge - at.left;
     else if (at.right > end) box.scrollLeft += at.right - end;
+  }
+
+  function onMouseMove(event: MouseEvent<HTMLTableElement>) {
+    if (!pointerResting.current) return;
+    pointerResting.current = false;
+    const cell = parseCell(cellAt(event.target)?.getAttribute("data-cell"));
+    if (cell) report.current(cell);
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLTableElement>) {
@@ -295,6 +312,7 @@ export function HeatMapGrid({
         aria-label={label}
         aria-readonly="true"
         onFocus={onFocus}
+        onMouseMove={onMouseMove}
         onKeyDown={onKeyDown}
         className="border-separate border-spacing-0"
       >
@@ -359,4 +377,4 @@ export function HeatMapGrid({
       </table>
     </div>
   );
-}
+});

@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { memo, useLayoutEffect, useRef, useState } from "react";
 import { TIGHT_CELL, TIGHT_HEAD } from "@/components/ui/table-cell";
 import { formatPeriod } from "@/lib/format";
 import { READER_ONLY } from "./heat-map-grid";
@@ -23,8 +23,8 @@ function useOverflows() {
   return { ref, overflows };
 }
 
-/** The grid's figures as a table, months down and markets across. */
-export function HeatMapTable({
+/** The grid's figures as a table, months down and markets across. Memoized: the card redraws on every hover. */
+export const HeatMapTable = memo(function HeatMapTable({
   id,
   label,
   model,
@@ -45,8 +45,8 @@ export function HeatMapTable({
       {...(overflows
         ? { role: "region", "aria-label": `${label}, scrollable`, tabIndex: 0 }
         : {})}
-      // Relative, so the hidden "No data" texts stay inside the box and don't widen the page.
-      className="relative overflow-x-auto"
+      // Relative, so the hidden "No data" texts stay inside the box and don't widen the page. Isolated, so the sticky months stay under the page header.
+      className="relative isolate overflow-x-auto"
     >
       {/* The table sits in a box as wide as itself, so the scroll box clips the box and not the table. */}
       <div className="w-max min-w-full">
@@ -122,4 +122,4 @@ export function HeatMapTable({
       </div>
     </div>
   );
-}
+});

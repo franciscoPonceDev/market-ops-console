@@ -197,3 +197,43 @@ for (const [name, media] of [
     expect(after.equals(before)).toBe(false);
   });
 }
+
+test("the table's months scroll under the sticky header", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openDashboard(page);
+  await page.getByRole("button", { name: "View heat map as table" }).click();
+  const month = page
+    .getByRole("table", { name: "MoM by month and market" })
+    .getByRole("rowheader", { name: "Jan 2025" });
+  const at = await month.evaluate((cell) => {
+    window.scrollBy(0, cell.getBoundingClientRect().top - 10);
+    const { left, top, width, height } = cell.getBoundingClientRect();
+    const hit = document.elementFromPoint(left + width / 2, top + height / 2);
+    return { top, inHeader: hit?.closest("header") != null };
+  });
+  expect(at.top).toBeLessThan(30);
+  expect(at.inHeader).toBe(true);
+});
+
+test("arrow keys keep the caption on the focused cell with the pointer at rest over the grid", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  await openDashboard(page);
+  const caption = page.getByTestId("heat-caption");
+  const japan = page.locator("[data-cell='jp 2026-03']");
+  await japan.hover();
+  await expect(caption).toContainText("Japan, Mar 2026");
+  await page.locator("[data-cell][tabindex='0']").focus();
+  for (let presses = 0; presses < 12; presses++)
+    await page.keyboard.press("ArrowLeft");
+  await expect(page.locator("[data-cell='us 2025-05']")).toBeFocused();
+  // The browser looks again at what is under the pointer a moment after a scroll.
+  await page.waitForTimeout(300);
+  await expect(caption).toContainText("United States, May 2025");
+
+  // Moving the pointer gives it the caption back.
+  const box = await grid(page).boundingBox();
+  await page.mouse.move(250, (box?.y ?? 0) + (box?.height ?? 0) - 10);
+  await expect(caption).toContainText("Mexico");
+});
