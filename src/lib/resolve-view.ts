@@ -10,10 +10,9 @@ export type RawView = {
   period?: string | null;
   mode?: string | null;
   kpi?: string | null;
-  compare?: string[] | null;
 };
 
-export type Ignored = { param: keyof RawView; value: string };
+export type Ignored = { param: keyof RawView | "compare"; value: string };
 
 export type CompareLevel = "region" | "market";
 
@@ -25,11 +24,11 @@ export type ViewLevel = "portfolio" | "region" | "market" | "product";
 /** Checks URL values against the dataset. Bad values are dropped and reported, never rewritten. */
 export function resolveView(
   dataset: Dataset,
-  { region, market, product, period, mode, kpi }: Omit<RawView, "compare">,
+  { region, market, product, period, mode, kpi }: RawView,
 ): { node: Node; level: ViewLevel; period: string; ignored: Ignored[] } {
   const ignored: Ignored[] = [];
   const check = (
-    param: Exclude<keyof RawView, "compare">,
+    param: keyof RawView,
     value: string | null | undefined,
     known: boolean,
   ) => {

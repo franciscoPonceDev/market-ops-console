@@ -102,6 +102,43 @@ function Chart({ model }: { model: RadarModel }) {
   );
 }
 
+/** One KPI's real figures. Holds its own choice, so changing it doesn't redraw the chart. */
+function Figures({ model }: { model: RadarModel }) {
+  const [chosen, setChosen] = useState<AxisKey>("revenue");
+  const axis = model.axes.find((a) => a.key === chosen) ?? model.axes[0];
+  if (!axis) return null;
+  return (
+    <>
+      <RadioRow
+        legend="Show figures for"
+        legendVisible
+        wrap
+        name="compare-kpi"
+        options={model.axes.map((a) => ({
+          value: a.key,
+          label: a.label,
+        }))}
+        value={axis.key}
+        onChange={setChosen}
+      />
+      <p
+        data-testid="radar-caption"
+        aria-live="polite"
+        aria-atomic="true"
+        className="text-small text-ink"
+      >
+        {axis.label}:{" "}
+        {model.series
+          .map(
+            (row) => `${row.name} ${row.values[axis.key]?.text ?? "no data"}`,
+          )
+          .join(", ")}
+        .
+      </p>
+    </>
+  );
+}
+
 /** Compares regions or markets across KPIs, each scaled against all its peers. */
 export function CompareRadar({
   dataset,
@@ -122,8 +159,6 @@ export function CompareRadar({
   const { productId } = node;
   const model = radarModel(dataset, { level, ids, productId, period });
   const limitId = useId();
-  const [chosen, setChosen] = useState<AxisKey>("revenue");
-  const axis = model.axes.find((a) => a.key === chosen) ?? model.axes[0];
   const nameHeading = level === "market" ? "Market" : "Region";
   const choices = level === "market" ? dataset.markets : dataset.regions;
   const title = `${nameHeading}s compared, ${formatPeriod(period)}`;
@@ -223,37 +258,7 @@ export function CompareRadar({
             {formatPeriod(dataset.meta.latestPeriod)}.
           </p>
         ) : null}
-        {axis ? (
-          <>
-            <RadioRow
-              legend="Show figures for"
-              legendVisible
-              wrap
-              name="compare-kpi"
-              options={model.axes.map((a) => ({
-                value: a.key,
-                label: a.label,
-              }))}
-              value={axis.key}
-              onChange={setChosen}
-            />
-            <p
-              data-testid="radar-caption"
-              aria-live="polite"
-              aria-atomic="true"
-              className="text-small text-ink"
-            >
-              {axis.label}:{" "}
-              {model.series
-                .map(
-                  (row) =>
-                    `${row.name} ${row.values[axis.key]?.text ?? "no data"}`,
-                )
-                .join(", ")}
-              .
-            </p>
-          </>
-        ) : null}
+        <Figures model={model} />
         <TableDisclosure label="View comparison as table">
           {(tableId) => (
             <CompareRadarTable

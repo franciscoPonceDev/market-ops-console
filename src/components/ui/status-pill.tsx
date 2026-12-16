@@ -48,12 +48,19 @@ export function presentationFor(status: string): Presentation {
   return PRESENTATION[isStatus(status) ? status : "unknown"];
 }
 
-export function StatusPill({ status }: { status: string }) {
-  const { label, Icon, className } = presentationFor(status);
+export function StatusPill({
+  status,
+  className,
+}: {
+  status: string;
+  className?: string;
+}) {
+  const { label, Icon, className: colours } = presentationFor(status);
   return (
     <span
       className={cn(
         "inline-flex items-center gap-1 align-middle text-small font-medium",
+        colours,
         className,
       )}
     >
