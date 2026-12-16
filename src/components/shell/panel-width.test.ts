@@ -18,8 +18,12 @@ describe("clampPanelWidth", () => {
 
 describe("widthAfterKey", () => {
   it("widens on ArrowLeft and narrows on ArrowRight, as the handle is on the left edge", () => {
-    expect(widthAfterKey(PANEL_DEFAULT, "ArrowLeft")).toBe(PANEL_DEFAULT + PANEL_STEP);
-    expect(widthAfterKey(PANEL_DEFAULT, "ArrowRight")).toBe(PANEL_DEFAULT - PANEL_STEP);
+    expect(widthAfterKey(PANEL_DEFAULT, "ArrowLeft")).toBe(
+      PANEL_DEFAULT + PANEL_STEP,
+    );
+    expect(widthAfterKey(PANEL_DEFAULT, "ArrowRight")).toBe(
+      PANEL_DEFAULT - PANEL_STEP,
+    );
   });
 
   it("never steps past the limits", () => {
