@@ -13,7 +13,7 @@ import {
   YAxis,
 } from "recharts";
 import type { Anomaly } from "@/lib/anomalies";
-import { formatPeriod, formatRevenue } from "@/lib/format";
+import { formatPeriod, revenueFormatFor } from "@/lib/format";
 import { RevenueTable } from "./revenue-chart-table";
 
 export type RevenuePoint = {
@@ -26,6 +26,14 @@ export type RevenuePoint = {
 // The size before the chart is measured; the style then fills the card.
 const SIZE = { width: 640, height: 240 };
 
+// Room for a whole marker on the first and last months.
+const END_PADDING = { left: 10, right: 10 };
+
+// Recharts sets the label colour inline, so a class can't change it.
+const TICK = { fill: "var(--muted)" };
+
+type FormatAmount = (amount: number) => string;
+
 /** The three series, told apart by dash pattern as well as colour. */
 const SERIES = [
   {
@@ -33,36 +41,40 @@ const SERIES = [
     name: "Actual",
     style: "solid",
     dash: "0",
-    stroke: "stroke-accent",
+    colour: "text-accent",
   },
   {
     key: "forecast",
     name: "Forecast",
     style: "dashed",
     dash: "6 4",
-    stroke: "stroke-ink",
+    colour: "text-ink",
   },
   {
     key: "priorYear",
     name: "Prior year",
     style: "dotted",
     dash: "2 3",
-    stroke: "stroke-muted",
+    colour: "text-muted",
   },
 ] as const;
 
-function summarize(label: string, points: RevenuePoint[]): string {
+function summarize(
+  label: string,
+  points: RevenuePoint[],
+  format: FormatAmount,
+): string {
   const [first] = points;
   const last = points.at(-1);
   if (!first || !last) return `${label}: no data.`;
   const low = points.reduce((a, b) => (b.actual < a.actual ? b : a), first);
   const high = points.reduce((a, b) => (b.actual > a.actual ? b : a), first);
-  return `${label}, ${formatPeriod(first.period)} to ${formatPeriod(last.period)}. Actual revenue low ${formatRevenue(low.actual)} in ${formatPeriod(low.period)}, high ${formatRevenue(high.actual)} in ${formatPeriod(high.period)}.`;
+  return `${label}, ${formatPeriod(first.period)} to ${formatPeriod(last.period)}. Actual revenue low ${format(low.actual)} in ${formatPeriod(low.period)}, high ${format(high.actual)} in ${formatPeriod(high.period)}.`;
 }
 
 /** A month's figures in words. */
-function describeMonth(point: RevenuePoint): string {
-  return `${formatPeriod(point.period)}: actual ${formatRevenue(point.actual)}, forecast ${formatRevenue(point.forecast)}, prior year ${formatRevenue(point.priorYear)}.`;
+function describeMonth(point: RevenuePoint, format: FormatAmount): string {
+  return `${formatPeriod(point.period)}: actual ${format(point.actual)}, forecast ${format(point.forecast)}, prior year ${format(point.priorYear)}.`;
 }
 
 const notesFor = (anomalies: Anomaly[], period: string) =>
@@ -76,11 +88,13 @@ function MonthPoints({
   points,
   anomalies,
   selected,
+  format,
   onSelect,
 }: {
   points: RevenuePoint[];
   anomalies: Anomaly[];
   selected: string;
+  format: FormatAmount;
   onSelect: (period: string) => void;
 }) {
   const xScale = useXAxisScale();
@@ -116,12 +130,17 @@ function MonthPoints({
     const target = points[to];
     if (target) buttons.current.get(target.period)?.focus();
   }
-  const step = plot.width / Math.max(points.length - 1, 1);
+  const step =
+    (plot.width - END_PADDING.left - END_PADDING.right) /
+    Math.max(points.length - 1, 1);
   return (
     <ZIndexLayer zIndex={POINTS_Z_INDEX}>
       {points.map((point, index) => {
         const x = xScale(point.period) ?? 0;
         const y = yScale(point.actual) ?? 0;
+        // The end columns stop at the plot's edges, so the focus ring isn't cut off.
+        const left = Math.max(x - step / 2, plot.x);
+        const right = Math.min(x + step / 2, plot.x + plot.width);
         const current = point.period === selected;
         const notes = notesFor(anomalies, point.period);
         const size = current ? 8 : 6;
@@ -138,14 +157,14 @@ function MonthPoints({
             onBlur={() => setCursor(null)}
             onClick={() => select(point.period)}
             onKeyDown={(event) => onKeyDown(event, index, point.period)}
-            aria-label={[describeMonth(point), ...notes].join(" ")}
+            aria-label={[describeMonth(point, format), ...notes].join(" ")}
             aria-current={current ? "true" : undefined}
             className="group cursor-pointer outline-none"
           >
             <rect
-              x={x - step / 2}
+              x={left}
               y={plot.y}
-              width={step}
+              width={right - left}
               height={plot.height}
               fill="transparent"
               strokeWidth={2}
@@ -198,6 +217,9 @@ export function RevenueChart({
   onSelect: (period: string) => void;
 }) {
   const current = points.find((point) => point.period === selected);
+  const format = revenueFormatFor(
+    points.flatMap((p) => [p.actual, p.forecast, p.priorYear]),
+  );
   return (
     <div className="flex flex-col gap-2">
       <p className="text-small text-muted">{label}</p>
@@ -214,19 +236,20 @@ export function RevenueChart({
                 x2="24"
                 y2="4"
                 strokeWidth={2}
+                stroke="currentColor"
                 strokeDasharray={series.dash}
-                className={series.stroke}
+                className={series.colour}
               />
             </svg>
             {series.name} ({series.style})
           </li>
         ))}
       </ul>
-      {/* Recharts hard-codes greys on its axes and grid, so they are restyled with tokens. */}
+      {/* Recharts hard-codes greys on its axis and grid lines, so they are restyled with tokens. */}
       <div
         role="group"
-        aria-label={summarize(label, points)}
-        className="text-caption [&_.recharts-cartesian-axis-line]:stroke-control [&_.recharts-cartesian-axis-tick-line]:stroke-control [&_.recharts-cartesian-axis-tick-value]:fill-muted [&_.recharts-cartesian-grid_line]:stroke-line"
+        aria-label={summarize(label, points, format)}
+        className="text-caption [&_.recharts-cartesian-axis-line]:stroke-control [&_.recharts-cartesian-axis-tick-line]:stroke-control [&_.recharts-cartesian-grid_line]:stroke-line"
       >
         <LineChart
           data={points}
@@ -240,14 +263,17 @@ export function RevenueChart({
           <CartesianGrid vertical={false} />
           <XAxis
             dataKey="period"
+            padding={END_PADDING}
+            tick={TICK}
             tickFormatter={(p: string) => formatPeriod(p)}
           />
-          <YAxis tickFormatter={(v: number) => formatRevenue(v)} />
+          <YAxis tick={TICK} tickFormatter={(v: number) => format(v)} />
           {SERIES.map((series) => (
             <Line
               key={series.key}
               dataKey={series.key}
-              className={series.stroke}
+              // Colours the line through currentColor; Recharts puts the class on a wrapper.
+              className={series.colour}
               stroke="currentColor"
               strokeWidth={2}
               strokeDasharray={series.dash}
@@ -260,13 +286,14 @@ export function RevenueChart({
             points={points}
             anomalies={anomalies}
             selected={selected}
+            format={format}
             onSelect={onSelect}
           />
         </LineChart>
       </div>
       {current ? (
         <p data-testid="chart-caption" className="text-small text-ink">
-          {describeMonth(current)}
+          {describeMonth(current, format)}
         </p>
       ) : null}
       {anomalies.length > 0 ? (
@@ -286,6 +313,7 @@ export function RevenueChart({
         points={points}
         anomalies={anomalies}
         selected={selected}
+        format={format}
         onSelect={onSelect}
       />
     </div>

@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { TIGHT_CELL, TIGHT_HEAD } from "@/components/ui/table-cell";
 import { TEXT_LINK } from "@/components/ui/text-link";
 import type { Anomaly } from "@/lib/anomalies";
-import { formatPeriod, formatRevenue } from "@/lib/format";
+import { formatPeriod } from "@/lib/format";
 import type { RevenuePoint } from "./revenue-chart";
 
 const capitalize = (word: string) =>
@@ -17,12 +17,14 @@ export function RevenueTable({
   points,
   anomalies,
   selected,
+  format,
   onSelect,
 }: {
   label: string;
   points: RevenuePoint[];
   anomalies: Anomaly[];
   selected: string;
+  format: (amount: number) => string;
   onSelect: (period: string) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -77,6 +79,7 @@ export function RevenueTable({
                     >
                       <button
                         type="button"
+                        aria-current={current ? "true" : undefined}
                         onClick={() => {
                           if (!current) onSelect(point.period);
                         }}
@@ -99,7 +102,7 @@ export function RevenueTable({
                           key={i}
                           className={`${TIGHT_CELL} text-right text-ink`}
                         >
-                          {formatRevenue(value)}
+                          {format(value)}
                         </td>
                       ),
                     )}

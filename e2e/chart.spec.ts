@@ -59,3 +59,69 @@ for (const scheme of ["light", "dark"] as const) {
     expect(results.violations).toEqual([]);
   });
 }
+
+for (const scheme of ["light", "dark"] as const) {
+  test(`lines match their legend swatches and axis labels use the muted text colour, ${scheme}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await openDashboard(page, "/?market=de");
+    const stroke = (el: Element) => getComputedStyle(el).stroke;
+    const curves = page.locator(".recharts-line-curve");
+    await expect(curves).toHaveCount(3);
+    const swatches = page
+      .getByRole("list", { name: "Legend" })
+      .locator("svg line");
+    const lineColours = await curves.evaluateAll((els) =>
+      els.map((el) => getComputedStyle(el).stroke),
+    );
+    expect(new Set(lineColours).size).toBe(3);
+    for (const [i, colour] of lineColours.entries())
+      expect(await swatches.nth(i).evaluate(stroke)).toBe(colour);
+
+    const muted = await page
+      .getByText("Revenue, Germany", { exact: true })
+      .evaluate((el) => getComputedStyle(el).color);
+    const labels = await page
+      .locator(".recharts-cartesian-axis-tick-value")
+      .evaluateAll((els) => els.map((el) => getComputedStyle(el).fill));
+    expect(new Set(labels)).toEqual(new Set([muted]));
+  });
+}
+
+for (const width of [320, 1280]) {
+  test(`exact dollars on a small product's axis and table fit at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await openDashboard(page, "/?market=it&product=zephyra&period=2025-01");
+    await page.getByRole("button", { name: "View as table" }).click();
+    const table = page.getByRole("table", { name: /^Revenue, / });
+    await expect(table).toContainText("$85,627");
+    // Compared as fractions: scrollWidth and clientWidth round differently here.
+    expect(
+      await table.evaluate((el) => {
+        if (!el.parentElement) throw new Error("table has no container");
+        return (
+          el.getBoundingClientRect().right -
+          el.parentElement.getBoundingClientRect().right
+        );
+      }),
+    ).toBeLessThanOrEqual(0);
+    // A label past the svg's edge would be cut off. Under a pixel is only the glyphs' side spacing.
+    const cut = await page
+      .locator(".recharts-cartesian-axis-tick-value")
+      .evaluateAll((els) =>
+        els
+          .filter((el) => {
+            const svg = el.closest("svg.recharts-surface");
+            if (!svg) throw new Error("label outside the chart");
+            const label = el.getBoundingClientRect();
+            const box = svg.getBoundingClientRect();
+            return label.left < box.left - 1 || label.right > box.right + 1;
+          })
+          .map((el) => el.textContent),
+      );
+    expect(cut).toEqual([]);
+  });
+}

@@ -247,7 +247,64 @@ describe("RevenueChart table", () => {
   });
 });
 
+describe("RevenueChart end months", () => {
+  it("keeps every column inside the plot, and the end markers clear of its edges", async () => {
+    const { container } = renderChart({ selected: "2026-03" });
+    await month(MAR);
+    const axis = container.querySelector(
+      ".recharts-xAxis .recharts-cartesian-axis-line",
+    );
+    const left = Number(axis?.getAttribute("x1"));
+    const right = Number(axis?.getAttribute("x2"));
+    expect(right).toBeGreaterThan(left);
+    for (const rect of container.querySelectorAll("g[role=button] rect")) {
+      const x = Number(rect.getAttribute("x"));
+      expect(x).toBeGreaterThanOrEqual(left);
+      expect(x + Number(rect.getAttribute("width"))).toBeLessThanOrEqual(right);
+    }
+    // The largest marker, a selected anomaly, reaches 8px from its centre, plus its outline.
+    const centres = [
+      ...container.querySelectorAll("g[role=button] circle"),
+    ].map((c) => Number(c.getAttribute("cx")));
+    expect(centres).toHaveLength(3);
+    expect(Math.min(...centres) - left).toBeGreaterThanOrEqual(10);
+    expect(right - Math.max(...centres)).toBeGreaterThanOrEqual(10);
+  });
+});
+
+describe("RevenueChart small amounts", () => {
+  const small = [
+    { period: "2026-01", actual: 85_627, forecast: 93_041, priorYear: 91_000 },
+  ];
+
+  it("shows whole dollars in the label, caption and table when the series stays under $1M", async () => {
+    const user = userEvent.setup();
+    renderChart({ points: small, selected: "2026-01" });
+    const text =
+      "Jan 2026: actual $85,627, forecast $93,041, prior year $91,000.";
+    expect(await month(text)).toBeInTheDocument();
+    expect(screen.getByTestId("chart-caption")).toHaveTextContent(text);
+    await user.click(screen.getByRole("button", { name: "View as table" }));
+    expect(screen.getByRole("table")).toHaveTextContent(
+      "$85,627$93,041$91,000",
+    );
+  });
+});
+
 describe("RevenueChart semantics", () => {
+  it("says which month is selected on the table's own button", async () => {
+    const user = userEvent.setup();
+    renderChart();
+    await user.click(screen.getByRole("button", { name: "View as table" }));
+    const table = screen.getByRole("table");
+    expect(
+      within(table).getByRole("button", { name: "Feb 2026" }),
+    ).toHaveAttribute("aria-current", "true");
+    expect(
+      within(table).getByRole("button", { name: "Jan 2026" }),
+    ).not.toHaveAttribute("aria-current");
+  });
+
   it("does not expose the drawing as an image, which would hide its buttons", async () => {
     renderChart();
     const svg = (await month(FEB)).closest("svg");

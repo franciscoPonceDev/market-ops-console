@@ -36,6 +36,14 @@ export function formatCurrency(amount: number, locale = "en-US"): string {
   return formatNumber(amount, locale, { ...USD, maximumFractionDigits: 0 });
 }
 
+/** One format for a whole revenue series: whole dollars while it stays under $1M, where "$0.09M" would hide real differences. */
+export function revenueFormatFor(
+  amounts: number[],
+): (amount: number) => string {
+  const small = amounts.every((amount) => Math.abs(amount) < 1_000_000);
+  return (amount) => (small ? formatCurrency(amount) : formatRevenue(amount));
+}
+
 /** A plain number in compact units, e.g. "1.2M". */
 export function formatCompact(value: number, locale = "en-US"): string {
   return formatNumber(value, locale, {
