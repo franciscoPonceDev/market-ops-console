@@ -1,3 +1,4 @@
+import { useSearchParams } from "next/navigation";
 import { useId } from "react";
 import { InPlaceLink } from "@/components/ui/in-place-link";
 import { StatusPill } from "@/components/ui/status-pill";
@@ -13,9 +14,12 @@ import { selectionHref } from "@/lib/selection";
 
 function Source({ source }: { source: ResolvedCitation }) {
   const { name, period, values, status, selection } = source;
+  // Sources only appear after an answer, never in the prerender, so this needs no Suspense boundary. It is null outside the App Router.
+  const search = useSearchParams()?.toString();
   return (
     <InPlaceLink
-      href={selectionHref(selection)}
+      // Carries the mode, so a new tab or a copied link opens the same view. A click still reads the URL at that moment.
+      href={selectionHref(selection, search)}
       hrefAt={() => selectionHref(selection, window.location.search)}
       className="flex flex-col gap-1 break-words rounded-control border border-line p-3 text-small text-ink hover:bg-sunken"
     >
