@@ -7,7 +7,7 @@ import { DatasetSchema } from "./dataset";
 describe("FixturesSchema", () => {
   it("parses the real fixtures", () => {
     const parsed = FixturesSchema.parse(fixtures);
-    expect(parsed.fixtures).toHaveLength(6);
+    expect(parsed.fixtures).toHaveLength(7);
     expect(parsed.default.kind).toBe("low_confidence");
   });
 
