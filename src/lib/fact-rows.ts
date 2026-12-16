@@ -14,9 +14,7 @@ const key = (marketId: string, productId: string, period: string) =>
   `${marketId}|${productId}|${period}`;
 
 export function factRows(dataset: Dataset, node: Node): FactRow[] {
-  const markets = new Map(
-    marketsFor(dataset, node).map((m) => [m.id, m.name]),
-  );
+  const markets = new Map(marketsFor(dataset, node).map((m) => [m.id, m.name]));
   const products = new Map(dataset.products.map((p) => [p.id, p.name]));
   const actuals = new Map(
     dataset.series.map((r) => [

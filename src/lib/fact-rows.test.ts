@@ -16,9 +16,7 @@ describe("factRows", () => {
   const raw = (period: string) =>
     dataset.series.find(
       (r) =>
-        r.marketId === "de" &&
-        r.productId === "veltrix" &&
-        r.period === period,
+        r.marketId === "de" && r.productId === "veltrix" && r.period === period,
     );
 
   it("carries the names, figures and changes", () => {

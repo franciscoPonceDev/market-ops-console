@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { createSerializer } from "nuqs";
 import { useCallback, useEffect, useRef } from "react";
 import { CompareRadar } from "@/components/charts/compare-radar";
@@ -19,6 +20,16 @@ import { focusLost, VIEW_HEADING_ID } from "@/lib/view-heading";
 import { breadcrumbItems } from "./breadcrumb-items";
 import { HealthHeader } from "./health-header";
 import { StatusNote } from "./status-note";
+import { TopRisks } from "./top-risks";
+
+// The table and its libraries load only for analysts. The placeholder holds its height.
+const FactTable = dynamic(
+  () =>
+    import("@/components/analyst/fact-table").then(
+      (module) => module.FactTable,
+    ),
+  { loading: () => <div className="h-96 rounded-card bg-sunken" /> },
+);
 
 const serialize = createSerializer(searchParams);
 
@@ -28,6 +39,15 @@ function useCellHref(search: string, productId: string | undefined) {
     (marketId: string, period: string) =>
       selectionHref({ marketId, productId, period }, search),
     [search, productId],
+  );
+}
+
+/** A figures table row links to its market and product in its own month. */
+function useRowHref(search: string) {
+  return useCallback(
+    (marketId: string, productId: string, period: string) =>
+      selectionHref({ marketId, productId, period }, search),
+    [search],
   );
 }
 
@@ -61,6 +81,7 @@ export function Dashboard({ dataset }: { dataset: Dataset }) {
     selectionHref({ ...node, period: view.period }, current);
   const { marketId, productId } = view.node;
   const hrefAt = useCellHref(current, productId);
+  const rowHref = useRowHref(current);
   const compared = resolveCompare(dataset, view.node, compare);
   const ignored = [...view.ignored, ...compared.ignored];
   const radar = (
@@ -116,6 +137,14 @@ export function Dashboard({ dataset }: { dataset: Dataset }) {
         hrefFor={hrefFor}
         onSelectPeriod={(next) => void setParams({ period: next })}
       />
+      {mode === "executive" ? (
+        <TopRisks
+          dataset={dataset}
+          node={view.node}
+          period={view.period}
+          hrefFor={hrefFor}
+        />
+      ) : null}
       {marketId ? (
         <>
           <StatusNote
@@ -159,6 +188,14 @@ export function Dashboard({ dataset }: { dataset: Dataset }) {
           />
         </>
       )}
+      {mode === "analyst" ? (
+        <FactTable
+          dataset={dataset}
+          node={view.node}
+          period={view.period}
+          hrefAt={rowHref}
+        />
+      ) : null}
     </div>
   );
 }
