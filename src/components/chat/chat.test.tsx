@@ -7,6 +7,10 @@ import { server } from "@/mocks/server";
 import { Chat } from "./chat";
 import { dataset } from "./chat-test-utils";
 
+// The status message repeats this text, so look in the conversation only.
+const conversation = () =>
+  within(screen.getByRole("region", { name: "Conversation" }));
+
 let chat: ReturnType<typeof manualChat>;
 beforeEach(() => {
   chat = manualChat();
@@ -79,7 +83,7 @@ describe("Chat while busy", () => {
     });
     await user.type(input, "First?{Enter}");
 
-    expect(screen.getByText("Working on it…")).toBeVisible();
+    expect(conversation().getByText("Working on it…")).toBeVisible();
     expect(screen.getByRole("button", { name: "Stop" })).toBeVisible();
     expect(screen.queryByRole("button", { name: "Send" })).toBeNull();
     expect(input).toBeEnabled();
@@ -118,7 +122,7 @@ describe("Chat answer", () => {
       "Second <img src=x onerror=alert(1)> part.",
     );
     expect(container.querySelector("img")).toBeNull();
-    expect(screen.queryByText("Working on it…")).toBeNull();
+    expect(conversation().queryByText("Working on it…")).toBeNull();
     expect(screen.getByRole("button", { name: "Stop" })).toBeVisible();
     const first = screen.getByText("First part.");
     expect(first.tagName).toBe("P");
@@ -157,7 +161,7 @@ describe("Chat stopping", () => {
 
     expect(screen.getByText("Stopped before an answer arrived.")).toBeVisible();
     expect(screen.queryByText("AI-generated")).toBeNull();
-    expect(screen.queryByText("Working on it…")).toBeNull();
+    expect(conversation().queryByText("Working on it…")).toBeNull();
   });
 });
 

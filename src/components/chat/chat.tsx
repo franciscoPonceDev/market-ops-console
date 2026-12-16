@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import type { Dataset } from "@/lib/schemas/dataset";
 import { SUGGESTIONS } from "@/lib/chat/suggestions";
 import { useChatStream } from "@/lib/chat/use-chat-stream";
+import { announcement } from "./announcement";
 import { Composer } from "./composer";
 import { Turn } from "./turn";
 
@@ -85,6 +86,9 @@ export function Chat({ dataset }: { dataset: Dataset }) {
           ))
         )}
       </div>
+      <p role="status" className="sr-only">
+        {announcement(turns.at(-1))}
+      </p>
       <Composer busy={busy} onAsk={askAndFollow} onStop={stop} />
     </div>
   );

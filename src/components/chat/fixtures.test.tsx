@@ -108,7 +108,11 @@ describe("every fixture reaches its state", () => {
     const { user } = renderChat();
     await ask(user, "Force error (demo)");
     expect(await screen.findByText("Couldn't get an answer")).toBeVisible();
-    expect(screen.getByText(/Simulated upstream failure/)).toBeVisible();
+    expect(
+      within(screen.getByRole("region", { name: "Conversation" })).getByText(
+        /Simulated upstream failure/,
+      ),
+    ).toBeVisible();
     expect(screen.getByRole("button", { name: "Retry" })).toBeVisible();
     expect(screen.queryByText("AI-generated")).toBeNull();
   });
