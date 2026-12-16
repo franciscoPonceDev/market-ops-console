@@ -56,13 +56,20 @@ export function Sparkline({
   const selectedIndex = series.findIndex((point) => point.period === selected);
   const marker = points[selectedIndex];
   const current = series[selectedIndex];
+  const first = series[0];
+  const last = series.at(-1);
   return (
     <div className="flex flex-col gap-2">
+      {first && last ? (
+        <p className="text-small text-muted">
+          {label}, {formatPeriod(first.period)} to {formatPeriod(last.period)}
+        </p>
+      ) : null}
       <svg
         role="img"
         aria-label={summarize(label, series, selected)}
         viewBox={`0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`}
-        className="h-auto w-full max-w-2xl"
+        className="h-auto w-full"
       >
         <path
           d={linePath(points)}

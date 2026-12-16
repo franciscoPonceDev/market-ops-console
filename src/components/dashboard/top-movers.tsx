@@ -1,3 +1,5 @@
+import { useId } from "react";
+import { Card } from "@/components/ui/card";
 import { InPlaceLink } from "@/components/ui/in-place-link";
 import { TEXT_LINK } from "@/components/ui/text-link";
 import { formatChange } from "@/lib/format";
@@ -25,6 +27,7 @@ export function TopMovers({
   mode: Mode;
   hrefFor: (node: Node) => string;
 }) {
+  const id = useId();
   // One market has nothing to rank against.
   if (node.marketId) return null;
   if (period === dataset.meta.periods[0])
@@ -50,16 +53,12 @@ export function TopMovers({
     <div className="flex flex-col gap-3">
       <p className="text-body text-muted">Changes are month on month.</p>
       <div className="grid gap-4 @min-[40rem]:grid-cols-2">
-        {sides.map(([title, movers]) => (
-          <section key={title} className="flex min-w-0 flex-col gap-2">
-            <h3 className="text-lead font-semibold text-ink">{title}</h3>
+        {sides.map(([title, movers], index) => (
+          <Card key={title} title={title} titleId={`${id}-${index}`} level={3}>
             {movers.length === 0 ? (
-              <p className="text-body text-muted">None this month</p>
+              <p className="px-3 py-2 text-body text-muted">None this month</p>
             ) : mode === "analyst" ? (
-              <table
-                aria-label={title}
-                className="w-full rounded-card border border-line text-body"
-              >
+              <table aria-label={title} className="mt-1 w-full text-body">
                 <thead>
                   <tr className="border-b border-line">
                     <th scope="col" className={`${HEAD} text-left`}>
@@ -101,11 +100,11 @@ export function TopMovers({
                 </tbody>
               </table>
             ) : (
-              <ul aria-label={title} className="flex flex-col">
+              <ul aria-label={title} className="mt-1 flex flex-col">
                 {movers.map(({ market, value }) => (
                   <li
                     key={market.id}
-                    className="flex items-center justify-between gap-3 border-b border-line py-1 last:border-b-0"
+                    className="flex items-center justify-between gap-3 border-b border-line px-3 py-1 last:border-b-0"
                   >
                     <InPlaceLink
                       href={marketHref(market)}
@@ -120,7 +119,7 @@ export function TopMovers({
                 ))}
               </ul>
             )}
-          </section>
+          </Card>
         ))}
       </div>
     </div>
