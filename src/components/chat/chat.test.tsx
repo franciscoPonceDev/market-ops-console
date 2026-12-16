@@ -68,3 +68,33 @@ describe("Chat composer", () => {
     ).toBeVisible();
   });
 });
+
+describe("Chat while busy", () => {
+  it("shows progress, swaps Send for Stop and keeps what is typed on Enter", async () => {
+    const user = userEvent.setup();
+    render(<Chat />);
+    const input = screen.getByRole("textbox", {
+      name: "Ask about the portfolio",
+    });
+    await user.type(input, "First?{Enter}");
+
+    expect(screen.getByText("Working on it…")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Stop" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Send" })).toBeNull();
+    expect(input).toBeEnabled();
+
+    await user.type(input, "Second?{Enter}");
+    expect(input).toHaveValue("Second?");
+    expect(chat.exchanges).toHaveLength(1);
+
+    const first = await exchange();
+    first.send({
+      type: "done",
+      kind: "normal",
+      citations: [],
+      confidence: "high",
+    });
+    expect(await screen.findByRole("button", { name: "Send" })).toBeVisible();
+    expect(input).toHaveValue("Second?");
+  });
+});

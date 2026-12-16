@@ -7,7 +7,8 @@ import { SUGGESTIONS } from "@/lib/chat/suggestions";
 import { useChatStream } from "@/lib/chat/use-chat-stream";
 
 export function Chat() {
-  const { turns, ask } = useChatStream();
+  const { turns, status, ask, stop } = useChatStream();
+  const busy = status === "connecting" || status === "streaming";
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
@@ -44,7 +45,7 @@ export function Chat() {
           turns.map((turn) => <Turn key={turn.id} turn={turn} />)
         )}
       </div>
-      <Composer onAsk={ask} />
+      <Composer busy={busy} onAsk={ask} onStop={stop} />
     </div>
   );
 }
