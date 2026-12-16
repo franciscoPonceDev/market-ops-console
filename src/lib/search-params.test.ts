@@ -28,3 +28,16 @@ describe("search params", () => {
     });
   });
 });
+
+describe("heat param", () => {
+  it("defaults to mom, accepts yoy and attainment, and drops revenue", () => {
+    expect(load("").heat).toBe("mom");
+    expect(load("?heat=yoy").heat).toBe("yoy");
+    expect(load("?heat=attainment").heat).toBe("attainment");
+    expect(load("?heat=revenue").heat).toBe("mom");
+  });
+
+  it("replaces history rather than pushing", () => {
+    expect(searchParams.heat.history).toBe("replace");
+  });
+});

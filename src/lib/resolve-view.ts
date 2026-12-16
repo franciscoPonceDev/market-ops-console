@@ -1,5 +1,5 @@
 import type { Dataset } from "@/lib/schemas/dataset";
-import { MODES } from "@/lib/search-params";
+import { HEAT_METRICS, MODES } from "@/lib/search-params";
 import { METRICS } from "@/lib/selectors";
 import type { Node } from "@/lib/selectors";
 
@@ -10,6 +10,7 @@ export type RawView = {
   period?: string | null;
   mode?: string | null;
   kpi?: string | null;
+  heat?: string | null;
 };
 
 export type Ignored = { param: keyof RawView | "compare"; value: string };
@@ -24,7 +25,7 @@ export type ViewLevel = "portfolio" | "region" | "market" | "product";
 /** Checks URL values against the dataset. Bad values are dropped and reported, never rewritten. */
 export function resolveView(
   dataset: Dataset,
-  { region, market, product, period, mode, kpi }: RawView,
+  { region, market, product, period, mode, kpi, heat }: RawView,
 ): { node: Node; level: ViewLevel; period: string; ignored: Ignored[] } {
   const ignored: Ignored[] = [];
   const check = (
@@ -73,6 +74,11 @@ export function resolveView(
     "kpi",
     kpi,
     METRICS.some((m) => m === kpi),
+  );
+  check(
+    "heat",
+    heat,
+    HEAT_METRICS.some((m) => m === heat),
   );
 
   const node: Node = {
