@@ -29,3 +29,28 @@ export const ChatEventSchema = z.discriminatedUnion("type", [
 
 export type Citation = z.infer<typeof CitationSchema>;
 export type ChatEvent = z.infer<typeof ChatEventSchema>;
+
+const fields = {
+  id: z.string(),
+  keywords: z.array(z.string()).default([]),
+  answer: z.object({
+    text: z.string(),
+    citations: z.array(CitationSchema),
+    confidence: Confidence,
+  }),
+};
+
+const Fixture = z.discriminatedUnion("kind", [
+  z.object({
+    ...fields,
+    kind: z.enum(["normal", "low_confidence", "abstain"]),
+  }),
+  z.object({ ...fields, kind: z.literal("error"), error: z.string() }),
+]);
+
+export const FixturesSchema = z.object({
+  default: Fixture,
+  fixtures: z.array(Fixture),
+});
+
+export type Fixture = z.infer<typeof Fixture>;
