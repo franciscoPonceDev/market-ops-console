@@ -13,6 +13,15 @@ describe("selectionHref", () => {
     expect(selectionHref(selection)).toBe(href);
   });
 
+  it("drops compare, so a new selection starts from its own defaults", () => {
+    expect(
+      selectionHref(
+        { marketId: "de", period: "2026-03" },
+        "?compare=us,ca&mode=analyst",
+      ),
+    ).toBe("?mode=analyst&market=de&period=2026-03");
+  });
+
   it("replaces the old selection and keeps unrelated params", () => {
     expect(
       selectionHref(

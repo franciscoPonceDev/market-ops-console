@@ -9,6 +9,8 @@ export function selectionHref(
   search = "",
 ): string {
   const params = new URLSearchParams(search);
+  // A comparison belongs to the view it was picked in.
+  params.delete("compare");
   for (const [name, value] of [
     ["region", regionId],
     ["market", marketId],

@@ -1,4 +1,4 @@
-import { parseAsString, parseAsStringLiteral } from "nuqs";
+import { parseAsArrayOf, parseAsString, parseAsStringLiteral } from "nuqs";
 import { METRICS } from "@/lib/selectors";
 
 export const MODES = ["executive", "analyst"] as const;
@@ -10,6 +10,7 @@ export const searchParams = {
   market: parseAsString.withOptions({ history: "push" }),
   product: parseAsString.withOptions({ history: "push" }),
   period: parseAsString.withOptions({ history: "push" }),
+  compare: parseAsArrayOf(parseAsString).withOptions({ history: "replace" }),
   mode: parseAsStringLiteral(MODES)
     .withDefault("executive")
     .withOptions({ history: "replace" }),
