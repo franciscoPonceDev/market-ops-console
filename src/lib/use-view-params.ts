@@ -13,7 +13,8 @@ export function useViewParams() {
   return useQueryStates(searchParams);
 }
 
-const loadViewParams = createLoader(searchParams);
+/** The params in a query string. */
+export const loadViewParams = createLoader(searchParams);
 
 /** The same params read once, for event handlers that shouldn't re-render when the URL changes. */
 export function readViewParams() {

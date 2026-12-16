@@ -2,6 +2,7 @@ import { nodeName, resolveView } from "@/lib/resolve-view";
 import type { Dataset } from "@/lib/schemas/dataset";
 import { selectionHref } from "@/lib/selection";
 import type { Node } from "@/lib/selectors";
+import { loadViewParams } from "@/lib/use-view-params";
 
 export type PlaceItem = {
   id: string;
@@ -13,13 +14,7 @@ export type PlaceItem = {
 
 /** The view the query string describes, checked against the dataset. */
 function viewOf(dataset: Dataset, search: string) {
-  const params = new URLSearchParams(search);
-  return resolveView(dataset, {
-    region: params.get("region"),
-    market: params.get("market"),
-    product: params.get("product"),
-    period: params.get("period"),
-  });
+  return resolveView(dataset, loadViewParams(search));
 }
 
 /** Everywhere the palette can go. A product stays in the region or market in view; a region or market drops the product. */

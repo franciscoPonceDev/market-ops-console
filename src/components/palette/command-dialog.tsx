@@ -1,6 +1,7 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { Command } from "cmdk";
 import { useState, type ComponentProps, type ReactNode } from "react";
+import { FIELD_CONTROL } from "@/components/ui/field-control";
 import type { Dataset } from "@/lib/schemas/dataset";
 import { MODES, serializeParams, type Mode } from "@/lib/search-params";
 import { useViewParams } from "@/lib/use-view-params";
@@ -65,10 +66,10 @@ function Palette({
     query,
   );
   const mode = MODES.find((m) => m !== params.mode) ?? MODES[0];
-  const modeLabel = `Switch to ${mode} view`;
-  const showMode = modeLabel.toLowerCase().includes(query.trim().toLowerCase());
-  const count = places.length + (showMode ? 1 : 0);
   const question = query.trim();
+  const modeLabel = `Switch to ${mode} view`;
+  const showMode = modeLabel.toLowerCase().includes(question.toLowerCase());
+  const count = places.length + (showMode ? 1 : 0);
 
   return (
     <Command
@@ -84,7 +85,7 @@ function Palette({
         value={query}
         onValueChange={setQuery}
         placeholder="Search places and commands"
-        className="min-h-8 w-full rounded-control border border-control bg-surface px-3 text-body text-ink"
+        className={`${FIELD_CONTROL} w-full`}
       />
       <Command.List label="Results" className="max-h-[60dvh] overflow-y-auto">
         {places.length > 0 ? (

@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { flushSync } from "react-dom";
 
 type Ask = (question: string) => void;
 
@@ -20,8 +21,6 @@ type Assistant = {
 type Asker = {
   busy: boolean;
   ask: Ask;
-  /** Makes the assistant visible, so it can take focus once a question is sent. */
-  show: () => void;
 };
 
 const none = () => {};
@@ -32,7 +31,6 @@ const AssistantContext = createContext<Assistant>({
 const AskerContext = createContext<Asker>({
   busy: false,
   ask: none,
-  show: none,
 });
 
 export const useAssistant = () => useContext(AssistantContext);
@@ -54,15 +52,17 @@ export function AssistantBridge({
       if (registered.current === ask) registered.current = null;
     };
   }, []);
-  const ask = useCallback((question: string) => {
-    registered.current?.(question);
-  }, []);
+  const ask = useCallback(
+    (question: string) => {
+      // Rendered now: the assistant takes focus, which a hidden panel can't.
+      flushSync(onShow);
+      registered.current?.(question);
+    },
+    [onShow],
+  );
 
   const assistant = useMemo(() => ({ register, setBusy }), [register]);
-  const asker = useMemo(
-    () => ({ busy, ask, show: onShow }),
-    [busy, ask, onShow],
-  );
+  const asker = useMemo(() => ({ busy, ask }), [busy, ask]);
 
   return (
     <AssistantContext value={assistant}>
