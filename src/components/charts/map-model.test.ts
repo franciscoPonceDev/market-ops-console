@@ -88,3 +88,33 @@ describe("mapModel names", () => {
     expect(de?.name).toBe("Germany: month on month, no data");
   });
 });
+
+describe("revenue colours against the legend", () => {
+  const amount = (text: string) => Number(text.replace(/[^\d.]/g, ""));
+  const productIds = [
+    undefined,
+    ...new Set(dataset.series.map((point) => point.productId)),
+  ];
+
+  it.each(productIds)(
+    "puts every shown figure inside its step's range (product %s)",
+    (productId) => {
+      for (const period of dataset.meta.periods) {
+        const { scale, rows } = view({ node: { productId }, period });
+        for (const row of rows) {
+          if (row.value === null) continue;
+          const step = scale.steps.find(({ index }) => index === row.step);
+          const [from = "", to = ""] = (step?.label ?? "").split(" to ");
+          const shown = amount(row.text);
+          const where = `${row.market} ${period}: ${row.text} in ${step?.label}`;
+          expect(shown, where).toBeGreaterThanOrEqual(amount(from));
+          if (to.startsWith("under ")) {
+            expect(shown, where).toBeLessThan(amount(to));
+          } else {
+            expect(shown, where).toBeLessThanOrEqual(amount(to));
+          }
+        }
+      }
+    },
+  );
+});

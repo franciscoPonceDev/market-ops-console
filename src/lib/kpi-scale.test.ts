@@ -163,4 +163,25 @@ describe("a value that rounds onto an edge", () => {
     expect(attainment.format(96.96)).toBe("97.0%");
     expect(attainment.stepFor(96.96)).toBe(attainment.stepFor(97));
   });
+
+  it("does so for revenue in millions", () => {
+    // The first edge is 1,380,572.8, which the legend shows as $1.38M.
+    const scale = scaleFor("revenue", [752_000, 3_894_864]);
+    expect(scale.steps[1]?.label).toBe("$1.38M to under $2.01M");
+    expect(scale.format(1_376_405)).toBe("$1.38M");
+    expect(scale.stepFor(1_376_405)).toBe(2);
+  });
+
+  it("does so for revenue in whole dollars", () => {
+    // The first edge is 101.4, which the legend shows as $101.
+    const scale = scaleFor("revenue", [100, 107]);
+    expect(scale.steps[1]?.label).toBe("$101 to under $103");
+    expect(scale.stepFor(100.55)).toBe(scale.stepFor(101));
+  });
+
+  it("has one revenue step when every value is shown as the same figure", () => {
+    const scale = scaleFor("revenue", [2_000_000, 2_001_000]);
+    expect(scale.steps).toEqual([{ index: 3, label: "$2.00M" }]);
+    expect(scale.stepFor(2_001_000)).toBe(3);
+  });
 });

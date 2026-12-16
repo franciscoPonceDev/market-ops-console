@@ -47,12 +47,27 @@ export function formatCurrency(amount: number, locale = "en-US"): string {
   return formatNumber(amount, locale, { ...USD, maximumFractionDigits: 0 });
 }
 
+const inWholeDollars = (amounts: number[]) =>
+  amounts.every((amount) => Math.abs(amount) < 1_000_000);
+
 /** One format for a whole revenue series: whole dollars while it stays under $1M, where "$0.09M" would hide real differences. */
 export function revenueFormatFor(
   amounts: number[],
 ): (amount: number) => string {
-  const small = amounts.every((amount) => Math.abs(amount) < 1_000_000);
-  return (amount) => (small ? formatCurrency(amount) : formatRevenue(amount));
+  return inWholeDollars(amounts)
+    ? (amount) => formatCurrency(amount)
+    : (amount) => formatRevenue(amount);
+}
+
+/** Rounds an amount to what `revenueFormatFor` shows for the same series, so equal text means equal numbers. */
+export function revenueRoundingFor(
+  amounts: number[],
+): (amount: number) => number {
+  return inWholeDollars(amounts)
+    ? Math.round
+    : // toFixed, as in formatRevenue: Math.round can differ from it on a half.
+      (amount) =>
+        Math.round(Number((amount / 1_000_000).toFixed(2)) * 1_000_000);
 }
 
 /** A plain number in compact units, e.g. "1.2M". */

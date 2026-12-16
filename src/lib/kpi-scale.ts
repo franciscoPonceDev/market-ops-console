@@ -1,4 +1,9 @@
-import { formatChange, formatPercent, revenueFormatFor } from "@/lib/format";
+import {
+  formatChange,
+  formatPercent,
+  revenueFormatFor,
+  revenueRoundingFor,
+} from "@/lib/format";
 import type { Metric } from "@/lib/selectors";
 
 export const KPI_LABELS: Record<Metric, string> = {
@@ -73,8 +78,10 @@ const signedWhole = (edge: number) =>
 function revenueScale(values: (number | null)[]): KpiScale {
   const known = values.filter((value) => value !== null);
   const format = revenueFormatFor(known);
-  const min = Math.min(...known);
-  const max = Math.max(...known);
+  // Values and edges are rounded as they are shown, or "$1.38M" could get the colour for under $1.38M.
+  const round = revenueRoundingFor(known);
+  const min = round(Math.min(...known));
+  const max = round(Math.max(...known));
   const base = {
     metric: "revenue",
     ramp: "seq",
@@ -84,7 +91,7 @@ function revenueScale(values: (number | null)[]): KpiScale {
   if (known.length === 0) {
     return { ...base, steps: [], stepFor: () => null };
   }
-  // One step for one value, in the middle of the ramp rather than at an end.
+  // One step for one shown figure, in the middle of the ramp rather than at an end.
   if (min === max) {
     return {
       ...base,
@@ -93,7 +100,7 @@ function revenueScale(values: (number | null)[]): KpiScale {
     };
   }
   const width = (max - min) / 5;
-  const edges = [1, 2, 3, 4].map((i) => min + i * width);
+  const edges = [1, 2, 3, 4].map((i) => round(min + i * width));
   const bounds = [min, ...edges, max];
   return {
     ...base,
@@ -102,7 +109,7 @@ function revenueScale(values: (number | null)[]): KpiScale {
       const upper = format(bounds[i + 1] ?? max);
       return { index, label: `${lower} to ${i < 4 ? "under " : ""}${upper}` };
     }),
-    stepFor: (value) => (value === null ? null : stepAt(value, edges)),
+    stepFor: (value) => (value === null ? null : stepAt(round(value), edges)),
   };
 }
 
