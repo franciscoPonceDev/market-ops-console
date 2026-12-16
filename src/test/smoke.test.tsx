@@ -1,0 +1,20 @@
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import Home from "@/app/page";
+
+describe("smoke", () => {
+  it("renders the home page heading", () => {
+    render(<Home />);
+    expect(
+      screen.getByRole("heading", {
+        level: 1,
+        name: "Market Operations Console",
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("intercepts fetch with MSW", async () => {
+    const res = await fetch("http://localhost/api/ping");
+    expect(await res.json()).toEqual({ ok: true });
+  });
+});
