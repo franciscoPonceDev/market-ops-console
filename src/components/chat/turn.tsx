@@ -1,4 +1,5 @@
 import { memo } from "react";
+import { Badge } from "@/components/ui/badge";
 import { AiSurface } from "@/components/ui/ai-surface";
 import type { Turn as TurnData } from "@/lib/chat/use-chat-stream";
 
@@ -35,7 +36,14 @@ export const Turn = memo(function Turn({ turn }: { turn: TurnData }) {
               </p>
             ))}
           </div>
+          {turn.status === "aborted" ? (
+            <Badge className="mt-3">Stopped</Badge>
+          ) : null}
         </AiSurface>
+      ) : turn.status === "aborted" ? (
+        <p className="text-body text-muted">
+          Stopped before an answer arrived.
+        </p>
       ) : null}
     </article>
   );

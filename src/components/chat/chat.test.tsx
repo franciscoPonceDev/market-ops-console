@@ -126,3 +126,36 @@ describe("Chat answer", () => {
     expect(screen.getByText("AI-generated")).toBeVisible();
   });
 });
+
+describe("Chat stopping", () => {
+  it("keeps the partial answer and marks it Stopped", async () => {
+    const user = userEvent.setup();
+    render(<Chat />);
+    await user.type(
+      screen.getByRole("textbox", { name: "Ask about the portfolio" }),
+      "Q{Enter}",
+    );
+    (await exchange()).send({ type: "token", value: "Part of it" });
+    await screen.findByText("Part of it");
+
+    await user.click(screen.getByRole("button", { name: "Stop" }));
+    expect(screen.getByText("Stopped")).toBeVisible();
+    expect(screen.getByText("Part of it")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Send" })).toBeVisible();
+  });
+
+  it("says so, outside the AI surface, when stopped before any text", async () => {
+    const user = userEvent.setup();
+    render(<Chat />);
+    await user.type(
+      screen.getByRole("textbox", { name: "Ask about the portfolio" }),
+      "Q{Enter}",
+    );
+    await exchange();
+    await user.click(screen.getByRole("button", { name: "Stop" }));
+
+    expect(screen.getByText("Stopped before an answer arrived.")).toBeVisible();
+    expect(screen.queryByText("AI-generated")).toBeNull();
+    expect(screen.queryByText("Working on it…")).toBeNull();
+  });
+});
