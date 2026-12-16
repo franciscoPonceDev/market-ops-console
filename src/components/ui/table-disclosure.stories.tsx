@@ -24,11 +24,4 @@ export const Expanded = meta.story({
   },
 });
 
-export const Dark = meta.story({
-  globals: { theme: "dark" },
-  play: async ({ canvas }) => {
-    await userEvent.click(
-      canvas.getByRole("button", { name: "View as table" }),
-    );
-  },
-});
+export const Dark = Expanded.extend({ globals: { theme: "dark" } });
