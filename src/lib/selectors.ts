@@ -229,9 +229,10 @@ export function radarSeries(
       period,
     );
   const all = level === "market" ? dataset.markets : dataset.regions;
-  const peers = all.map(({ id }) => valuesOf(id));
+  const byId = new Map(all.map(({ id }) => [id, valuesOf(id)]));
+  const peers = [...byId.values()];
   return ids.map((id) => {
-    const own = valuesOf(id);
+    const own = byId.get(id) ?? valuesOf(id);
     const axis = (name: Axis) => ({
       raw: own[name],
       scaled: scale(
