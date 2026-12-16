@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useQueryState } from "nuqs";
 import { withNuqsTestingAdapter } from "nuqs/adapters/testing";
@@ -16,6 +16,10 @@ function renderAt(searchParams: string, onUrlUpdate = vi.fn()) {
   });
   return onUrlUpdate;
 }
+
+/** The map's own radios; the radar offers the same KPIs under another legend. */
+const colourBy = async () =>
+  within(await screen.findByRole("group", { name: "Colour by" }));
 
 const mapCard = () => screen.queryByRole("heading", { name: "Markets map" });
 
@@ -44,7 +48,7 @@ describe("Dashboard map", () => {
     const onUrlUpdate = renderAt("");
     await userEvent
       .setup()
-      .click(await screen.findByRole("radio", { name: "YoY" }));
+      .click((await colourBy()).getByRole("radio", { name: "YoY" }));
     expect(onUrlUpdate).toHaveBeenLastCalledWith(
       expect.objectContaining({
         queryString: "?kpi=yoy",
@@ -56,7 +60,7 @@ describe("Dashboard map", () => {
   it("shows the kpi from the URL", async () => {
     renderAt("?kpi=attainment");
     expect(
-      await screen.findByRole("radio", { name: "Vs forecast" }),
+      (await colourBy()).getByRole("radio", { name: "Vs forecast" }),
     ).toBeChecked();
   });
 
@@ -65,7 +69,9 @@ describe("Dashboard map", () => {
     expect(
       await screen.findByText(/Ignored from this link: kpi “nope”/),
     ).toBeVisible();
-    expect(screen.getByRole("radio", { name: "Revenue" })).toBeChecked();
+    expect(
+      (await colourBy()).getByRole("radio", { name: "Revenue" }),
+    ).toBeChecked();
   });
 });
 

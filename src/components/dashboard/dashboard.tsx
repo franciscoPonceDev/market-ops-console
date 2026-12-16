@@ -2,12 +2,13 @@
 
 import { createSerializer } from "nuqs";
 import { useEffect, useRef } from "react";
+import { CompareRadar } from "@/components/charts/compare-radar";
 import { MarketMap } from "@/components/charts/market-map";
 import { MarketsOverview } from "@/components/markets/markets-overview";
 import { ProductsTable } from "@/components/markets/products-table";
 import { DrillBreadcrumb } from "@/components/shell/drill-breadcrumb";
 import { formatPeriod } from "@/lib/format";
-import { nodeName, resolveView } from "@/lib/resolve-view";
+import { nodeName, resolveCompare, resolveView } from "@/lib/resolve-view";
 import type { Dataset } from "@/lib/schemas/dataset";
 import { searchParams } from "@/lib/search-params";
 import { selectionHref } from "@/lib/selection";
@@ -25,7 +26,7 @@ const serializeDisplay = createSerializer({
 
 /** Everything below the header that follows the URL. */
 export function Dashboard({ dataset }: { dataset: Dataset }) {
-  const [{ region, market, product, period, mode, kpi }, setParams] =
+  const [{ region, market, product, period, mode, kpi, compare }, setParams] =
     useViewParams();
   const raw = useRawDisplayParams();
   const view = resolveView(dataset, {
@@ -41,6 +42,18 @@ export function Dashboard({ dataset }: { dataset: Dataset }) {
   const hrefFor = (node: Node) =>
     selectionHref({ ...node, period: view.period }, display);
   const { marketId, productId } = view.node;
+  const compared = resolveCompare(dataset, view.node, compare);
+  const ignored = [...view.ignored, ...compared.ignored];
+  const radar = (
+    <CompareRadar
+      dataset={dataset}
+      node={view.node}
+      period={view.period}
+      compare={compared}
+      hrefFor={hrefFor}
+      onCompare={(ids) => void setParams({ compare: ids })}
+    />
+  );
   const title = `${nodeName(dataset, view.node)}, ${formatPeriod(view.period)}`;
 
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -69,13 +82,10 @@ export function Dashboard({ dataset }: { dataset: Dataset }) {
         {title}
       </h2>
       <p ref={statusRef} role="status" className="sr-only" />
-      {view.ignored.length > 0 ? (
+      {ignored.length > 0 ? (
         <p className="text-body text-muted">
           Ignored from this link:{" "}
-          {view.ignored
-            .map(({ param, value }) => `${param} “${value}”`)
-            .join(", ")}
-          .
+          {ignored.map(({ param, value }) => `${param} “${value}”`).join(", ")}.
         </p>
       ) : null}
       <DrillBreadcrumb items={breadcrumbItems(dataset, view.node, hrefFor)} />
@@ -101,6 +111,7 @@ export function Dashboard({ dataset }: { dataset: Dataset }) {
             selectedProductId={productId}
             hrefFor={hrefFor}
           />
+          {radar}
         </>
       ) : (
         <>
@@ -112,6 +123,7 @@ export function Dashboard({ dataset }: { dataset: Dataset }) {
             hrefFor={hrefFor}
             onSelectKpi={(next) => void setParams({ kpi: next })}
           />
+          {radar}
           <MarketsOverview
             dataset={dataset}
             period={view.period}

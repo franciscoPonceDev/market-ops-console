@@ -30,8 +30,9 @@ function setup(props: Partial<Props> = {}) {
   };
 }
 
-const shapes = (container: HTMLElement) =>
-  [...container.querySelectorAll(".recharts-radar-polygon path")];
+const shapes = (container: HTMLElement) => [
+  ...container.querySelectorAll(".recharts-radar-polygon path"),
+];
 const caption = () => screen.getByTestId("radar-caption");
 const legend = () => screen.getByRole("list", { name: "Compared" });
 
@@ -63,7 +64,9 @@ describe("CompareRadar chart", () => {
     );
     expect(new Set(dashes).size).toBe(3);
     const vertex = (id: string) =>
-      container.querySelector(`[data-series="${id}"]`)?.getAttribute("data-shape");
+      container
+        .querySelector(`[data-series="${id}"]`)
+        ?.getAttribute("data-shape");
     expect(new Set(["de", "gb", "fr"].map(vertex)).size).toBe(3);
   });
 
@@ -71,7 +74,11 @@ describe("CompareRadar chart", () => {
     const { container } = setup();
     const chart = container.querySelector(".recharts-wrapper");
     expect(chart?.closest("[aria-hidden='true']")).not.toBeNull();
-    expect(container.querySelector(".recharts-wrapper [tabindex]:not([tabindex='-1'])")).toBeNull();
+    expect(
+      container.querySelector(
+        ".recharts-wrapper [tabindex]:not([tabindex='-1'])",
+      ),
+    ).toBeNull();
   });
 
   it("keeps a series in place when another is added", () => {
@@ -136,7 +143,9 @@ describe("CompareRadar controls", () => {
   });
 
   it("stops at five", () => {
-    setup({ compare: { level: "market", ids: ["de", "gb", "fr", "it", "es"] } });
+    setup({
+      compare: { level: "market", ids: ["de", "gb", "fr", "it", "es"] },
+    });
     expect(box("United States")).toBeDisabled();
     expect(box("Germany")).toBeEnabled();
   });

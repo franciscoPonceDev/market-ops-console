@@ -123,10 +123,7 @@ export function CompareRadar({
     [dataset, level, ids, productId, period],
   );
   const [chosen, setChosen] = useState<AxisKey>("revenue");
-  const axis =
-    model.axes.find((a) => a.key === chosen) ?? (model.axes[0] as
-      | RadarModel["axes"][number]
-      | undefined);
+  const axis = model.axes.find((a) => a.key === chosen) ?? model.axes[0];
   const nameHeading = level === "market" ? "Market" : "Region";
   const choices = level === "market" ? dataset.markets : dataset.regions;
   const title = `${nameHeading}s compared, ${formatPeriod(period)}`;
