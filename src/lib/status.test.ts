@@ -9,7 +9,16 @@ describe("isStatus", () => {
   });
 
   it("rejects anything else", () => {
-    for (const value of ["", "ON_TRACK", "on-track", "unknown", null, undefined, 1, {}]) {
+    for (const value of [
+      "",
+      "ON_TRACK",
+      "on-track",
+      "unknown",
+      null,
+      undefined,
+      1,
+      {},
+    ]) {
       expect(isStatus(value)).toBe(false);
     }
   });
