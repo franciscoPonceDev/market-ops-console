@@ -65,10 +65,19 @@ export function FactTable({
     data,
     getRowId: (row) => `${row.marketId}|${row.productId}|${row.period}`,
     initialState: { sorting: DEFAULT_SORTING },
-    enableSortingRemoval: false,
   });
   const rows = table.getRowModel().rows;
   const sorted = table.state.sorting[0];
+
+  // The library's toggle would count the tie-breakers as sorted and start Market and Product from Z.
+  const sortBy = (id: string, firstDirection: "asc" | "desc") =>
+    table.setSorting([
+      {
+        id,
+        desc: sorted?.id === id ? !sorted.desc : firstDirection === "desc",
+      },
+      ...DEFAULT_SORTING.filter((key) => key.id !== id),
+    ]);
 
   const boxRef = useRef<HTMLDivElement>(null);
   const headRef = useRef<HTMLTableSectionElement>(null);
@@ -209,8 +218,11 @@ export function FactTable({
                         >
                           <button
                             type="button"
-                            onClick={(event) => {
-                              header.column.getToggleSortingHandler()?.(event);
+                            onClick={() => {
+                              sortBy(
+                                header.column.id,
+                                header.column.getFirstSortDir(),
+                              );
                               virtualizer.scrollToOffset(0);
                             }}
                             className="inline-flex min-h-8 items-center gap-1 font-medium"

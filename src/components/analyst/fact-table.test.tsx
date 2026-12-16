@@ -99,6 +99,22 @@ describe("FactTable", () => {
     expect(header(/^Revenue/)).toHaveAttribute("aria-sort", "ascending");
   });
 
+  it.each([
+    ["Market", /^Market/, "Australia, Calyx, May 2026"],
+    ["Product", /^Product/, "Australia, Calyx, May 2026"],
+  ])(
+    "sorts %s from A on the first click, newest month first within it",
+    async (_, name, first) => {
+      show();
+      await userEvent.click(within(header(name)).getByRole("button"));
+      expect(header(name)).toHaveAttribute("aria-sort", "ascending");
+      expect(firstLinks(1)).toEqual([first]);
+      await userEvent.click(within(header(name)).getByRole("button"));
+      expect(header(name)).toHaveAttribute("aria-sort", "descending");
+      expect(firstLinks(1)[0]).toContain("May 2026");
+    },
+  );
+
   it("keeps the first month, which has no MoM, last either way", async () => {
     show({ marketId: "de", productId: "veltrix" });
     const button = within(header(/^MoM/)).getByRole("button");
