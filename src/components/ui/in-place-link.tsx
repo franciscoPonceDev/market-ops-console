@@ -18,6 +18,7 @@ export function InPlaceLink({
   href,
   hrefAt,
   onClick,
+  children,
   ...props
 }: InPlaceLinkProps) {
   const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
@@ -37,5 +38,9 @@ export function InPlaceLink({
     if (sameView(current, new URL(next, current))) return;
     window.history.pushState(null, "", next);
   };
-  return <a {...props} href={href} onClick={handleClick} />;
+  return (
+    <a {...props} href={href} onClick={handleClick}>
+      {children}
+    </a>
+  );
 }
