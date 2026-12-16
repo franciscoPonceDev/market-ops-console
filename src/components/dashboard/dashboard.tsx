@@ -19,10 +19,7 @@ import { breadcrumbItems } from "./breadcrumb-items";
 import { HealthHeader } from "./health-header";
 import { StatusNote } from "./status-note";
 
-const serializeDisplay = createSerializer({
-  mode: searchParams.mode,
-  kpi: searchParams.kpi,
-});
+const serialize = createSerializer(searchParams);
 
 /** Everything below the header that follows the URL. */
 export function Dashboard({ dataset }: { dataset: Dataset }) {
@@ -38,9 +35,9 @@ export function Dashboard({ dataset }: { dataset: Dataset }) {
     kpi: raw.kpi,
   });
   // Links carry the period always, and a mode or kpi only when it isn't the default.
-  const display = serializeDisplay({ mode, kpi });
+  const current = serialize({ region, market, product, mode, kpi, compare });
   const hrefFor = (node: Node) =>
-    selectionHref({ ...node, period: view.period }, display);
+    selectionHref({ ...node, period: view.period }, current);
   const { marketId, productId } = view.node;
   const compared = resolveCompare(dataset, view.node, compare);
   const ignored = [...view.ignored, ...compared.ignored];

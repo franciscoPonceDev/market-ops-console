@@ -58,6 +58,16 @@ describe("Dashboard radar", () => {
     expect(compared()).toEqual(["Germany", "France"]);
   });
 
+  it("keeps the comparison in a link to the view already open, and drops it in a drill", () => {
+    renderAt("?market=de&period=2026-05&compare=de,jp");
+    const query = (name: string) =>
+      new URLSearchParams(
+        within(legend()).getByRole("link", { name }).getAttribute("href") ?? "",
+      );
+    expect(query("Germany").get("compare")).toBe("de,jp");
+    expect(query("Japan").has("compare")).toBe(false);
+  });
+
   it("names ids it can't compare", () => {
     renderAt("?compare=de,zz,eu");
     expect(
