@@ -4,6 +4,7 @@ import {
   ContextChip,
   ContextChipPlaceholder,
 } from "@/components/chat/context-chip";
+import { CommandPalette } from "@/components/palette/command-palette";
 import { Dashboard } from "@/components/dashboard/dashboard";
 import { DashboardSkeleton } from "@/components/dashboard/dashboard-skeleton";
 import { HeaderControls } from "@/components/dashboard/header-controls";
@@ -29,7 +30,7 @@ export function HomeView({ dataset }: { dataset: Dataset }) {
         />
       }
       header={
-        <AppHeader>
+        <AppHeader search={<CommandPalette />}>
           <Suspense
             fallback={
               <>

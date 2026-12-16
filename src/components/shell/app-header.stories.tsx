@@ -1,5 +1,6 @@
 import preview from "../../../.storybook/preview";
 import data from "@/data/data.json";
+import { CommandPalette } from "@/components/palette/command-palette";
 import { AppHeader } from "./app-header";
 import { ModeToggle } from "./mode-toggle";
 import { PeriodPicker } from "./period-picker";
@@ -13,7 +14,7 @@ const meta = preview.meta({
 // Controls are server-safe here: both are disabled, so no handler is needed.
 export const Default = meta.story({
   render: () => (
-    <AppHeader>
+    <AppHeader search={<CommandPalette />}>
       <ModeToggle value="executive" disabled />
       <PeriodPicker
         periods={data.meta.periods}

@@ -11,6 +11,7 @@
   /* Surfaces */
   --canvas: light-dark(#eef1f2, #10191d);
   --surface: light-dark(#ffffff, #18242a);
+  --backdrop: light-dark(rgb(24 36 42 / 0.5), rgb(0 0 0 / 0.65));
   --sunken: light-dark(#e3e8ea, #0b1215);
 
   /* Borders */
@@ -107,6 +108,7 @@
   --color-*: initial;
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
+  --color-backdrop: var(--backdrop);
   --color-sunken: var(--sunken);
   --color-line: var(--line);
   --color-control: var(--control);
