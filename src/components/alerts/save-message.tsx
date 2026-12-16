@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 
-/** The result of the last save, pinned where it can be seen. It stays until dismissed or the next save. */
+/** The result of the last save, after the form and held to the bottom of the screen while the card is in view, so it never covers Save. It stays until dismissed or the next save. */
 export function SaveMessage({
   status,
   onDismiss,
@@ -16,7 +16,7 @@ export function SaveMessage({
     </Button>
   );
   return (
-    <div className="pointer-events-none fixed bottom-3 left-3 z-20 max-w-[calc(100%-1.5rem)] *:pointer-events-auto">
+    <div className="sticky bottom-3 z-10 max-w-full">
       {/* Always present, so a later success is announced. Not role="status": the dashboard has one for view changes. */}
       <div aria-live="polite">
         {status === "success" ? (
