@@ -10,7 +10,6 @@ export default defineMain({
     "@storybook/addon-docs",
   ],
   framework: "@storybook/nextjs-vite",
-  staticDirs: ["../public"],
   // Next compiles Tailwind v4 via the Turbopack loader; Storybook runs on Vite,
   // so it needs the Vite plugin instead.
   viteFinal: async (config) => {
