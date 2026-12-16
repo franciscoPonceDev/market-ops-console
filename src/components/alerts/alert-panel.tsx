@@ -1,0 +1,86 @@
+"use client";
+
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { InPlaceLink } from "@/components/ui/in-place-link";
+import { TEXT_LINK } from "@/components/ui/text-link";
+import { breaches, type Breach } from "@/lib/alerts";
+import { formatPercent, formatSignedPercent } from "@/lib/format";
+import type { Dataset } from "@/lib/schemas/dataset";
+import { marketsFor, type Node } from "@/lib/selectors";
+import { AlertFlag } from "./alert-flag";
+import { useAlertRules } from "./use-alert-rules";
+
+function describeBreach({ rule, value }: Breach): string {
+  const growth = rule.metric === "growth";
+  const format = growth ? formatSignedPercent : formatPercent;
+  return `${growth ? "Growth" : "Vs forecast"} ${format(value)} is ${rule.operator} ${format(rule.threshold)}`;
+}
+
+/** The alert rules, and the markets in view that breach them. */
+export function AlertPanel({
+  dataset,
+  node,
+  period,
+  hrefFor,
+}: {
+  dataset: Dataset;
+  node: Node;
+  period: string;
+  hrefFor: (node: Node) => string;
+}) {
+  const { data: rules, isError, refetch } = useAlertRules(dataset);
+  const { productId } = node;
+
+  const content = () => {
+    if (!rules)
+      return isError ? (
+        <>
+          <p className="text-body text-muted">Couldn’t load the alert rules.</p>
+          <Button onClick={() => void refetch()}>Retry</Button>
+        </>
+      ) : (
+        <p className="text-body text-muted">Loading alert rules…</p>
+      );
+    if (rules.length === 0)
+      return <p className="text-body text-muted">No alert rules yet.</p>;
+    const found = breaches(dataset, rules, { period, productId });
+    const breaching = marketsFor(dataset, node).filter((m) => found.has(m.id));
+    if (breaching.length === 0)
+      return <p className="text-body text-muted">No market breaches a rule.</p>;
+    return (
+      <ul aria-labelledby="alerts" className="flex w-full flex-col">
+        {breaching.map((market) => (
+          <li
+            key={market.id}
+            className="border-b border-line py-2 last:border-b-0"
+          >
+            <InPlaceLink
+              href={hrefFor({ marketId: market.id, productId })}
+              className={TEXT_LINK}
+            >
+              {market.name}
+            </InPlaceLink>
+            {found.get(market.id)?.map((breach, index) => (
+              <p
+                key={index}
+                className="flex items-center gap-2 text-body text-ink"
+              >
+                <AlertFlag severity={breach.rule.severity} />
+                {describeBreach(breach)}
+              </p>
+            ))}
+          </li>
+        ))}
+      </ul>
+    );
+  };
+
+  return (
+    <Card title="Alerts" titleId="alerts" level={3}>
+      <div className="flex flex-col items-start gap-2 px-3 py-2">
+        {content()}
+      </div>
+    </Card>
+  );
+}
