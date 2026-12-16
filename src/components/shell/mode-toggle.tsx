@@ -1,6 +1,7 @@
 import { cn } from "@/lib/cn";
+import type { Mode } from "@/lib/search-params";
 
-export type Mode = "executive" | "analyst";
+export type { Mode };
 
 const OPTIONS: { value: Mode; label: string }[] = [
   { value: "executive", label: "Executive" },

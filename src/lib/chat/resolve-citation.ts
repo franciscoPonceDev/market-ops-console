@@ -1,5 +1,6 @@
 import type { Citation } from "@/lib/schemas/chat";
 import type { Dataset } from "@/lib/schemas/dataset";
+import { nodeName } from "@/lib/resolve-view";
 import type { Selection } from "@/lib/selection";
 import { totals, type Totals } from "@/lib/selectors";
 import type { Status } from "@/lib/status";
@@ -50,15 +51,9 @@ export function resolveCitation(
   const values = totals(dataset, node, period);
   if (!values) return fail(`No data for “${period}”`);
 
-  const place = market?.name ?? region?.name;
-  const name = product
-    ? place
-      ? `${product.name} in ${place}`
-      : product.name
-    : (place ?? "Portfolio");
   return {
     resolved: true,
-    name,
+    name: nodeName(dataset, node),
     period,
     values,
     status:

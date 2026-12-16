@@ -119,7 +119,8 @@ export function marketsByStatus(
   return groups;
 }
 
-export type Metric = "revenue" | "mom" | "yoy" | "attainment";
+export const METRICS = ["revenue", "mom", "yoy", "attainment"] as const;
+export type Metric = (typeof METRICS)[number];
 
 const METRIC_KEY = {
   revenue: "actual",
