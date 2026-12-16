@@ -21,6 +21,8 @@ type Action =
   | { type: "stopped" };
 
 const UNREACHABLE = "The assistant couldn't be reached. Please try again.";
+const FAILED = "The assistant ran into a problem. Please try again.";
+const NO_ANSWER = "No answer arrived. Please try again.";
 const CUT_SHORT = "The answer was cut short. Please try again.";
 
 const isInProgress = ({ status }: Turn) =>
@@ -33,9 +35,12 @@ function receive({ id, question, text }: Turn, event: ChatEvent): Turn {
       return { ...base, text: text + event.value, status: "streaming" };
     case "done": {
       const { kind, citations, confidence } = event;
-      return kind === "error"
-        ? { ...base, status: "error", message: CUT_SHORT }
-        : { ...base, status: "done", kind, citations, confidence };
+      if (kind === "error")
+        return { ...base, status: "error", message: CUT_SHORT };
+      // An abstain has its own notice, so it can do without text.
+      if (kind !== "abstain" && !text.trim())
+        return { ...base, status: "error", message: NO_ANSWER };
+      return { ...base, status: "done", kind, citations, confidence };
     }
     case "error":
       return { ...base, status: "error", message: event.message };
@@ -75,6 +80,7 @@ async function* answerTo(
       body: JSON.stringify({ question }),
       signal,
     });
+    message = FAILED;
     if (response.ok && response.body) {
       message = CUT_SHORT;
       for await (const event of parseSSE(response.body)) {

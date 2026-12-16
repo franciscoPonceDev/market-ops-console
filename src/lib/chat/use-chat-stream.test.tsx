@@ -81,7 +81,7 @@ describe("useChatStream asking", () => {
       result.current.ask("First");
       result.current.ask("Second");
     });
-    (await exchange()).send(done);
+    (await exchange()).send(token("Hi."), done);
     await reaches("done");
     expect(result.current.turns.map((t) => t.question)).toEqual(["First"]);
     expect(chat.exchanges).toHaveLength(1);
@@ -90,10 +90,10 @@ describe("useChatStream asking", () => {
   it("keeps earlier turns when another question is asked", async () => {
     const { result, reaches } = setup();
     act(() => result.current.ask("First"));
-    (await exchange()).send(done);
+    (await exchange()).send(token("Hi."), done);
     await reaches("done");
     act(() => result.current.ask("Second"));
-    (await exchange(1)).send(done);
+    (await exchange(1)).send(token("Hi."), done);
     await reaches("done");
     expect(result.current.turns.map((t) => t.question)).toEqual([
       "First",
@@ -160,7 +160,7 @@ describe("useChatStream stopping", () => {
     act(() => result.current.stop());
     expect(result.current.turns).toEqual([]);
     act(() => result.current.ask("First"));
-    (await exchange()).send(done);
+    (await exchange()).send(token("Hi."), done);
     await reaches("done");
     act(() => result.current.stop());
     expect(result.current.status).toBe("done");
@@ -195,18 +195,44 @@ describe("useChatStream failures", () => {
     });
   });
 
+  it.each(["normal", "low_confidence"] as const)(
+    "fails when a %s answer ends without any text",
+    async (kind) => {
+      const { result, last, reaches } = setup();
+      act(() => result.current.ask("First"));
+      (await exchange()).send(token(" \n"), { ...done, kind });
+      await reaches("error");
+      expect(last()).toMatchObject({
+        message: "No answer arrived. Please try again.",
+      });
+    },
+  );
+
+  it("accepts an abstain without text, which has its own notice", async () => {
+    const { result, last, reaches } = setup();
+    act(() => result.current.ask("First"));
+    (await exchange()).send({ ...done, kind: "abstain" });
+    await reaches("done");
+    expect(last()).toMatchObject({ kind: "abstain", text: "" });
+  });
+
   it.each([
-    ["a 500", () => new HttpResponse(null, { status: 500 })],
-    ["a network failure", () => HttpResponse.error()],
-  ])("fails when the request gets %s", async (_name, respond) => {
+    [
+      "a 500",
+      () => new HttpResponse(null, { status: 500 }),
+      "The assistant ran into a problem. Please try again.",
+    ],
+    [
+      "a network failure",
+      () => HttpResponse.error(),
+      "The assistant couldn't be reached. Please try again.",
+    ],
+  ])("fails when the request gets %s", async (_name, respond, message) => {
     server.use(http.post("*/api/chat", respond));
     const { result, last, reaches } = setup();
     act(() => result.current.ask("First"));
     await reaches("error");
-    expect(last()).toMatchObject({
-      text: "",
-      message: "The assistant couldn't be reached. Please try again.",
-    });
+    expect(last()).toMatchObject({ text: "", message });
   });
 });
 
@@ -259,7 +285,7 @@ describe("useChatStream retry", () => {
   it("does nothing unless the last turn failed", async () => {
     const { result, reaches } = setup();
     act(() => result.current.ask("First"));
-    (await exchange()).send(done);
+    (await exchange()).send(token("Hi."), done);
     await reaches("done");
     act(() => result.current.retry());
     expect(result.current.status).toBe("done");
