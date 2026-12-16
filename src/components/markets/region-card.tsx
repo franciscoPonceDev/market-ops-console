@@ -1,10 +1,19 @@
 import { Card } from "@/components/ui/card";
+import { InPlaceLink } from "@/components/ui/in-place-link";
 import { StatusPill } from "@/components/ui/status-pill";
-import { formatRevenue, formatSignedPercent } from "@/lib/format";
-import type { Market, Region } from "@/lib/schemas/dataset";
+import { TEXT_LINK } from "@/components/ui/text-link";
+import { formatChange, formatRevenue } from "@/lib/format";
+import type { Region } from "@/lib/schemas/dataset";
+import type { Status } from "@/lib/status";
 
-export type RegionCardMarket = Pick<Market, "id" | "name"> & {
-  kpis: Pick<Market["kpis"], "revenue" | "growthPct" | "status">;
+export type RegionCardMarket = {
+  id: string;
+  name: string;
+  href: string;
+  /** Null where the dataset has no figure for the selection. */
+  revenue: number | null;
+  growthPct: number | null;
+  status: Status;
 };
 
 const HEAD =
@@ -13,14 +22,31 @@ const CELL = "h-8 px-1 first:pl-3 last:pr-3 sm:px-2";
 
 export function RegionCard({
   region,
+  href,
   markets,
+  showStatus,
 }: {
   region: Region;
+  /** Where the heading links; leave out when the region is already the view. */
+  href?: string;
   markets: RegionCardMarket[];
+  showStatus: boolean;
 }) {
   const titleId = `region-${region.id}`;
   return (
-    <Card title={region.name} titleId={titleId}>
+    <Card
+      title={
+        href === undefined ? (
+          region.name
+        ) : (
+          <InPlaceLink href={href} className={TEXT_LINK}>
+            {region.name}
+          </InPlaceLink>
+        )
+      }
+      titleId={titleId}
+      level={3}
+    >
       <table
         aria-labelledby={titleId}
         className="mt-1 w-full text-body sm:table-fixed"
@@ -30,9 +56,11 @@ export function RegionCard({
             <th scope="col" className={`${HEAD} text-left sm:w-[32%]`}>
               Market
             </th>
-            <th scope="col" className={`${HEAD} text-left sm:w-[30%]`}>
-              Status
-            </th>
+            {showStatus ? (
+              <th scope="col" className={`${HEAD} text-left sm:w-[30%]`}>
+                Status
+              </th>
+            ) : null}
             <th scope="col" className={`${HEAD} text-right`}>
               Revenue
             </th>
@@ -51,16 +79,20 @@ export function RegionCard({
                 scope="row"
                 className={`${CELL} text-left font-normal text-ink`}
               >
-                {market.name}
+                <InPlaceLink href={market.href} className={TEXT_LINK}>
+                  {market.name}
+                </InPlaceLink>
               </th>
-              <td className={`${CELL} whitespace-nowrap`}>
-                <StatusPill status={market.kpis.status} />
+              {showStatus ? (
+                <td className={`${CELL} whitespace-nowrap`}>
+                  <StatusPill status={market.status} />
+                </td>
+              ) : null}
+              <td className={`${CELL} text-right text-ink`}>
+                {market.revenue === null ? "–" : formatRevenue(market.revenue)}
               </td>
               <td className={`${CELL} text-right text-ink`}>
-                {formatRevenue(market.kpis.revenue)}
-              </td>
-              <td className={`${CELL} text-right text-ink`}>
-                {formatSignedPercent(market.kpis.growthPct)}
+                {formatChange(market.growthPct)}
               </td>
             </tr>
           ))}

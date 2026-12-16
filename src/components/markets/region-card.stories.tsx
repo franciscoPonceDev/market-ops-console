@@ -10,9 +10,26 @@ const meta = preview.meta({
   component: RegionCard,
 });
 
+const europe = markets
+  .filter((market) => market.regionId === "eu")
+  .map((market) => ({
+    id: market.id,
+    name: market.name,
+    href: `?market=${market.id}&period=2026-05`,
+    revenue: market.kpis.revenue,
+    growthPct: market.kpis.growthPct,
+    status: market.kpis.status,
+  }));
+
 export const Europe = meta.story({
   args: {
     region: { id: "eu", name: "Europe" },
-    markets: markets.filter((market) => market.regionId === "eu"),
+    href: "?region=eu&period=2026-05",
+    markets: europe,
+    showStatus: true,
   },
+});
+
+export const WithoutStatus = meta.story({
+  args: { ...Europe.input.args, showStatus: false },
 });
