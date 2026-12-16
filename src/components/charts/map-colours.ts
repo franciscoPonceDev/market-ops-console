@@ -36,3 +36,17 @@ export const swatchClass = (ramp: Ramp, step: StepIndex) =>
 
 export const fillClass = (ramp: Ramp, step: StepIndex) =>
   FILL[`${ramp}-${step}`] ?? "";
+
+const TEXT: Record<string, string> = {
+  "div-1": "text-div-1-text",
+  "div-2": "text-div-2-text",
+  "div-3": "text-div-3-text",
+  "div-4": "text-div-4-text",
+  "div-5": "text-div-5-text",
+  "div-6": "text-div-6-text",
+  "div-7": "text-div-7-text",
+};
+
+/** Text that reads on the step's own colour. Only the diverging ramp has text tokens. */
+export const textClass = (ramp: Ramp, step: StepIndex) =>
+  TEXT[`${ramp}-${step}`] ?? "text-ink";
