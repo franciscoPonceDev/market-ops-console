@@ -1,0 +1,17 @@
+node_modules/
+.next/
+out/
+coverage/
+playwright-report/
+test-results/
+blob-report/
+storybook-static/
+.vercel/
+*.tsbuildinfo
+next-env.d.ts
+.env*
+!.env.example
+PLAN*.md
+docs/superpowers/
+.claude/plans/
+.claude/settings.local.json
