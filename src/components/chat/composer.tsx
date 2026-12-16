@@ -8,12 +8,15 @@ export function Composer({
   onAsk,
   onStop,
   onSettle,
+  describedBy,
 }: {
   busy: boolean;
   onAsk: (question: string) => void;
   onStop: () => void;
   /** Called when an answer ends while the Stop/Send button still has focus. */
   onSettle: () => void;
+  /** Id of the text saying what a question is about. */
+  describedBy?: string;
 }) {
   const [text, setText] = useState("");
 
@@ -48,6 +51,7 @@ export function Composer({
       <input
         id="chat-input"
         type="text"
+        aria-describedby={describedBy}
         value={text}
         onChange={(event) => setText(event.target.value)}
         className="min-h-8 min-w-0 flex-1 rounded-control border border-control bg-surface px-3 text-body text-ink"

@@ -1,5 +1,9 @@
 import { Suspense } from "react";
 import { Chat } from "@/components/chat/chat";
+import {
+  ContextChip,
+  ContextChipPlaceholder,
+} from "@/components/chat/context-chip";
 import { Dashboard } from "@/components/dashboard/dashboard";
 import { DashboardSkeleton } from "@/components/dashboard/dashboard-skeleton";
 import { HeaderControls } from "@/components/dashboard/header-controls";
@@ -9,12 +13,21 @@ import { ModeToggle } from "@/components/shell/mode-toggle";
 import { PeriodPicker } from "@/components/shell/period-picker";
 import type { Dataset } from "@/lib/schemas/dataset";
 
-// The URL is read in the browser, so the header controls and the dashboard each wait behind their own boundary; chat sits outside both.
+// The URL is read in the browser, so the header controls, the dashboard and the chat's context chip each wait behind their own boundary; chat itself sits outside them.
 export function HomeView({ dataset }: { dataset: Dataset }) {
   const { periods, latestPeriod } = dataset.meta;
   return (
     <AppShell
-      assistant={<Chat dataset={dataset} />}
+      assistant={
+        <Chat
+          dataset={dataset}
+          contextChip={
+            <Suspense fallback={<ContextChipPlaceholder />}>
+              <ContextChip dataset={dataset} />
+            </Suspense>
+          }
+        />
+      }
       header={
         <AppHeader>
           <Suspense

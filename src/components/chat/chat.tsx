@@ -1,16 +1,30 @@
 "use client";
 
-import { useCallback, useRef } from "react";
+import { createLoader } from "nuqs";
+import { useCallback, useId, useRef, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import type { Dataset } from "@/lib/schemas/dataset";
 import { SUGGESTIONS } from "@/lib/chat/suggestions";
 import { useChatStream } from "@/lib/chat/use-chat-stream";
+import { toViewContext } from "@/lib/chat/view-context";
+import { searchParams } from "@/lib/search-params";
 import { announcement } from "./announcement";
 import { Composer } from "./composer";
 import { Turn } from "./turn";
 import { useFollowBottom } from "./use-follow-bottom";
 
-export function Chat({ dataset }: { dataset: Dataset }) {
+// Read once per question, so Chat doesn't re-render when the URL changes.
+const loadView = createLoader(searchParams);
+
+export function Chat({
+  dataset,
+  contextChip,
+}: {
+  dataset: Dataset;
+  /** Says what the next question is about. */
+  contextChip?: ReactNode;
+}) {
+  const contextId = useId();
   const { turns, busy, ask, stop, retry } = useChatStream();
   const region = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
@@ -34,7 +48,7 @@ export function Chat({ dataset }: { dataset: Dataset }) {
   // Asking again always follows the new answer, wherever the reader had scrolled.
   const askAndFollow = (question: string) => {
     follow();
-    ask(question);
+    ask(question, toViewContext(dataset, loadView(window.location.search)));
   };
   const retryAndFollow = () => {
     follow();
@@ -96,7 +110,9 @@ export function Chat({ dataset }: { dataset: Dataset }) {
       <p role="status" className="sr-only">
         {announcement(turns.at(-1))}
       </p>
+      {contextChip ? <div id={contextId}>{contextChip}</div> : null}
       <Composer
+        describedBy={contextChip ? contextId : undefined}
         busy={busy}
         onAsk={askAndFollow}
         onStop={stopAndFocus}

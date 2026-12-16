@@ -17,7 +17,14 @@ const finished = (
   if (!fixture || fixture.kind === "error")
     throw new Error(`${id} is not an answer`);
   const { kind, answer } = fixture;
-  return { id: 0, question, status: "done", kind, ...answer };
+  return {
+    id: 0,
+    question,
+    context: undefined,
+    status: "done",
+    kind,
+    ...answer,
+  };
 };
 
 const atRisk = finished("at-risk", "Which markets are at risk this quarter?");
@@ -34,6 +41,7 @@ export const Connecting = meta.story({
     turn: {
       id: 0,
       question: "Which markets are at risk?",
+      context: undefined,
       text: "",
       status: "connecting",
     },
@@ -45,6 +53,7 @@ export const Streaming = meta.story({
     turn: {
       id: 0,
       question: "Which markets are at risk?",
+      context: undefined,
       text: partial,
       status: "streaming",
     },
@@ -72,6 +81,7 @@ export const Stopped = meta.story({
     turn: {
       id: 0,
       question: "Which markets are at risk?",
+      context: undefined,
       text: partial,
       status: "aborted",
     },
@@ -83,6 +93,7 @@ export const StoppedBeforeText = meta.story({
     turn: {
       id: 0,
       question: "Which markets are at risk?",
+      context: undefined,
       text: "",
       status: "aborted",
     },
@@ -94,6 +105,7 @@ export const ErrorWithRetry = meta.story({
     turn: {
       id: 0,
       question: "Force error (demo)",
+      context: undefined,
       text: "",
       status: "error",
       message: "Simulated upstream failure: the model service timed out.",
@@ -107,6 +119,7 @@ export const ErrorWithPartialText = meta.story({
     turn: {
       id: 0,
       question: "Which markets are at risk?",
+      context: undefined,
       text: partial,
       status: "error",
       message: "The answer was cut short. Please try again.",

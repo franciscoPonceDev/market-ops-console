@@ -380,3 +380,25 @@ test.describe("axe with answers on screen", () => {
     await expectNoViolations(page);
   });
 });
+
+test("the assistant says what it's answering about, and reads 'here' from the view", async ({
+  page,
+}) => {
+  await openDashboard(page);
+  await expect(page.getByText("Answering about: Portfolio · ")).toBeVisible();
+
+  await openDashboard(page, "/?market=de");
+  await expect(
+    page.getByText("Answering about: Germany · May 2026"),
+  ).toBeVisible();
+  await expect(composer(page)).toHaveAccessibleDescription(
+    "Answering about: Germany · May 2026",
+  );
+
+  await ask(page, "Why is it down here?");
+  await expect(conversation(page)).toContainText(
+    "Germany's revenue fell in early 2026",
+  );
+  const scan = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
+  expect(scan.violations).toEqual([]);
+});

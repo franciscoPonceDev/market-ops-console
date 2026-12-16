@@ -1,9 +1,15 @@
 import { useCallback, useEffect, useReducer, useRef } from "react";
-import type { ChatEvent, DoneEvent } from "@/lib/schemas/chat";
+import type { ChatEvent, DoneEvent, ViewContext } from "@/lib/schemas/chat";
 import { parseSSE } from "./parse-sse";
 
 /** One question and its answer so far. Text that arrived is kept until a retry. */
-export type Turn = { id: number; question: string; text: string } & (
+export type Turn = {
+  id: number;
+  question: string;
+  /** The view it was asked from, so a retry asks the same thing. */
+  context: ViewContext | undefined;
+  text: string;
+} & (
   | { status: "connecting" | "streaming" | "aborted" }
   | ({
       status: "done";
@@ -16,7 +22,13 @@ export type Turn = { id: number; question: string; text: string } & (
 export type ChatStatus = "idle" | Turn["status"];
 
 type Action =
-  | { type: "asked"; id: number; question: string; replacesLast: boolean }
+  | {
+      type: "asked";
+      id: number;
+      question: string;
+      context: ViewContext | undefined;
+      replacesLast: boolean;
+    }
   | { type: "received"; id: number; event: ChatEvent }
   | { type: "stopped" };
 
@@ -28,8 +40,11 @@ const CUT_SHORT = "The answer was cut short. Please try again.";
 const isInProgress = ({ status }: Turn) =>
   status === "connecting" || status === "streaming";
 
-function receive({ id, question, text }: Turn, event: ChatEvent): Turn {
-  const base = { id, question, text };
+function receive(
+  { id, question, context, text }: Turn,
+  event: ChatEvent,
+): Turn {
+  const base = { id, question, context, text };
   switch (event.type) {
     case "token":
       return { ...base, text: text + event.value, status: "streaming" };
@@ -50,9 +65,12 @@ function receive({ id, question, text }: Turn, event: ChatEvent): Turn {
 function reducer(turns: Turn[], action: Action): Turn[] {
   switch (action.type) {
     case "asked": {
-      const { id, question, replacesLast } = action;
+      const { id, question, context, replacesLast } = action;
       const kept = replacesLast ? turns.slice(0, -1) : turns;
-      return [...kept, { id, question, text: "", status: "connecting" }];
+      return [
+        ...kept,
+        { id, question, context, text: "", status: "connecting" },
+      ];
     }
     case "received":
       return turns.map((turn) =>
@@ -70,6 +88,7 @@ function reducer(turns: Turn[], action: Action): Turn[] {
 /** Streams the answer's events. Always ends with a `done` or an `error`. */
 async function* answerTo(
   question: string,
+  context: ViewContext | undefined,
   signal: AbortSignal,
 ): AsyncGenerator<ChatEvent> {
   let message = UNREACHABLE;
@@ -77,7 +96,7 @@ async function* answerTo(
     const response = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question }),
+      body: JSON.stringify({ question, context }),
       signal,
     });
     message = FAILED;
@@ -103,13 +122,17 @@ export function useChatStream() {
   // Set while an answer is in progress. A ref, so two quick asks can't both start.
   const active = useRef<AbortController | null>(null);
 
-  const run = async (question: string, replacesLast = false) => {
+  const run = async (
+    question: string,
+    context: ViewContext | undefined,
+    replacesLast = false,
+  ) => {
     if (active.current) return;
     const own = new AbortController();
     active.current = own;
     const id = nextId.current++;
-    dispatch({ type: "asked", id, question, replacesLast });
-    for await (const event of answerTo(question, own.signal)) {
+    dispatch({ type: "asked", id, question, context, replacesLast });
+    for await (const event of answerTo(question, context, own.signal)) {
       // After a stop, a newer question may already own this.
       if (event.type !== "token" && active.current === own)
         active.current = null;
@@ -117,9 +140,9 @@ export function useChatStream() {
     }
   };
 
-  const ask = (input: string) => {
+  const ask = (input: string, context?: ViewContext) => {
     const question = input.trim();
-    if (question) void run(question);
+    if (question) void run(question, context);
   };
 
   // Stable, because the effect below would stop the answer each time it changed.
@@ -131,7 +154,7 @@ export function useChatStream() {
 
   const last = turns.at(-1);
   const retry = () => {
-    if (last?.status === "error") void run(last.question, true);
+    if (last?.status === "error") void run(last.question, last.context, true);
   };
 
   // On unmount, and when Next hides the page but keeps its state.
