@@ -59,10 +59,15 @@ export const DatasetSchema = Fields.superRefine((data, ctx) => {
   for (const market of data.markets) {
     if (!regions.has(market.regionId)) fail(`unknown region ${market.regionId}`);
   }
+  const rows = new Set<string>();
   for (const row of data.series) {
     if (!markets.has(row.marketId)) fail(`unknown market ${row.marketId}`);
     if (!products.has(row.productId)) fail(`unknown product ${row.productId}`);
+    rows.add(`${row.marketId}|${row.productId}|${row.period}`);
   }
+  const expected = markets.size * products.size * data.meta.periods.length;
+  if (rows.size !== data.series.length) fail("duplicate series row");
+  if (rows.size !== expected) fail("incomplete series");
 });
 
 export type Dataset = z.infer<typeof DatasetSchema>;

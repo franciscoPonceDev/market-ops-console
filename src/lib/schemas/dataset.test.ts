@@ -34,3 +34,12 @@ describe("DatasetSchema", () => {
     expectRejected(corrupt);
   });
 });
+
+describe("DatasetSchema series", () => {
+  it.each<[string, (d: Data) => unknown]>([
+    ["duplicate row", (d) => d.series.push(first(d.series))],
+    ["missing row", (d) => d.series.pop()],
+  ])("rejects: %s", (_name, corrupt) => {
+    expectRejected(corrupt);
+  });
+});
