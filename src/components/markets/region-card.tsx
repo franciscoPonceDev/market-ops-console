@@ -31,7 +31,7 @@ export function RegionCard({
             <th scope="col" className={`${HEAD} text-left sm:w-[32%]`}>
               Market
             </th>
-            <th scope="col" className={`${HEAD} text-left sm:w-[28%]`}>
+            <th scope="col" className={`${HEAD} text-left sm:w-[30%]`}>
               Status
             </th>
             <th scope="col" className={`${HEAD} text-right`}>

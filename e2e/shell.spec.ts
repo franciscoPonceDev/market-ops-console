@@ -235,7 +235,7 @@ test.describe("region tables fit inside their cards", () => {
     expect(spilling).toEqual([]);
   }
 
-  for (const width of [320, 640, 768, 820, 1024, 1180, 1280]) {
+  for (const width of [320, 640, 768, 820, 864, 1024, 1180, 1280]) {
     test(`at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
       await page.goto("/");

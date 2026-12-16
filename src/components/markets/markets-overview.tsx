@@ -16,7 +16,7 @@ export function MarketsOverview({
       <p className="text-body text-muted">
         Revenue for {formatPeriod(period)}. Growth is year on year.
       </p>
-      <div className="grid gap-4 @3xl:grid-cols-2">
+      <div className="grid gap-4 @min-[52rem]:grid-cols-2">
         {regions.map((region) => (
           <RegionCard
             key={region.id}
