@@ -41,8 +41,8 @@ function parseCell(value: string | null | undefined): HeatCellRef | null {
 
 const monthOf = (period: string) => formatPeriod(period).split(" ")[0];
 
-/** Text for screen readers only. Not `sr-only`: its text runs out of its 1px box, which the e2e spill check reports. */
-export const READER_ONLY = "block h-0 overflow-hidden";
+/** Text for screen readers only. Not `sr-only`: its text runs out of its 1px box, which the e2e spill check reports. Not 0px high, which some readers skip. */
+export const READER_ONLY = "block h-px overflow-hidden [clip-path:inset(50%)]";
 
 /** A market's name, with its status where one applies. The icon's space is kept either way, so a month change doesn't shift the grid. */
 function MarketName({
@@ -120,7 +120,8 @@ const Row = memo(function Row({
               onBlur={onBlurCell}
               onMouseEnter={() => onEnter(at)}
               onMouseLeave={onLeave}
-              className={`relative flex h-full min-h-6 min-w-7 items-center justify-center text-small font-medium whitespace-nowrap forced-color-adjust-none hover:outline-2 hover:-outline-offset-2 hover:outline-ink focus-visible:ring-4 focus-visible:ring-surface focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus focus-visible:ring-inset ${
+              // The outlines go on ::after, so the hatch can't cover them.
+              className={`relative flex h-full min-h-6 min-w-7 items-center justify-center text-small font-medium whitespace-nowrap forced-color-adjust-none outline-none after:absolute after:inset-0 hover:after:outline-2 hover:after:-outline-offset-2 hover:after:outline-ink focus-visible:after:ring-4 focus-visible:after:ring-surface focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus focus-visible:after:ring-inset ${
                 cell.step === null
                   ? "text-ink"
                   : `${swatchClass(ramp, cell.step)} ${textClass(ramp, cell.step)}`
@@ -292,10 +293,15 @@ export function HeatMapGrid({
         // eslint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role
         role="grid"
         aria-label={label}
+        aria-readonly="true"
         onFocus={onFocus}
         onKeyDown={onKeyDown}
         className="border-separate border-spacing-0"
       >
+        <colgroup span={1} />
+        {years.map(({ year, span }) => (
+          <colgroup key={year} span={span} />
+        ))}
         <thead>
           <tr>
             <th
@@ -322,6 +328,10 @@ export function HeatMapGrid({
                 key={p}
                 scope="col"
                 aria-current={p === period ? "true" : undefined}
+                // Arrow keys never reach a header, so its name carries the selection into each cell.
+                aria-label={
+                  p === period ? `${monthOf(p)}, selected` : undefined
+                }
                 className={`min-w-7 text-center text-caption text-muted ${p === period ? "font-bold text-ink underline" : "font-normal"}`}
               >
                 {monthOf(p)}

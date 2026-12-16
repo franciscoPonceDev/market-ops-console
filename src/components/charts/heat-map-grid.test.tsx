@@ -78,6 +78,31 @@ describe("HeatMapGrid structure", () => {
   });
 });
 
+describe("HeatMapGrid semantics", () => {
+  it("is read-only", () => {
+    render(ui());
+    expect(screen.getByRole("grid")).toHaveAttribute("aria-readonly", "true");
+  });
+
+  it("has a column group for the names and one per year", () => {
+    const { container } = render(ui());
+    const spans = [...container.querySelectorAll("colgroup")].map(
+      (group) => group.span,
+    );
+    expect(spans).toEqual([1, 7, 12, 5]);
+  });
+
+  it("says which month is selected in its header's name", () => {
+    render(ui({ period: "2026-03" }));
+    expect(
+      screen.getAllByRole("columnheader", { name: "Mar, selected" }),
+    ).toHaveLength(1);
+    expect(screen.getAllByRole("columnheader", { name: "Mar" })).toHaveLength(
+      1,
+    );
+  });
+});
+
 describe("HeatMapGrid cells", () => {
   it("links each cell to its market in its month, named by the model", () => {
     render(ui());
@@ -210,7 +235,7 @@ describe("HeatMapGrid status", () => {
   it("shows each market's status with text for screen readers", () => {
     render(ui());
     const spain = screen.getByRole("rowheader", { name: /Spain/ });
-    expect(within(spain).getByText("Off track")).toHaveClass("h-0");
+    expect(within(spain).getByText("Off track")).toHaveClass("h-px");
   });
 
   it("shows none, but keeps the space, when a status means nothing", () => {

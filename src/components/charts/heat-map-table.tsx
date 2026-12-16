@@ -1,7 +1,27 @@
+"use client";
+
+import { useLayoutEffect, useRef, useState } from "react";
 import { TIGHT_CELL, TIGHT_HEAD } from "@/components/ui/table-cell";
 import { formatPeriod } from "@/lib/format";
 import { READER_ONLY } from "./heat-map-grid";
 import type { HeatMapModel } from "./heat-map-model";
+
+/** Whether an element's content is wider than the element, kept up to date as either changes size. */
+function useOverflows() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [overflows, setOverflows] = useState(false);
+  useLayoutEffect(() => {
+    const box = ref.current;
+    if (!box) return;
+    const measure = () => setOverflows(box.scrollWidth > box.clientWidth);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(box);
+    if (box.firstElementChild) observer.observe(box.firstElementChild);
+    return () => observer.disconnect();
+  }, []);
+  return { ref, overflows };
+}
 
 /** The grid's figures as a table, months down and markets across. */
 export function HeatMapTable({
@@ -16,14 +36,15 @@ export function HeatMapTable({
   /** The selected month. */
   period: string;
 }) {
+  const { ref, overflows } = useOverflows();
   return (
     <div
+      ref={ref}
       data-scroll-x
-      role="region"
-      aria-label={label}
       // A scroll box needs a way in for the keyboard; nothing inside it is focusable.
-      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-      tabIndex={0}
+      {...(overflows
+        ? { role: "region", "aria-label": `${label}, scrollable`, tabIndex: 0 }
+        : {})}
       // Relative, so the hidden "No data" texts stay inside the box and don't widen the page.
       className="relative overflow-x-auto"
     >
@@ -83,9 +104,9 @@ export function HeatMapTable({
                         ) : (
                           <>
                             {cell.text}
-                            {cell.anomaly ? (
-                              <span className="block text-muted">
-                                Anomaly noted
+                            {cell.note ? (
+                              <span className="ml-auto block max-w-40 whitespace-normal text-muted">
+                                {cell.note}
                               </span>
                             ) : null}
                           </>

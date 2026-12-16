@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { dataset } from "@/components/chat/chat-test-utils";
 import type { HeatMetric } from "@/lib/search-params";
 import type { Node } from "@/lib/selectors";
@@ -112,6 +112,21 @@ describe("HeatMap key", () => {
   });
 });
 
+describe("HeatMap status key", () => {
+  const statusKey = () =>
+    screen.queryByRole("list", { name: "Heat map status key" });
+
+  it("explains the icons beside the market names", () => {
+    renderHeat();
+    expect(statusKey()).toHaveTextContent("On trackAt riskOff track");
+  });
+
+  it("is absent when there are no icons", () => {
+    renderHeat({ period: "2026-03" });
+    expect(statusKey()).toBeNull();
+  });
+});
+
 describe("HeatMap caption", () => {
   it("prompts first, then gives the focused cell's sentence, not live", () => {
     renderHeat();
@@ -174,7 +189,7 @@ describe("HeatMap table", () => {
   it("says no data for screen readers, notes anomalies, and marks the month", async () => {
     const table = await openTable({ period: "2026-03" });
     const first = within(table).getByRole("row", { name: /Jun 2024/ });
-    expect(within(first).getAllByText("No data")[0]).toHaveClass("h-0");
+    expect(within(first).getAllByText("No data")[0]).toHaveClass("h-px");
     expect(within(first).getAllByText("–")[0]).toHaveAttribute(
       "aria-hidden",
       "true",
@@ -182,15 +197,42 @@ describe("HeatMap table", () => {
     const march = within(table).getByRole("row", { name: /Mar 2026/ });
     expect(march).toHaveAttribute("aria-current", "true");
     expect(within(march).getByText("(Selected)")).toBeVisible();
-    expect(within(march).getByText("Anomaly noted")).toBeVisible();
+    expect(
+      within(march).getByText("Revenue fell 27% versus the prior month."),
+    ).toBeVisible();
   });
 
-  it("scrolls in a box that the keyboard can reach", async () => {
-    const table = await openTable();
-    const box = table.closest("[data-scroll-x]");
-    expect(box).toHaveClass("overflow-x-auto");
-    expect(box).toHaveAttribute("tabindex", "0");
-    expect(box).toHaveAttribute("role", "region");
-    expect(box).toHaveAccessibleName("MoM by month and market");
+  describe("scroll box", () => {
+    const widths = { scroll: 0, client: 0 };
+    const mockWidths = (scroll: number, client: number) => {
+      Object.assign(widths, { scroll, client });
+      vi.spyOn(Element.prototype, "scrollWidth", "get").mockImplementation(
+        () => widths.scroll,
+      );
+      vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(
+        () => widths.client,
+      );
+    };
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it("is reachable by keyboard when the table doesn't fit, under its own name", async () => {
+      mockWidths(900, 300);
+      const table = await openTable();
+      const box = table.closest("[data-scroll-x]");
+      expect(box).toHaveClass("overflow-x-auto");
+      expect(box).toHaveAttribute("tabindex", "0");
+      expect(box).toHaveAttribute("role", "region");
+      expect(box).toHaveAccessibleName("MoM by month and market, scrollable");
+    });
+
+    it("is no Tab stop when the table fits", async () => {
+      mockWidths(300, 300);
+      const table = await openTable();
+      const box = table.closest("[data-scroll-x]");
+      expect(box).not.toHaveAttribute("tabindex");
+      expect(box).not.toHaveAttribute("role");
+    });
   });
 });

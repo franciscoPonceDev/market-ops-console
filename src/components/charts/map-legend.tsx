@@ -68,10 +68,10 @@ export function MapLegend({
 }
 
 /** The status icons, so the chips and the table read the same way. */
-export function StatusKey() {
+export function StatusKey({ label = "Status key" }: { label?: string }) {
   return (
     <ul
-      aria-label="Status key"
+      aria-label={label}
       className="flex flex-wrap gap-x-4 gap-y-1 text-small text-ink"
     >
       {STATUSES.map((status) => {

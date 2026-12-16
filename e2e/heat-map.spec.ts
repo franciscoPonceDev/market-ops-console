@@ -177,3 +177,23 @@ test("the heat map key keeps its colours in forced colours", async ({
     );
   expect(new Set(colours).size).toBe(7);
 });
+
+for (const [name, media] of [
+  ["light", { colorScheme: "light" }],
+  ["dark", { colorScheme: "dark" }],
+  ["forced colours", { forcedColors: "active" }],
+] as const) {
+  test(`focus shows on a cell without data, ${name}`, async ({ page }) => {
+    await page.emulateMedia(media);
+    await openDashboard(page);
+    const cell = page.locator("[data-cell='de 2024-06']");
+    await expect(cell).toHaveAttribute("data-step", "none");
+    // Arrive by keyboard from the next cell, so the focus ring applies.
+    await page.locator("[data-cell='de 2024-07']").focus();
+    const before = await cell.screenshot();
+    await page.keyboard.press("ArrowLeft");
+    await expect(cell).toBeFocused();
+    const after = await cell.screenshot();
+    expect(after.equals(before)).toBe(false);
+  });
+}

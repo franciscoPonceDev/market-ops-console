@@ -12,7 +12,7 @@ import { statusApplies } from "@/lib/status";
 import { HeatMapGrid, type HeatCellRef } from "./heat-map-grid";
 import { heatMapModel, markFor } from "./heat-map-model";
 import { HeatMapTable } from "./heat-map-table";
-import { MapLegend } from "./map-legend";
+import { MapLegend, StatusKey } from "./map-legend";
 
 const OPTIONS = HEAT_METRICS.map((value) => ({
   value,
@@ -77,6 +77,7 @@ export function HeatMap({
           noData={cells.some((cell) => cell.value === null)}
           anomaly={cells.some((cell) => cell.anomaly)}
         />
+        {showStatus ? <StatusKey label="Heat map status key" /> : null}
         {metric === "attainment" ? (
           <p className="text-small text-muted">
             A forecast can fall along with revenue, so a dip may not show here.
