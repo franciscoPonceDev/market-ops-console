@@ -82,3 +82,43 @@ describe("totals", () => {
     });
   });
 });
+
+describe("the dataset story", () => {
+  const market = (id: string, period: string) => {
+    const result = select.totals(dataset, { marketId: id }, period);
+    if (!result) throw new Error(`no totals for ${id}`);
+    return result;
+  };
+
+  it("shows Germany dipping in March 2026 and recovering in April", () => {
+    expect(market("de", "2026-03").momPct).toBeCloseTo(-27.2, 1);
+    expect(market("de", "2026-04").momPct).toBeCloseTo(36.8, 1);
+  });
+
+  it("computes Spain's attainment as 104.7", () => {
+    expect(market("es", "2026-05").attainmentPct).toBeCloseTo(104.7, 1);
+  });
+
+  it("stays within rounding of the precomputed kpis", () => {
+    for (const { id, kpis } of dataset.markets) {
+      const now = market(id, dataset.meta.latestPeriod);
+      expect(Math.abs(now.actual - kpis.revenue)).toBeLessThanOrEqual(2);
+      expect(
+        Math.abs((now.attainmentPct ?? 0) - kpis.forecastAttainmentPct),
+      ).toBeLessThan(1.1);
+    }
+  });
+
+  it("makes every region the sum of its markets", () => {
+    for (const region of dataset.regions) {
+      for (const period of dataset.meta.periods) {
+        const sum = dataset.markets
+          .filter((m) => m.regionId === region.id)
+          .reduce((total, m) => total + market(m.id, period).actual, 0);
+        expect(
+          select.totals(dataset, { regionId: region.id }, period)?.actual,
+        ).toBe(sum);
+      }
+    }
+  });
+});
