@@ -1,0 +1,66 @@
+import { useId } from "react";
+import { StatusPill } from "@/components/ui/status-pill";
+import {
+  resolveCitation,
+  type ResolvedCitation,
+} from "@/lib/chat/resolve-citation";
+import { formatPeriod, formatRevenue, formatSignedPercent } from "@/lib/format";
+import type { Citation } from "@/lib/schemas/chat";
+import type { Dataset } from "@/lib/schemas/dataset";
+import { selectionHref } from "@/lib/selection";
+
+const change = (points: number | null) =>
+  points === null ? "–" : formatSignedPercent(points);
+
+function Source({ source }: { source: ResolvedCitation }) {
+  const { name, period, values, status, selection } = source;
+  return (
+    <a
+      href={selectionHref(selection)}
+      className="flex flex-col gap-1 break-words rounded-control border border-line p-3 text-small text-ink hover:bg-sunken"
+    >
+      <span className="font-medium">
+        {name} · {formatPeriod(period)}
+      </span>
+      <span className="text-muted">
+        {formatRevenue(values.actual)} actual vs{" "}
+        {formatRevenue(values.forecast)} forecast
+      </span>
+      <span className="text-muted">
+        MoM {change(values.momPct)} · YoY {change(values.yoyPct)}
+      </span>
+      {status ? (
+        <span>
+          <StatusPill status={status} />
+        </span>
+      ) : null}
+    </a>
+  );
+}
+
+export function CitationList({
+  dataset,
+  citations,
+}: {
+  dataset: Dataset;
+  citations: Citation[];
+}) {
+  const headingId = useId();
+  return (
+    <div className="flex flex-col gap-2">
+      <p id={headingId} className="text-small font-medium text-muted">
+        From the dataset
+      </p>
+      <ul aria-labelledby={headingId} className="flex flex-col gap-2">
+        {citations.map((citation, index) => {
+          const source = resolveCitation(dataset, citation);
+          return (
+            <li key={index} className="min-w-0">
+              {source.resolved ? <Source source={source} /> : null}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}

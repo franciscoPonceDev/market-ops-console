@@ -129,3 +129,22 @@ describe("Abstain", () => {
     ).toBeVisible();
   });
 });
+
+describe("Sources", () => {
+  it("lists the citations outside the AI surface", async () => {
+    const { user } = renderChat();
+    await ask(user, "Q");
+    (await exchange()).send(
+      token("Text."),
+      done({ citations: [{ marketId: "de", period: "2026-03" }] }),
+    );
+    const link = await screen.findByRole("link", { name: /Germany/ });
+    expect(
+      screen.getByRole("list", { name: "From the dataset" }),
+    ).toContainElement(link);
+    expect(screen.getByText("AI-generated").parentElement).not.toContainElement(
+      link,
+    );
+    expect(screen.queryByText("No sources cited.")).toBeNull();
+  });
+});

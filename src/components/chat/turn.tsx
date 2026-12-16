@@ -6,6 +6,8 @@ import { AiSurface } from "@/components/ui/ai-surface";
 import { formatPeriod } from "@/lib/format";
 import type { Dataset } from "@/lib/schemas/dataset";
 import type { Turn as TurnData } from "@/lib/chat/use-chat-stream";
+import type { Citation } from "@/lib/schemas/chat";
+import { CitationList } from "./citation-list";
 import { Confidence } from "./confidence";
 
 const paragraphsOf = (text: string) =>
@@ -89,8 +91,16 @@ function AbstainNotice({ dataset }: { dataset: Dataset }) {
   );
 }
 
-function Sources() {
-  return <p className="text-body text-muted">No sources cited.</p>;
+function Sources({
+  citations,
+  dataset,
+}: {
+  citations: Citation[];
+  dataset: Dataset;
+}) {
+  if (citations.length === 0)
+    return <p className="text-body text-muted">No sources cited.</p>;
+  return <CitationList dataset={dataset} citations={citations} />;
 }
 
 function ErrorCard({
@@ -136,7 +146,7 @@ function Aftermath({
       return turn.kind === "abstain" ? (
         <AbstainNotice dataset={dataset} />
       ) : (
-        <Sources />
+        <Sources citations={turn.citations} dataset={dataset} />
       );
     default:
       return null;
