@@ -104,6 +104,12 @@ test("asking streams an answer, and a citation updates the URL without losing th
   await page.getByRole("link", { name: /Germany · Mar 2026/ }).click();
   await expect(page).toHaveURL(/\?market=de&period=2026-03$/);
   await expect(
+    page.getByRole("heading", { level: 2, name: "Germany, Mar 2026" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("table", { name: "Products in Germany" }),
+  ).toBeVisible();
+  await expect(
     page.getByRole("heading", { level: 3, name: "Which markets are at risk?" }),
   ).toBeVisible();
   await expect(

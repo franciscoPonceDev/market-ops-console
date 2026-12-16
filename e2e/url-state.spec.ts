@@ -77,3 +77,57 @@ test("Back returns through each step", async ({ page }) => {
   await expect(heading(page, "Portfolio, May 2026")).toBeVisible();
   await expect(dashboardHeading(page)).toHaveCount(1);
 });
+
+/** Presses Tab until the link has focus, so a mouse is never needed. */
+async function tabTo(page: Page, name: string) {
+  const link = page.getByRole("main").getByRole("link", { name, exact: true });
+  for (let presses = 0; presses < 40; presses++) {
+    if (await link.evaluate((el) => el === document.activeElement)) return;
+    await page.keyboard.press("Tab");
+  }
+  throw new Error(`Tab never reached "${name}"`);
+}
+
+test("keyboard only: drill to a product, then Back and Forward through each step", async ({
+  page,
+}) => {
+  await openDashboard(page);
+  const steps = [
+    {
+      link: "Europe",
+      title: "Europe, May 2026",
+      url: /\?region=eu&period=2026-05$/,
+    },
+    {
+      link: "Germany",
+      title: "Germany, May 2026",
+      url: /\?market=de&period=2026-05$/,
+    },
+    {
+      link: "Veltrix",
+      title: "Veltrix in Germany, May 2026",
+      url: /\?market=de&product=veltrix&period=2026-05$/,
+    },
+  ];
+  for (const { link, title, url } of steps) {
+    await tabTo(page, link);
+    await page.keyboard.press("Enter");
+    await expect(heading(page, title)).toBeVisible();
+    await expect(page).toHaveURL(url);
+  }
+
+  for (const { title, url } of [
+    steps[1],
+    steps[0],
+    { title: "Portfolio, May 2026", url: /\/$/ },
+  ].flatMap((step) => (step ? [step] : []))) {
+    await page.goBack();
+    await expect(heading(page, title)).toBeVisible();
+    await expect(page).toHaveURL(url);
+  }
+  for (const { title, url } of steps) {
+    await page.goForward();
+    await expect(heading(page, title)).toBeVisible();
+    await expect(page).toHaveURL(url);
+  }
+});
