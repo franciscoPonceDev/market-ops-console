@@ -1,4 +1,5 @@
 import type { Dataset, Market } from "@/lib/schemas/dataset";
+import { roundPoints } from "@/lib/format";
 import { marketsFor, totals, type Node } from "@/lib/selectors";
 import { statusApplies, type Status } from "@/lib/status";
 
@@ -14,6 +15,8 @@ export type TopRisks = {
   /** "status" reads `kpis.status`; "figures" is used where a status doesn't apply. */
   basis: "status" | "figures";
   risks: Risk[];
+  /** How many markets qualify; by figures, only the first few are listed. */
+  count: number;
 };
 
 const FIGURES_COUNT = 3;
@@ -22,6 +25,10 @@ const SEVERITY: Record<Status, number> = {
   at_risk: 1,
   on_track: 2,
 };
+
+/** Judged on the figures as shown, so "100.0% of forecast" is never behind. */
+const fallsShort = ({ attainmentPct, yoyPct }: Risk) =>
+  roundPoints(attainmentPct ?? 100) < 100 || roundPoints(yoyPct ?? 0) < 0;
 
 const byAttainment = (a: Risk, b: Risk) =>
   (a.attainmentPct ?? Infinity) - (b.attainmentPct ?? Infinity);
@@ -53,11 +60,12 @@ export function topRisks(
           SEVERITY[a.status ?? "on_track"] - SEVERITY[b.status ?? "on_track"] ||
           byAttainment(a, b),
       );
-    return { basis: "status", risks };
+    return { basis: "status", risks, count: risks.length };
   }
-  const risks = all
-    .filter((r) => (r.attainmentPct ?? 100) < 100 || (r.yoyPct ?? 0) < 0)
-    .sort(byAttainment)
-    .slice(0, FIGURES_COUNT);
-  return { basis: "figures", risks };
+  const short = all.filter(fallsShort).sort(byAttainment);
+  return {
+    basis: "figures",
+    risks: short.slice(0, FIGURES_COUNT),
+    count: short.length,
+  };
 }

@@ -19,7 +19,7 @@ export function TopRisks({
   period: string;
   hrefFor: (node: Node) => string;
 }) {
-  const { basis, risks } = topRisks(dataset, node, period);
+  const { basis, risks, count } = topRisks(dataset, node, period);
   return (
     <Card title="Top risks" titleId="top-risks" level={3}>
       <div className="flex flex-col gap-1 px-3 py-2">
@@ -27,6 +27,9 @@ export function TopRisks({
           <p className="text-small text-muted">
             Status doesn’t apply here, so these are markets behind forecast or
             down year on year.
+            {count > risks.length
+              ? ` The ${risks.length} lowest against forecast, of ${count}.`
+              : null}
           </p>
         ) : null}
         {risks.length === 0 ? (

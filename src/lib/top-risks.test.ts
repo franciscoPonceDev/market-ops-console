@@ -69,6 +69,29 @@ describe("topRisks where status doesn't apply", () => {
   );
 });
 
+describe("topRisks by figures", () => {
+  it.each([
+    ["us", "2025-10"],
+    ["mx", "2025-01"],
+    ["us", "2025-02"],
+    ["au", "2026-02"],
+  ])(
+    "leaves out %s in %s, whose figures round to no shortfall",
+    (marketId, period) => {
+      expect(topRisks(dataset, { marketId }, period)).toMatchObject({
+        risks: [],
+        count: 0,
+      });
+    },
+  );
+
+  it("counts every market that qualifies, not only the three listed", () => {
+    const result = topRisks(dataset, { productId: "nuvora" }, latest);
+    expect(result.risks).toHaveLength(3);
+    expect(result.count).toBe(6);
+  });
+});
+
 describe("topRisks scope", () => {
   it("keeps to the region", () => {
     expect(ids(topRisks(dataset, { regionId: "latam" }, latest))).toEqual([

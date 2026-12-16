@@ -50,6 +50,20 @@ describe("TopRisks", () => {
     expect(screen.queryByText(/Off track|At risk/)).not.toBeInTheDocument();
   });
 
+  it("says how many qualify when it lists only the lowest three", () => {
+    show({ productId: "nuvora" });
+    expect(items()).toHaveLength(3);
+    expect(
+      screen.getByText(/The 3 lowest against forecast, of 6\./),
+    ).toBeInTheDocument();
+  });
+
+  it("gives no count when every market that qualifies is listed", () => {
+    show({ marketId: "de", productId: "nuvora" });
+    expect(items()).toHaveLength(1);
+    expect(screen.queryByText(/lowest against/)).not.toBeInTheDocument();
+  });
+
   it("says when nothing is flagged", () => {
     show({ marketId: "us" });
     expect(
