@@ -196,3 +196,38 @@ describe("MarketMap caption", () => {
     expect(screen.getByTestId("map-caption")).not.toHaveAttribute("role");
   });
 });
+
+describe("MarketMap panels", () => {
+  it("loads the world and the Europe inset for the portfolio", async () => {
+    renderMap();
+    expect(await screen.findByRole("list", { name: "World" })).toBeVisible();
+    expect(
+      screen.getByRole("list", { name: "Europe, enlarged" }),
+    ).toBeVisible();
+  });
+
+  it("loads a single panel for a region", async () => {
+    renderMap({ node: { regionId: "eu" } });
+    expect(await screen.findByRole("list", { name: "Markets" })).toBeVisible();
+    expect(screen.queryByRole("list", { name: "World" })).toBeNull();
+  });
+
+  it("fills the caption from the market in focus or under the pointer, and clears it", async () => {
+    const user = userEvent.setup();
+    renderMap();
+    const japan = await screen.findByRole("link", { name: /^Japan/ });
+    await user.hover(japan);
+    expect(screen.getByTestId("map-caption")).toHaveTextContent(
+      `${japan.getAttribute("aria-label")}.`,
+    );
+    await user.unhover(japan);
+    expect(screen.getByTestId("map-caption")).toHaveTextContent(
+      "Point at a market",
+    );
+  });
+
+  it("keeps the same height for the hint and for a market's figures", async () => {
+    renderMap();
+    expect(screen.getByTestId("map-caption")).toHaveClass("min-h-10");
+  });
+});

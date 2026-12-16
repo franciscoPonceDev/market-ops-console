@@ -1,17 +1,25 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import dynamic from "next/dynamic";
+import { Suspense, useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { RadioRow } from "@/components/ui/radio-row";
 import { KPI_LABELS } from "@/lib/kpi-scale";
 import { TableDisclosure } from "@/components/ui/table-disclosure";
 import { formatPeriod } from "@/lib/format";
 import { statusApplies } from "@/lib/status";
+import { MapPanelsPlaceholder } from "./map-panels-placeholder";
 import { MapLegend, StatusKey } from "./map-legend";
 import { mapModel } from "./map-model";
 import { MarketMapTable } from "./market-map-table";
 import type { Dataset } from "@/lib/schemas/dataset";
 import { METRICS, type Metric, type Node } from "@/lib/selectors";
+
+// The shapes need d3 and the atlas, so they load apart from the figures, which are already here.
+const MarketMapPanels = dynamic(() => import("./market-map-panels"));
+
+/** The region drawn enlarged beside the world. */
+const INSET_REGION_ID = "eu";
 
 const OPTIONS = METRICS.map((value) => ({
   value,
@@ -40,6 +48,10 @@ export function MarketMap({
     () => mapModel(dataset, { node: { regionId, productId }, period, kpi }),
     [dataset, regionId, productId, period, kpi],
   );
+  // A region view has the region itself; the portfolio sets Europe beside the world.
+  const insetRegion = regionId
+    ? undefined
+    : dataset.regions.find((region) => region.id === INSET_REGION_ID);
   const [activeId, setActiveId] = useState<string | null>(null);
   const active = model.rows.find((row) => row.id === activeId);
   const showStatus = statusApplies(dataset, { period, productId });
@@ -55,6 +67,18 @@ export function MarketMap({
           value={kpi}
           onChange={onSelectKpi}
         />
+        <Suspense
+          fallback={<MapPanelsPlaceholder inset={insetRegion !== undefined} />}
+        >
+          <MarketMapPanels
+            model={model}
+            insetRegion={insetRegion}
+            productId={productId}
+            hrefFor={hrefFor}
+            activeId={activeId}
+            onActive={setActiveId}
+          />
+        </Suspense>
         <MapLegend
           scale={model.scale}
           noData={model.rows.some((row) => row.value === null)}

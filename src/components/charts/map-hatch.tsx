@@ -15,7 +15,7 @@ export function HatchPattern({ id }: { id: string }) {
       patternUnits="userSpaceOnUse"
       patternTransform="rotate(45)"
     >
-      <rect width={6} height={6} className="fill-sunken" />
+      <rect width={6} height={6} className="fill-surface" />
       <line
         x1={0}
         y1={0}

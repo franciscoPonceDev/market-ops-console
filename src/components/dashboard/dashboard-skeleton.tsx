@@ -19,6 +19,7 @@ export function DashboardSkeleton() {
             <div key={index} className={`${BLOCK} h-36 rounded-card`} />
           ))}
         </div>
+        <div className={`${BLOCK} h-96 rounded-card`} />
         <div className={`${BLOCK} h-5 w-72 max-w-full`} />
         <div className="grid gap-4 @min-[52rem]:grid-cols-2">
           {[0, 1, 2, 3].map((index) => (
