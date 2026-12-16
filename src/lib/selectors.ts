@@ -55,3 +55,46 @@ export function trend(
     return sum ? [{ period, ...sum }] : [];
   });
 }
+
+export type Totals = Sums & {
+  momPct: number | null;
+  yoyPct: number | null;
+  attainmentPct: number | null;
+};
+
+const ratioPct = (value: number, base: number | undefined) =>
+  base ? (value / base) * 100 : null;
+
+const changePct = (value: number, base: number | undefined) =>
+  base ? (value / base - 1) * 100 : null;
+
+// The schema guarantees a complete series, so a matching node has every period.
+function totalsAt(
+  points: (Sums & { period: string })[],
+  index: number,
+): Totals | null {
+  const point = points[index];
+  if (!point) return null;
+  const { actual, forecast, units, priorYear } = point;
+  return {
+    actual,
+    forecast,
+    units,
+    priorYear,
+    momPct: changePct(actual, points[index - 1]?.actual),
+    yoyPct: changePct(actual, priorYear),
+    attainmentPct: ratioPct(actual, forecast),
+  };
+}
+
+export function totals(
+  dataset: Dataset,
+  node: Node,
+  period: string,
+): Totals | null {
+  const points = trend(dataset, node);
+  return totalsAt(
+    points,
+    points.findIndex((p) => p.period === period),
+  );
+}

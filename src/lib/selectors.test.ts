@@ -44,3 +44,41 @@ describe("trend", () => {
     );
   });
 });
+
+describe("totals", () => {
+  it("adds sums with MoM, YoY and attainment", () => {
+    const points = select.trend(dataset, { marketId: "de" });
+    const at = (period: string) => {
+      const point = points.find((p) => p.period === period);
+      if (!point) throw new Error(`no ${period}`);
+      return point;
+    };
+    const now = at("2026-05");
+    const result = select.totals(dataset, { marketId: "de" }, "2026-05");
+    expect(result).toMatchObject({ actual: now.actual, units: now.units });
+    expect(result?.momPct).toBeCloseTo(
+      (now.actual / at("2026-04").actual - 1) * 100,
+    );
+    expect(result?.yoyPct).toBeCloseTo((now.actual / now.priorYear - 1) * 100);
+    expect(result?.attainmentPct).toBeCloseTo(
+      (now.actual / now.forecast) * 100,
+    );
+  });
+
+  it("is null when no rows match", () => {
+    expect(select.totals(dataset, { marketId: "zz" }, "2026-05")).toBeNull();
+    expect(select.totals(dataset, {}, "2030-01")).toBeNull();
+  });
+
+  it("has a null field when there is no base", () => {
+    expect(select.totals(dataset, {}, "2024-06")?.momPct).toBeNull();
+    const zeroed = {
+      ...dataset,
+      series: dataset.series.map((r) => ({ ...r, forecast: 0, priorYear: 0 })),
+    };
+    expect(select.totals(zeroed, {}, "2026-05")).toMatchObject({
+      yoyPct: null,
+      attainmentPct: null,
+    });
+  });
+});
