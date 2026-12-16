@@ -1,3 +1,4 @@
+import { severityLabel, type Severity } from "@/components/alerts/alert-flag";
 import { presentationFor } from "@/components/ui/status-pill";
 import {
   METRIC_PHRASES,
@@ -25,6 +26,8 @@ export type MapRow = {
   text: string;
   /** Null where a status means nothing: another month, or one product. */
   status: Status | null;
+  /** Set when the market breaches an alert rule. */
+  alert?: Severity;
   /** The link name; it contains `text`. */
   name: string;
 };
@@ -39,7 +42,17 @@ export type MapModel = {
 /** What the map shows: one value per market in view, coloured on a scale that spans every market and month of the product. */
 export function mapModel(
   dataset: Dataset,
-  { node, period, kpi }: { node: Node; period: string; kpi: Metric },
+  {
+    node,
+    period,
+    kpi,
+    flags,
+  }: {
+    node: Node;
+    period: string;
+    kpi: Metric;
+    flags?: ReadonlyMap<string, Severity>;
+  },
 ): MapModel {
   const { periods, rows: matrix } = heatMapMatrix(dataset, {
     metric: kpi,
@@ -69,6 +82,8 @@ export function mapModel(
         const state = status
           ? `, ${presentationFor(status).label.toLowerCase()}`
           : "";
+        const alert = flags?.get(market.id);
+        const flagged = alert ? `, ${severityLabel(alert).toLowerCase()}` : "";
         return {
           id: market.id,
           market: market.name,
@@ -78,7 +93,8 @@ export function mapModel(
           step: scale.stepFor(value),
           text,
           status,
-          name: `${market.name}: ${METRIC_PHRASES[kpi]}${figure}${state}`,
+          alert,
+          name: `${market.name}: ${METRIC_PHRASES[kpi]}${figure}${state}${flagged}`,
         };
       }),
   };

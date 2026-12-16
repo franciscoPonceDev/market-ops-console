@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { Suspense, useMemo, useState } from "react";
+import type { Severity } from "@/components/alerts/alert-flag";
 import { Card } from "@/components/ui/card";
 import { RadioRow } from "@/components/ui/radio-row";
 import { KPI_LABELS } from "@/lib/kpi-scale";
@@ -33,6 +34,7 @@ export function MarketMap({
   kpi,
   hrefFor,
   onSelectKpi,
+  flags,
 }: {
   dataset: Dataset;
   node: Node;
@@ -40,12 +42,19 @@ export function MarketMap({
   kpi: Metric;
   hrefFor: (node: Node) => string;
   onSelectKpi: (kpi: Metric) => void;
+  flags?: ReadonlyMap<string, Severity>;
 }) {
   const { regionId, productId } = node;
   // Hovering changes other state, not this: the scale spans every market and month.
   const model = useMemo(
-    () => mapModel(dataset, { node: { regionId, productId }, period, kpi }),
-    [dataset, regionId, productId, period, kpi],
+    () =>
+      mapModel(dataset, {
+        node: { regionId, productId },
+        period,
+        kpi,
+        flags,
+      }),
+    [dataset, regionId, productId, period, kpi, flags],
   );
   // A region view has the region itself; the portfolio sets Europe beside the world.
   const insetRegion = regionId

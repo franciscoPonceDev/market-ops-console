@@ -1,3 +1,4 @@
+import { AlertFlag, type Severity } from "@/components/alerts/alert-flag";
 import { Card } from "@/components/ui/card";
 import { InPlaceLink } from "@/components/ui/in-place-link";
 import { StatusPill } from "@/components/ui/status-pill";
@@ -15,6 +16,8 @@ export type RegionCardMarket = {
   revenue: number | null;
   growthPct: number | null;
   status: Status;
+  /** Set when the market breaches an alert rule. */
+  alert?: Severity;
 };
 
 export function RegionCard({
@@ -79,6 +82,9 @@ export function RegionCard({
                 <InPlaceLink href={market.href} className={TEXT_LINK}>
                   {market.name}
                 </InPlaceLink>
+                {market.alert ? (
+                  <AlertFlag severity={market.alert} className="ml-1" />
+                ) : null}
               </th>
               {showStatus ? (
                 <td className={`${TABLE_CELL} whitespace-nowrap`}>

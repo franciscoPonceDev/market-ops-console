@@ -1,4 +1,6 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
+import { breaches } from "@/lib/alerts";
 import { alertSettingsSchema, type AlertRule } from "@/lib/schemas/alerts";
 import type { Dataset } from "@/lib/schemas/dataset";
 
@@ -47,4 +49,23 @@ export function useSaveAlertRules() {
     onSettled: (_data, _error, _rules, _result, { client }) =>
       client.invalidateQueries({ queryKey: KEY }),
   });
+}
+
+const NO_FLAGS: ReadonlyMap<string, AlertRule["severity"]> = new Map();
+
+/** The worst severity of each market breaching a saved rule. The same empty map while none does, so charts don't redraw. */
+export function useAlertFlags(
+  dataset: Dataset,
+  view: { period: string; productId?: string },
+): ReadonlyMap<string, AlertRule["severity"]> {
+  const { data: rules } = useAlertRules(dataset);
+  const { period, productId } = view;
+  return useMemo(() => {
+    if (!rules?.length) return NO_FLAGS;
+    const found = breaches(dataset, rules, { period, productId });
+    if (found.size === 0) return NO_FLAGS;
+    return new Map(
+      [...found].map(([id, own]) => [id, own[0]?.rule.severity ?? "warning"]),
+    );
+  }, [dataset, rules, period, productId]);
 }

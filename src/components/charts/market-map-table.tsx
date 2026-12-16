@@ -1,3 +1,4 @@
+import { AlertFlag } from "@/components/alerts/alert-flag";
 import { InPlaceLink } from "@/components/ui/in-place-link";
 import { StatusPill } from "@/components/ui/status-pill";
 import { TIGHT_CELL, TIGHT_HEAD } from "@/components/ui/table-cell";
@@ -62,6 +63,9 @@ export function MarketMapTable({
               >
                 {row.market}
               </InPlaceLink>
+              {row.alert ? (
+                <AlertFlag severity={row.alert} className="ml-1" />
+              ) : null}
             </th>
             <td className={`${TIGHT_CELL} text-ink`}>
               {regionNames[row.regionId] ?? ""}

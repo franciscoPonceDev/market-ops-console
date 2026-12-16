@@ -3,6 +3,10 @@
 import dynamic from "next/dynamic";
 import { createSerializer } from "nuqs";
 import { useCallback, useEffect, useRef } from "react";
+import { AlertFlag } from "@/components/alerts/alert-flag";
+import { AlertPanel } from "@/components/alerts/alert-panel";
+import { AlertsProvider } from "@/components/alerts/alerts-provider";
+import { useAlertFlags } from "@/components/alerts/use-alert-rules";
 import { CompareRadar } from "@/components/charts/compare-radar";
 import { HeatMap } from "@/components/charts/heat-map";
 import { MarketMap } from "@/components/charts/market-map";
@@ -44,6 +48,14 @@ function useCellHref(search: string, productId: string | undefined) {
 
 /** Everything below the header that follows the URL. */
 export function Dashboard({ dataset }: { dataset: Dataset }) {
+  return (
+    <AlertsProvider>
+      <DashboardView dataset={dataset} />
+    </AlertsProvider>
+  );
+}
+
+function DashboardView({ dataset }: { dataset: Dataset }) {
   const [
     { region, market, product, period, mode, kpi, heat, compare },
     setParams,
@@ -72,6 +84,8 @@ export function Dashboard({ dataset }: { dataset: Dataset }) {
     selectionHref({ ...node, period: view.period }, current);
   const { marketId, productId } = view.node;
   const hrefAt = useCellHref(current, productId);
+  const flags = useAlertFlags(dataset, { period: view.period, productId });
+  const flag = marketId ? flags.get(marketId) : undefined;
   const compared = resolveCompare(dataset, view.node, compare);
   const ignored = [...view.ignored, ...compared.ignored];
   const radar = (
@@ -118,6 +132,12 @@ export function Dashboard({ dataset }: { dataset: Dataset }) {
           {ignored.map(({ param, value }) => `${param} “${value}”`).join(", ")}.
         </p>
       ) : null}
+      {flag ? (
+        <p className="flex items-center gap-2 text-body text-ink">
+          <AlertFlag severity={flag} />
+          Breaches an alert rule.
+        </p>
+      ) : null}
       <DrillBreadcrumb items={breadcrumbItems(dataset, view.node, hrefFor)} />
       <HealthHeader
         dataset={dataset}
@@ -135,6 +155,12 @@ export function Dashboard({ dataset }: { dataset: Dataset }) {
           hrefFor={hrefFor}
         />
       ) : null}
+      <AlertPanel
+        dataset={dataset}
+        node={view.node}
+        period={view.period}
+        hrefFor={hrefFor}
+      />
       {marketId ? (
         <>
           <StatusNote
@@ -158,6 +184,7 @@ export function Dashboard({ dataset }: { dataset: Dataset }) {
             node={view.node}
             period={view.period}
             kpi={kpi}
+            flags={flags}
             hrefFor={hrefFor}
             onSelectKpi={(next) => void setParams({ kpi: next })}
           />
@@ -175,6 +202,7 @@ export function Dashboard({ dataset }: { dataset: Dataset }) {
             period={view.period}
             node={view.node}
             hrefFor={hrefFor}
+            flags={flags}
           />
         </>
       )}
