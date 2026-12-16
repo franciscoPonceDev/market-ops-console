@@ -1,5 +1,10 @@
 import { presentationFor } from "@/components/ui/status-pill";
-import { scaleFor, type KpiScale, type StepIndex } from "@/lib/kpi-scale";
+import {
+  METRIC_PHRASES,
+  scaleFor,
+  type KpiScale,
+  type StepIndex,
+} from "@/lib/kpi-scale";
 import type { Dataset } from "@/lib/schemas/dataset";
 import {
   heatMapMatrix,
@@ -29,13 +34,6 @@ export type MapModel = {
   rows: MapRow[];
   /** Whether a status means anything in this view. */
   showStatus: boolean;
-};
-
-const PHRASE: Record<Metric, string> = {
-  revenue: "revenue",
-  mom: "month on month",
-  yoy: "year on year",
-  attainment: "vs forecast",
 };
 
 /** What the map shows: one value per market in view, coloured on a scale that spans every market and month of the product. */
@@ -80,7 +78,7 @@ export function mapModel(
           step: scale.stepFor(value),
           text,
           status,
-          name: `${market.name}: ${PHRASE[kpi]}${figure}${state}`,
+          name: `${market.name}: ${METRIC_PHRASES[kpi]}${figure}${state}`,
         };
       }),
   };

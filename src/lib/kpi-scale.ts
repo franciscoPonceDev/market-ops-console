@@ -14,6 +14,14 @@ export const KPI_LABELS: Record<Metric, string> = {
   attainment: "Vs forecast",
 };
 
+/** How each metric reads in a sentence. */
+export const METRIC_PHRASES: Record<Metric, string> = {
+  revenue: "revenue",
+  mom: "month on month",
+  yoy: "year on year",
+  attainment: "vs forecast",
+};
+
 export type Ramp = "seq" | "div";
 
 /** Position in the colour ramp, from the lightest or most negative (1). */
