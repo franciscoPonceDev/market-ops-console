@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useEffect,
   useId,
   useRef,
   useState,
@@ -241,6 +242,17 @@ export default function MarketMapPanels({
   const worldLabelled = rows.filter((row) => !hasInset || !inset.includes(row));
   const order = westToEast([...worldLabelled, ...inset]);
   const tabStop = cursor && order.includes(cursor) ? cursor : order[0];
+
+  // A link removed by a view change sends no blur or mouseleave, so its market would stay marked. Keep only one that still has focus.
+  const shown = rows.map((row) => row.id).join();
+  useEffect(() => {
+    const focused = [...links.current].find(
+      ([, element]) => element === document.activeElement,
+    );
+    const id = focused?.[0] ?? null;
+    setCursor(id);
+    onActive(id);
+  }, [shown, onActive]);
 
   function onKeyDown(event: KeyboardEvent) {
     // Alt+Left is the browser's Back.

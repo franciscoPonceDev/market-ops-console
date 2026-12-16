@@ -1,5 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useQueryState } from "nuqs";
 import { withNuqsTestingAdapter } from "nuqs/adapters/testing";
 import { describe, expect, it, vi } from "vitest";
 import { dataset } from "@/components/chat/chat-test-utils";
@@ -65,5 +66,51 @@ describe("Dashboard map", () => {
       await screen.findByText(/Ignored from this link: kpi “nope”/),
     ).toBeVisible();
     expect(screen.getByRole("radio", { name: "Revenue" })).toBeChecked();
+  });
+});
+
+describe("Dashboard map when the view changes under a market", () => {
+  const caption = () => screen.getByTestId("map-caption");
+  const PROMPT = /^Point at a market/;
+
+  function Harness() {
+    const [, setRegion] = useQueryState("region");
+    return (
+      <>
+        <button onClick={() => void setRegion("eu")}>to Europe</button>
+        <Dashboard dataset={dataset} />
+      </>
+    );
+  }
+
+  async function germanyInPortfolio() {
+    render(<Harness />, {
+      wrapper: withNuqsTestingAdapter({ hasMemory: true }),
+    });
+    return screen.findByRole("link", { name: /^Germany: / });
+  }
+
+  // Like the browser's Back: no pointer or focus event comes with it.
+  const changeView = () =>
+    act(async () => screen.getByRole("button", { name: "to Europe" }).click());
+
+  it("forgets a focused market whose link is gone", async () => {
+    const germany = await germanyInPortfolio();
+    act(() => germany.focus());
+    expect(caption()).toHaveTextContent(/^Germany: /);
+    await changeView();
+    expect(
+      await screen.findByRole("heading", { level: 2, name: /^Europe/ }),
+    ).toHaveFocus();
+    expect(caption()).toHaveTextContent(PROMPT);
+    expect(document.querySelector("[data-active]")).toBeNull();
+  });
+
+  it("forgets a market that was pointed at", async () => {
+    const germany = await germanyInPortfolio();
+    await userEvent.setup().hover(germany);
+    expect(caption()).toHaveTextContent(/^Germany: /);
+    await changeView();
+    expect(caption()).toHaveTextContent(PROMPT);
   });
 });
