@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import {
   PolarAngleAxis,
   PolarGrid,
@@ -124,6 +124,7 @@ export function CompareRadar({
     () => radarModel(dataset, { level, ids, productId, period }),
     [dataset, level, ids, productId, period],
   );
+  const limitId = useId();
   const [chosen, setChosen] = useState<AxisKey>("revenue");
   const axis = model.axes.find((a) => a.key === chosen) ?? model.axes[0];
   const nameHeading = level === "market" ? "Market" : "Region";
@@ -134,7 +135,7 @@ export function CompareRadar({
     <Card title="Compare" titleId="compare-radar" level={3}>
       <div className="flex flex-col gap-2 p-3">
         <RadioRow
-          legend="Compare"
+          legend="Compare by"
           legendVisible
           name="compare-level"
           options={LEVELS}
@@ -143,7 +144,7 @@ export function CompareRadar({
             onCompare(resolveCompare(dataset, node, null, next).ids)
           }
         />
-        <fieldset className="flex flex-wrap gap-x-3">
+        <fieldset aria-describedby={limitId} className="flex flex-wrap gap-x-3">
           <legend className="text-body text-muted">
             {nameHeading}s to compare
           </legend>
@@ -173,6 +174,9 @@ export function CompareRadar({
             );
           })}
         </fieldset>
+        <p id={limitId} className="text-small text-muted">
+          Pick 1 to {MAX_COMPARED}.
+        </p>
         <ul
           aria-label="Compared"
           className="flex flex-wrap gap-x-4 gap-y-1 text-small text-ink"
@@ -213,8 +217,8 @@ export function CompareRadar({
         </ul>
         <Chart model={model} />
         <p className="text-small text-muted">
-          Each axis runs from the lowest (inner ring) to the highest (outer
-          edge) of all {model.peerCount} {level}s.
+          Scores run from 0 (lowest) to 100 (highest) of all {model.peerCount}{" "}
+          {level}s: inner ring to outer edge on the chart.
         </p>
         {model.omitted.includes("Share") ? (
           <p className="text-small text-muted">
@@ -236,11 +240,17 @@ export function CompareRadar({
               value={axis.key}
               onChange={setChosen}
             />
-            <p data-testid="radar-caption" className="text-small text-ink">
+            <p
+              data-testid="radar-caption"
+              aria-live="polite"
+              aria-atomic="true"
+              className="text-small text-ink"
+            >
               {axis.label}:{" "}
               {model.series
                 .map(
-                  (row) => `${row.name} ${row.values[axis.key]?.text ?? "–"}`,
+                  (row) =>
+                    `${row.name} ${row.values[axis.key]?.text ?? "no data"}`,
                 )
                 .join(", ")}
               .

@@ -170,3 +170,42 @@ describe("CompareRadar controls", () => {
     expect(onCompare).toHaveBeenLastCalledWith(["na", "eu", "apac", "latam"]);
   });
 });
+
+describe("CompareRadar screen reader support", () => {
+  it("says how many can be picked, on the checkbox group", () => {
+    setup();
+    expect(
+      screen.getByRole("group", { name: "Markets to compare" }),
+    ).toHaveAccessibleDescription("Pick 1 to 5.");
+  });
+
+  it("announces the figures when they change", () => {
+    setup();
+    expect(caption()).toHaveAttribute("aria-live", "polite");
+    expect(caption()).toHaveAttribute("aria-atomic", "true");
+  });
+
+  it("says what the bracketed numbers in the table are", async () => {
+    const { user } = setup();
+    await user.click(
+      screen.getByRole("button", { name: "View comparison as table" }),
+    );
+    expect(screen.getByRole("table")).toHaveAccessibleDescription(
+      "Scores from 0 (lowest) to 100 (highest) of all 13 markets are in brackets.",
+    );
+  });
+
+  it("names the level choice apart from the card", () => {
+    setup();
+    expect(screen.getByRole("group", { name: "Compare by" })).toBeVisible();
+  });
+
+  it("explains the scale without needing the chart", () => {
+    setup();
+    expect(
+      screen.getByText(
+        "Scores run from 0 (lowest) to 100 (highest) of all 13 markets: inner ring to outer edge on the chart.",
+      ),
+    ).toBeVisible();
+  });
+});

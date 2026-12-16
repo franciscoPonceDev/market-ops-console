@@ -21,7 +21,12 @@ export function CompareRadarTable({
 }) {
   return (
     <div className="overflow-x-auto">
+      <p id={`${id}-scores`} className="px-2 py-1 text-small text-muted">
+        Scores from 0 (lowest) to 100 (highest) of all {model.peerCount}{" "}
+        {nameHeading.toLowerCase()}s are in brackets.
+      </p>
       <table
+        aria-describedby={`${id}-scores`}
         id={id}
         aria-label={label}
         className="w-full text-caption sm:text-body [&_td]:max-sm:px-0.5 [&_th]:max-sm:px-0.5 [&_th:first-child]:max-sm:pl-1 [&_td:last-child]:max-sm:pr-1 [&_th:last-child]:max-sm:pr-1"
@@ -72,7 +77,9 @@ export function CompareRadarTable({
                           ({value.score})
                         </span>
                       </>
-                    ) : null}
+                    ) : (
+                      <span className="sr-only">No data</span>
+                    )}
                   </td>
                 );
               })}
