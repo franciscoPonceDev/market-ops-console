@@ -9,6 +9,9 @@ const VIEWS = [
   "/?region=eu&product=veltrix&mode=Analyst",
 ];
 
+// The largest product revenue in the dataset, on the selected row: the widest the products table gets.
+const WIDEST_PRODUCTS = "/?market=cn&product=veltrix&period=2025-10";
+
 const openSparklineTable = (page: Page) =>
   page.getByRole("button", { name: "View as table" }).click();
 
@@ -62,3 +65,49 @@ for (const width of [320, 1024]) {
     });
   }
 }
+
+test("the widest products table fits its card at 1024px", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 800 });
+  await openDashboard(page, WIDEST_PRODUCTS);
+  await expectNothingSpills(page);
+});
+
+test("at 320px the widest products table scrolls inside its card, by keyboard too", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await openDashboard(page, WIDEST_PRODUCTS);
+  const table = page.getByRole("table", { name: "Products in China" });
+  const lastCell = table.getByRole("cell", { name: "104.1%" });
+  const rightEdges = () =>
+    lastCell.evaluate((cell) => {
+      const box = cell.closest("table")?.parentElement;
+      if (!box) throw new Error("table has no container");
+      return {
+        cell: cell.getBoundingClientRect().right,
+        box: box.getBoundingClientRect().right,
+      };
+    });
+  const before = await rightEdges();
+  expect(before.cell).toBeGreaterThan(before.box);
+  expect(before.box).toBeLessThanOrEqual(320);
+
+  await table.getByRole("link", { name: "Nuvora" }).focus();
+  for (let presses = 0; presses < 5; presses++)
+    await page.keyboard.press("ArrowRight");
+  await expect
+    .poll(async () => {
+      const { cell, box } = await rightEdges();
+      return cell - box;
+    })
+    .toBeLessThanOrEqual(1);
+  expect(
+    await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    ),
+  ).toBeLessThanOrEqual(0);
+  const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
+  expect(results.violations).toEqual([]);
+});

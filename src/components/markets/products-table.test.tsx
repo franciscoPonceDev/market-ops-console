@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import data from "@/data/data.json";
-import { formatChange, formatPercent, formatRevenue } from "@/lib/format";
+import { formatChange, formatCurrency, formatPercent } from "@/lib/format";
 import { DatasetSchema } from "@/lib/schemas/dataset";
 import { totals, type Node } from "@/lib/selectors";
 import { ProductsTable } from "./products-table";
@@ -51,7 +51,7 @@ describe("ProductsTable", () => {
       .getAllByRole("cell")
       .map((c) => c.textContent);
     expect(cells).toEqual([
-      formatRevenue(at.actual),
+      formatCurrency(at.actual),
       formatChange(at.momPct),
       formatChange(at.yoyPct),
       at.attainmentPct === null ? "–" : formatPercent(at.attainmentPct),
@@ -59,6 +59,18 @@ describe("ProductsTable", () => {
     expect(screen.getAllByRole("row")).toHaveLength(
       dataset.products.length + 1,
     );
+  });
+
+  it("shows exact revenue, so a small product keeps its precision", () => {
+    render(
+      <ProductsTable
+        dataset={dataset}
+        marketId="es"
+        period={dataset.meta.latestPeriod}
+        hrefFor={hrefFor}
+      />,
+    );
+    expect(screen.getByRole("cell", { name: "$65,378" })).toBeVisible();
   });
 
   it("links each product to its view in this market", () => {
