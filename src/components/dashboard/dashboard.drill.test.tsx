@@ -103,7 +103,9 @@ describe("Dashboard content by level", () => {
 
   it("links market names with the period and the selected product", () => {
     renderAt("?product=veltrix&period=2026-03");
-    expect(params(screen.getByRole("link", { name: "Germany" }))).toEqual({
+    // The movers link Germany too, so read the one in its region card.
+    const europe = within(screen.getByRole("table", { name: "Europe" }));
+    expect(params(europe.getByRole("link", { name: "Germany" }))).toEqual({
       market: "de",
       product: "veltrix",
       period: "2026-03",

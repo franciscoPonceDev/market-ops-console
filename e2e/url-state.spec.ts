@@ -80,7 +80,10 @@ test("Back returns through each step", async ({ page }) => {
 
 /** Presses Tab until the link has focus, so a mouse is never needed. */
 async function tabTo(page: Page, name: string) {
-  const link = page.getByRole("main").getByRole("link", { name, exact: true });
+  const link = page
+    .getByRole("main")
+    .getByRole("link", { name, exact: true })
+    .first();
   for (let presses = 0; presses < 40; presses++) {
     if (await link.evaluate((el) => el === document.activeElement)) return;
     await page.keyboard.press("Tab");

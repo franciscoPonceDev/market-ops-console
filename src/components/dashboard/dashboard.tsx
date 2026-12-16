@@ -14,6 +14,8 @@ import type { Node } from "@/lib/selectors";
 import { useViewParams } from "@/lib/use-view-params";
 import { VIEW_HEADING_ID } from "@/lib/view-heading";
 import { breadcrumbItems } from "./breadcrumb-items";
+import { HealthHeader } from "./health-header";
+import { StatusNote } from "./status-note";
 
 const serializeDisplay = createSerializer({
   mode: searchParams.mode,
@@ -79,14 +81,28 @@ export function Dashboard({ dataset }: { dataset: Dataset }) {
         </p>
       ) : null}
       <DrillBreadcrumb items={breadcrumbItems(dataset, view.node, hrefFor)} />
+      <HealthHeader
+        dataset={dataset}
+        node={view.node}
+        period={view.period}
+        mode={mode}
+        hrefFor={hrefFor}
+      />
       {marketId ? (
-        <ProductsTable
-          dataset={dataset}
-          marketId={marketId}
-          period={view.period}
-          selectedProductId={productId}
-          hrefFor={hrefFor}
-        />
+        <>
+          <StatusNote
+            dataset={dataset}
+            period={view.period}
+            productId={productId}
+          />
+          <ProductsTable
+            dataset={dataset}
+            marketId={marketId}
+            period={view.period}
+            selectedProductId={productId}
+            hrefFor={hrefFor}
+          />
+        </>
       ) : (
         <MarketsOverview
           dataset={dataset}

@@ -2,6 +2,7 @@ import { formatPeriod } from "@/lib/format";
 import type { Dataset } from "@/lib/schemas/dataset";
 import { totals, type Node } from "@/lib/selectors";
 import { statusApplies } from "@/lib/status";
+import { StatusNote } from "@/components/dashboard/status-note";
 import { RegionCard } from "./region-card";
 
 /** Region cards for the selected month and product; a region selection shows only its own card. */
@@ -27,12 +28,7 @@ export function MarketsOverview({
       <p className="text-body text-muted">
         Revenue for {formatPeriod(period)}. Growth is year on year.
       </p>
-      {showStatus ? null : (
-        <p className="text-body text-muted">
-          Status is only available for whole markets in{" "}
-          {formatPeriod(dataset.meta.latestPeriod)}.
-        </p>
-      )}
+      <StatusNote dataset={dataset} period={period} productId={productId} />
       <div className="grid gap-4 @min-[52rem]:grid-cols-2">
         {regions.map((region) => (
           <RegionCard
