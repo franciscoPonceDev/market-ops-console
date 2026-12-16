@@ -1,6 +1,11 @@
 import type { Dataset, Market } from "@/lib/schemas/dataset";
 import { roundPoints } from "@/lib/format";
-import { marketsFor, totals, type Node } from "@/lib/selectors";
+import {
+  marketsByStatus,
+  marketsFor,
+  totals,
+  type Node,
+} from "@/lib/selectors";
 import { statusApplies, type Status } from "@/lib/status";
 
 export type Risk = {
@@ -20,11 +25,6 @@ export type TopRisks = {
 };
 
 const FIGURES_COUNT = 3;
-const SEVERITY: Record<Status, number> = {
-  off_track: 0,
-  at_risk: 1,
-  on_track: 2,
-};
 
 /** Judged on the figures as shown, so "100.0% of forecast" is never behind. */
 const fallsShort = ({ attainmentPct, yoyPct }: Risk) =>
@@ -40,7 +40,7 @@ export function topRisks(
 ): TopRisks {
   const { productId } = node;
   const useStatus = statusApplies(dataset, { period, productId });
-  const all: Risk[] = marketsFor(dataset, node).map((market) => {
+  const toRisk = (market: Market): Risk => {
     const at = totals(dataset, { marketId: market.id, productId }, period);
     return {
       market,
@@ -51,18 +51,18 @@ export function topRisks(
         ? market.kpis.anomalies.map(({ period, note }) => ({ period, note }))
         : [],
     };
-  });
+  };
   if (useStatus) {
-    const risks = all
-      .filter((r) => r.status !== "on_track")
-      .sort(
-        (a, b) =>
-          SEVERITY[a.status ?? "on_track"] - SEVERITY[b.status ?? "on_track"] ||
-          byAttainment(a, b),
-      );
+    const groups = marketsByStatus(dataset, node);
+    const risks = [groups.off_track, groups.at_risk].flatMap((markets) =>
+      markets.map(toRisk).sort(byAttainment),
+    );
     return { basis: "status", risks, count: risks.length };
   }
-  const short = all.filter(fallsShort).sort(byAttainment);
+  const short = marketsFor(dataset, node)
+    .map(toRisk)
+    .filter(fallsShort)
+    .sort(byAttainment);
   return {
     basis: "figures",
     risks: short.slice(0, FIGURES_COUNT),
