@@ -58,6 +58,7 @@ export function heatMapModel(
     metric,
     matrix.flatMap((row) => row.values),
   );
+  const phrase = METRIC_PHRASES[metric];
   const inView = new Set(marketsFor(dataset, node).map((m) => m.id));
   return {
     scale,
@@ -86,7 +87,6 @@ export function heatMapModel(
                 null)
               : null;
             const where = `${market.name}, ${formatPeriod(period)}`;
-            const phrase = METRIC_PHRASES[metric];
             return {
               period,
               value,

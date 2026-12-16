@@ -12,6 +12,7 @@ import {
 } from "react";
 import { InPlaceLink } from "@/components/ui/in-place-link";
 import { presentationFor } from "@/components/ui/status-pill";
+import { READER_ONLY } from "@/components/ui/table-cell";
 import { formatPeriod } from "@/lib/format";
 import type { Ramp } from "@/lib/kpi-scale";
 import { swatchClass, textClass } from "./map-colours";
@@ -29,7 +30,7 @@ type GridProps = {
   /** Whether a status means anything in this view. */
   showStatus: boolean;
   hrefAt: (marketId: string, period: string) => string;
-  /** The cell in focus or under the pointer, or null. */
+  /** The cell in focus or under the pointer, or null. Keep it stable, or every row redraws. */
   onActive: (cell: HeatCellRef | null) => void;
 };
 
@@ -41,9 +42,6 @@ function parseCell(value: string | null | undefined): HeatCellRef | null {
 }
 
 const monthOf = (period: string) => formatPeriod(period).split(" ")[0];
-
-/** Text for screen readers only. Not `sr-only`: its text runs out of its 1px box, which the e2e spill check reports. Not 0px high, which some readers skip. */
-export const READER_ONLY = "block h-px overflow-hidden [clip-path:inset(50%)]";
 
 /** A market's name, with its status where one applies. The icon's space is kept either way, so a month change doesn't shift the grid. */
 function MarketName({
@@ -165,16 +163,12 @@ export const HeatMapGrid = memo(function HeatMapGrid({
   const hatch = useHatchId();
   const scroller = useRef<HTMLDivElement>(null);
   const grid = useRef<HTMLTableElement>(null);
-  // The handlers below stay the same across renders, so rows only redraw for their own props.
-  const report = useRef(onActive);
-  useEffect(() => {
-    report.current = onActive;
-  });
   const focusedCell = useRef<HeatCellRef | null>(null);
   // Focus can scroll other cells under a pointer at rest, and the browser says the pointer entered them. Ignore that until it moves.
   const pointerResting = useRef(false);
   // The last cell focused stays the tab stop; the first market in the selected month until then.
-  const [cursor, setCursor] = useState<HeatCellRef | null>(null);
+  const [cursorId, setCursorId] = useState<string | null>(null);
+  const cursor = parseCell(cursorId);
 
   const cursorInView =
     cursor &&
@@ -186,36 +180,37 @@ export const HeatMapGrid = memo(function HeatMapGrid({
       ? { marketId: rows[0].id, period }
       : null;
 
-  const onFocusCell = useCallback((cell: HeatCellRef) => {
-    focusedCell.current = cell;
-    setCursor((prev) =>
-      prev?.marketId === cell.marketId && prev.period === cell.period
-        ? prev
-        : cell,
-    );
-    report.current(cell);
-  }, []);
+  const onFocusCell = useCallback(
+    (cell: HeatCellRef) => {
+      focusedCell.current = cell;
+      setCursorId(cellId(cell));
+      onActive(cell);
+    },
+    [onActive],
+  );
   const onBlurCell = useCallback(() => {
     focusedCell.current = null;
     pointerResting.current = false;
-    report.current(null);
-  }, []);
-  const onEnter = useCallback((cell: HeatCellRef) => {
-    if (!pointerResting.current) report.current(cell);
-  }, []);
+    onActive(null);
+  }, [onActive]);
+  const onEnter = useCallback(
+    (cell: HeatCellRef) => {
+      if (!pointerResting.current) onActive(cell);
+    },
+    [onActive],
+  );
   // Back to the cell in focus, if there is one.
-  const onLeave = useCallback(() => report.current(focusedCell.current), []);
+  const onLeave = useCallback(() => onActive(focusedCell.current), [onActive]);
 
   // A cell removed by a view change sends no blur or mouseleave. Keep only one that still has focus.
-  const shown = rows.map((row) => row.id).join() + periods.join();
   useEffect(() => {
     const active = document.activeElement;
     const cell = grid.current?.contains(active)
       ? parseCell(active?.getAttribute("data-cell"))
       : null;
     focusedCell.current = cell;
-    report.current(cell);
-  }, [shown]);
+    onActive(cell);
+  }, [model, onActive]);
 
   // Set scrollLeft rather than scrollIntoView, which would move the page too.
   useEffect(() => {
@@ -246,7 +241,7 @@ export const HeatMapGrid = memo(function HeatMapGrid({
     if (!pointerResting.current) return;
     pointerResting.current = false;
     const cell = parseCell(cellAt(event.target)?.getAttribute("data-cell"));
-    if (cell) report.current(cell);
+    if (cell) onActive(cell);
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLTableElement>) {

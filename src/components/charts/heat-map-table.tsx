@@ -1,9 +1,12 @@
 "use client";
 
 import { memo, useLayoutEffect, useRef, useState } from "react";
-import { TIGHT_CELL, TIGHT_HEAD } from "@/components/ui/table-cell";
+import {
+  READER_ONLY,
+  TIGHT_CELL,
+  TIGHT_HEAD,
+} from "@/components/ui/table-cell";
 import { formatPeriod } from "@/lib/format";
-import { READER_ONLY } from "./heat-map-grid";
 import type { HeatMapModel } from "./heat-map-model";
 
 /** Whether an element's content is wider than the element, kept up to date as either changes size. */
