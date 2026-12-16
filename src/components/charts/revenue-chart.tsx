@@ -145,9 +145,10 @@ function MonthPoints({
             {notes.length > 0 ? (
               <path
                 data-anomaly
+                // Ink, because amber means the "At risk" status.
                 d={`M${x} ${y - size}L${x + size} ${y}L${x} ${y + size}L${x - size} ${y}Z`}
                 strokeWidth={2}
-                className="fill-at-risk-mark stroke-surface"
+                className="fill-ink stroke-surface"
               />
             ) : (
               <circle
@@ -267,9 +268,7 @@ export function RevenueChart({
         <ul aria-label="Anomalies" className="text-small text-ink">
           {anomalies.map(({ period, text }) => (
             <li key={`${period} ${text}`}>
-              <span aria-hidden="true" className="text-at-risk-mark">
-                ◆{" "}
-              </span>
+              <span aria-hidden="true">◆ </span>
               {formatPeriod(period)}. {text}
             </li>
           ))}
