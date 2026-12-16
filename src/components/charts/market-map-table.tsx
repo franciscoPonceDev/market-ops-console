@@ -66,7 +66,16 @@ export function MarketMapTable({
             <td className={`${TIGHT_CELL} text-ink`}>
               {regionNames[row.regionId] ?? ""}
             </td>
-            <td className={`${TIGHT_CELL} text-right text-ink`}>{row.text}</td>
+            <td className={`${TIGHT_CELL} text-right text-ink`}>
+              {row.value === null ? (
+                <>
+                  <span aria-hidden="true">{row.text}</span>
+                  <span className="sr-only">No data</span>
+                </>
+              ) : (
+                row.text
+              )}
+            </td>
             {showStatus ? (
               <td className={`${TIGHT_CELL} text-ink`}>
                 {row.status ? <StatusPill status={row.status} /> : null}

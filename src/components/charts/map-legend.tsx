@@ -23,7 +23,7 @@ export function MapLegend({
           <span
             aria-hidden="true"
             data-step={step.index}
-            className={`size-4 shrink-0 rounded-control border border-data-outline ${swatchClass(scale.ramp, step.index)}`}
+            className={`size-4 shrink-0 rounded-control border border-data-outline forced-color-adjust-none ${swatchClass(scale.ramp, step.index)}`}
           />
           {step.label}
         </li>

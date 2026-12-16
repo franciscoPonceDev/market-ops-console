@@ -217,6 +217,57 @@ test("Europe's chips show their figures beside the world", async ({ page }) => {
   await expect(germany.getByText("$1.68M")).toBeVisible();
 });
 
+test("the labels scroll under the sticky header", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openDashboard(page);
+  await expect(chips(page).first()).toBeVisible();
+  const onTop = await chips(page)
+    .first()
+    .evaluate((chip) => {
+      window.scrollBy(0, chip.getBoundingClientRect().top - 10);
+      const { left, top, width, height } = chip.getBoundingClientRect();
+      const hit = document.elementFromPoint(left + width / 2, top + height / 2);
+      return { top, inHeader: hit?.closest("header") != null };
+    });
+  expect(onTop.top).toBeLessThan(30);
+  expect(onTop.inHeader).toBe(true);
+});
+
+for (const scheme of ["light", "dark"] as const) {
+  test(`the focus ring sits on the label's own background, ${scheme}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await openDashboard(page);
+    const us = page.locator("li a[data-market='us']");
+    await us.focus();
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowLeft");
+    await expect(us).toBeFocused();
+    const ring = await us.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return {
+        width: parseFloat(style.outlineWidth),
+        offset: parseFloat(style.outlineOffset),
+      };
+    });
+    expect(ring.width).toBe(2);
+    expect(ring.offset).toBeLessThanOrEqual(-ring.width);
+  });
+}
+
+test("the colour key keeps its colours in forced colours", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await openDashboard(page);
+  const colours = await page
+    .getByRole("list", { name: "Colour key" })
+    .locator("[data-step]")
+    .evaluateAll((els) =>
+      els.map((el) => getComputedStyle(el).backgroundColor),
+    );
+  expect(new Set(colours).size).toBe(5);
+});
+
 test("the shapes and the atlas load after the page, not with it", async ({
   page,
 }) => {

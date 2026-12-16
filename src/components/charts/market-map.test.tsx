@@ -88,7 +88,7 @@ describe("MarketMap legend", () => {
 
   it("adds No data only when a market has no value that month", () => {
     const first = dataset.meta.periods[0] ?? "";
-    renderMap({ kpi: "mom", period: first });
+    renderMap({ kpi: "mom", period: dataset.meta.periods[0] ?? "" });
     expect(labels().at(-1)).toBe("No data");
     expect(labels()).toHaveLength(8);
   });
@@ -179,6 +179,16 @@ describe("MarketMap table", () => {
       .click(screen.getByRole("button", { name: "View map as table" }));
     const row = screen.getByRole("row", { name: /Germany/ });
     expect(within(row).getByText("–")).toBeVisible();
+  });
+});
+
+describe("MarketMap table without a value", () => {
+  it("says No data to a screen reader, not only a dash", async () => {
+    renderMap({ kpi: "mom", period: dataset.meta.periods[0] ?? "" });
+    await userEvent.click(
+      screen.getByRole("button", { name: "View map as table" }),
+    );
+    expect(screen.getAllByRole("cell", { name: "No data" })).toHaveLength(13);
   });
 });
 

@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { dataset } from "@/components/chat/chat-test-utils";
@@ -188,6 +188,16 @@ describe("MarketMapPanels keyboard", () => {
     }
   });
 
+  it("gives the label that Tab reaches the arrow-key hint, and no other", () => {
+    renderPanels();
+    const described = chips().filter((chip) =>
+      chip.hasAttribute("aria-describedby"),
+    );
+    expect(described).toHaveLength(1);
+    expect(described[0]).toHaveAttribute("tabindex", "0");
+    expect(described[0]).toHaveAccessibleDescription(/arrow keys/);
+  });
+
   it("moves west to east with the arrow keys, across both panels", async () => {
     const user = userEvent.setup();
     renderPanels();
@@ -303,6 +313,14 @@ describe("MarketMapPanels active market", () => {
   it("outlines nothing when none is active", () => {
     const { container } = renderPanels();
     expect(container.querySelectorAll("path[data-active]")).toHaveLength(0);
+  });
+
+  it("doesn't take focus when a shape is pressed", () => {
+    const { container } = renderPanels();
+    const shape = container.querySelector("path[data-market='jp']");
+    if (!shape) throw new Error("no shape for Japan");
+    // False means the press was cancelled, so the browser leaves focus alone.
+    expect(fireEvent.mouseDown(shape)).toBe(false);
   });
 
   it("keeps the shapes' links out of the tab order", () => {

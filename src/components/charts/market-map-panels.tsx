@@ -95,7 +95,8 @@ function MapPanel({
   const hatch = useHatchId();
   const active = panel.markets.find((market) => market.id === nav.activeId);
   return (
-    <div className="@container relative">
+    // Isolated, so the labels stay under the sticky header.
+    <div className="@container relative isolate">
       <svg
         data-panel
         aria-hidden="true"
@@ -105,7 +106,8 @@ function MapPanel({
         <defs>
           <HatchPattern id={hatch} />
         </defs>
-        <path d={panel.land} className="fill-sunken" />
+        {/* Not sunken, which is the same grey as the middle of the diverging colours. */}
+        <path d={panel.land} className="fill-canvas" />
         {panel.markets.map((market) => {
           const row = nav.rowsById.get(market.id);
           if (!row) return null;
@@ -117,6 +119,8 @@ function MapPanel({
                 productId: nav.productId,
               })}
               tabIndex={-1}
+              // A press would leave focus on a link nobody can see; the click still works.
+              onMouseDown={(event) => event.preventDefault()}
               className="outline-none"
               onMouseEnter={() => nav.onActive(market.id)}
               onMouseLeave={nav.onLeave}
@@ -181,6 +185,10 @@ function MapPanel({
                     productId: nav.productId,
                   })}
                   aria-label={row.name}
+                  // Screen readers often skip a list's description, so the label Tab reaches has it too.
+                  aria-describedby={
+                    market.id === nav.tabStop ? nav.hintId : undefined
+                  }
                   data-market={market.id}
                   data-step={row.step ?? "none"}
                   tabIndex={market.id === nav.tabStop ? 0 : -1}
@@ -190,7 +198,8 @@ function MapPanel({
                   onKeyDown={nav.onKeyDown}
                   onMouseEnter={() => nav.onActive(market.id)}
                   onMouseLeave={nav.onLeave}
-                  className="inline-flex min-h-6 min-w-6 items-center justify-center gap-1 rounded-control border border-line bg-surface px-1 text-caption font-medium whitespace-nowrap text-ink"
+                  // The focus ring goes inside: on a dark country it would disappear.
+                  className="inline-flex min-h-6 min-w-6 focus-visible:-outline-offset-2 items-center justify-center gap-1 rounded-control border border-line bg-surface px-1 text-caption font-medium whitespace-nowrap text-ink"
                 >
                   {row.status ? <StatusIcon status={row.status} /> : null}
                   {/* Narrow panels keep the icon, or a dot where there is no status. */}
