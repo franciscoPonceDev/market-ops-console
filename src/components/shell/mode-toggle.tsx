@@ -33,7 +33,7 @@ export function ModeToggle({ value, onChange, disabled }: ModeToggleProps) {
             value={option.value}
             checked={value === option.value}
             disabled={disabled}
-            onChange={() => onChange?.(option.value)}
+            onChange={onChange ? () => onChange(option.value) : undefined}
             className="size-4 accent-accent"
           />
           {option.label}

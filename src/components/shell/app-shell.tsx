@@ -31,7 +31,7 @@ export function AppShell({
         <main
           id="main"
           tabIndex={-1}
-          className="min-w-0 flex-1 p-4 outline-none lg:p-6"
+          className="min-w-0 flex-1 p-3 outline-none sm:p-4 lg:p-6"
         >
           {children}
         </main>

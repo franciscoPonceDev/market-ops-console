@@ -8,8 +8,8 @@ export type RegionCardMarket = {
   kpis: { revenue: number; growthPct: number; status: string };
 };
 
-const HEAD = "px-2 py-1 text-small font-medium text-muted sm:px-3";
-const CELL = "h-8 px-2 sm:px-3";
+const HEAD = "px-1 py-1 text-small font-medium text-muted sm:px-3";
+const CELL = "h-8 px-1 sm:px-3";
 
 export function RegionCard({
   region,

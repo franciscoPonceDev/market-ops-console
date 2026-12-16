@@ -20,7 +20,9 @@ export function PeriodPicker({
       <select
         value={value}
         disabled={disabled}
-        onChange={(event) => onChange?.(event.target.value)}
+        onChange={
+          onChange ? (event) => onChange(event.target.value) : undefined
+        }
         className="min-h-8 rounded-control border border-control bg-surface px-2 text-body text-ink disabled:cursor-not-allowed disabled:text-muted"
       >
         {newestFirst.map((period) => (
