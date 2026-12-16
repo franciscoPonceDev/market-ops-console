@@ -8,7 +8,7 @@ import {
 import { cn } from "@/lib/cn";
 import { isStatus, type Status } from "@/lib/status";
 
-type Presentation = { label: string; Icon: LucideIcon; className: string };
+export type Presentation = { label: string; Icon: LucideIcon; className: string };
 
 const PRESENTATION: Record<Status | "unknown", Presentation> = {
   on_track: {
@@ -29,9 +29,13 @@ const PRESENTATION: Record<Status | "unknown", Presentation> = {
   unknown: { label: "Unknown", Icon: CircleHelp, className: "text-muted" },
 };
 
+/** The label, icon and colours of a status, shared with the map. Anything unrecognised is "Unknown". */
+export function presentationFor(status: string): Presentation {
+  return PRESENTATION[isStatus(status) ? status : "unknown"];
+}
+
 export function StatusPill({ status }: { status: string }) {
-  const { label, Icon, className } =
-    PRESENTATION[isStatus(status) ? status : "unknown"];
+  const { label, Icon, className } = presentationFor(status);
   return (
     <span
       className={cn(
