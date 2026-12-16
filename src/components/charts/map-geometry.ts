@@ -20,6 +20,15 @@ const ISO_NUMERIC: Record<string, string> = {
   MEX: "484",
 };
 
+/**
+ * Where a centroid would put two chips on top of each other, the label is
+ * nudged, in points of the panel. Found by measuring the world panel at 1280px.
+ * Japan sits right beside China.
+ */
+const LABEL_NUDGE: Record<string, { x: number; y: number }> = {
+  JPN: { x: 5, y: 5 },
+};
+
 /** Room around the framed shapes for labels, as a share of the panel. */
 const PAD_X = 0.06;
 const PAD_Y = 0.1;
@@ -94,7 +103,7 @@ function shapeOf(iso3: string): Shape | undefined {
 function located(markets: MapMarket[]) {
   return markets.flatMap((market) => {
     const shape = shapeOf(market.iso3);
-    return shape ? [{ id: market.id, shape }] : [];
+    return shape ? [{ id: market.id, iso3: market.iso3, shape }] : [];
   });
 }
 
@@ -140,7 +149,8 @@ export function buildPanel(
     width,
     height,
     land: path(land) ?? "",
-    markets: found.flatMap(({ id, shape }) => {
+    markets: found.flatMap(({ id, iso3, shape }) => {
+      const nudge = LABEL_NUDGE[iso3];
       const d = path(shape.country);
       const [x, y] = path.centroid(shape.largest);
       const [[x0, y0], [x1, y1]] = path.bounds(shape.largest);
@@ -149,8 +159,8 @@ export function buildPanel(
         {
           id,
           d,
-          x: (x / width) * 100,
-          y: (y / height) * 100,
+          x: (x / width) * 100 + (nudge?.x ?? 0),
+          y: (y / height) * 100 + (nudge?.y ?? 0),
           box: { x: x0, y: y0, width: x1 - x0, height: y1 - y0 },
         },
       ];

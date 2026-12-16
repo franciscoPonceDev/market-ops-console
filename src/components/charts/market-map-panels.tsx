@@ -274,7 +274,7 @@ export default function MarketMapPanels({
   const insetPanel = hasInset ? panelFor(inset, INSET_SIZE) : null;
   return (
     <div className="@container flex flex-col gap-2">
-      <p id={hintId} className="sr-only">
+      <p id={hintId} hidden>
         {HINT}
       </p>
       <div className={hasInset ? PANELS_WITH_INSET : undefined}>
