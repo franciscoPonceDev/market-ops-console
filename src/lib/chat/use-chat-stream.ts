@@ -97,7 +97,7 @@ export function useChatStream() {
   // Set while an answer is in progress. A ref, so two quick asks can't both start.
   const active = useRef<AbortController | null>(null);
 
-  const run = useCallback(async (question: string, replacesLast = false) => {
+  const run = async (question: string, replacesLast = false) => {
     if (active.current) return;
     const own = new AbortController();
     active.current = own;
@@ -109,16 +109,14 @@ export function useChatStream() {
         active.current = null;
       dispatch({ type: "received", id, event });
     }
-  }, []);
+  };
 
-  const ask = useCallback(
-    (input: string) => {
-      const question = input.trim();
-      if (question) void run(question);
-    },
-    [run],
-  );
+  const ask = (input: string) => {
+    const question = input.trim();
+    if (question) void run(question);
+  };
 
+  // Stable, because the effect below would stop the answer each time it changed.
   const stop = useCallback(() => {
     active.current?.abort();
     active.current = null;
@@ -126,14 +124,14 @@ export function useChatStream() {
   }, []);
 
   const last = turns.at(-1);
-  const failedQuestion = last?.status === "error" ? last.question : null;
-  const retry = useCallback(() => {
-    if (failedQuestion !== null) void run(failedQuestion, true);
-  }, [run, failedQuestion]);
+  const retry = () => {
+    if (last?.status === "error") void run(last.question, true);
+  };
 
   // On unmount, and when Next hides the page but keeps its state.
   useEffect(() => stop, [stop]);
 
   const status: ChatStatus = last?.status ?? "idle";
-  return { turns, status, ask, stop, retry };
+  const busy = last !== undefined && isInProgress(last);
+  return { turns, status, busy, ask, stop, retry };
 }

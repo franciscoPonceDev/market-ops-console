@@ -1,4 +1,5 @@
 import type { Turn } from "@/lib/chat/use-chat-stream";
+import { LEVELS } from "./confidence";
 
 const sources = (count: number) =>
   count === 0
@@ -20,8 +21,6 @@ export function announcement(turn: Turn | undefined): string {
     case "done":
       return turn.kind === "abstain"
         ? "Can't answer from this data."
-        : `Answer ready. ${CONFIDENCE[turn.confidence]} confidence. ${sources(turn.citations.length)}`;
+        : `Answer ready. ${LEVELS[turn.confidence].label}. ${sources(turn.citations.length)}`;
   }
 }
-
-const CONFIDENCE = { high: "High", medium: "Medium", low: "Low" } as const;

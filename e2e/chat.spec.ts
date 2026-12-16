@@ -244,13 +244,7 @@ test.describe("following the stream", () => {
     await page.goto("/");
     await ask(page, "Give me a full summary");
 
-    await expect
-      .poll(
-        async () =>
-          (await conversation(page).evaluate((el) => el.scrollTop)) > 0,
-        SLOW,
-      )
-      .toBe(true);
+    await expect.poll(async () => (await scrollTop(page)) > 0, SLOW).toBe(true);
     await expect.poll(() => gapToBottom(page), SLOW).toBeLessThanOrEqual(2);
 
     const before = await conversation(page).evaluate((el) => {
@@ -260,19 +254,13 @@ test.describe("following the stream", () => {
     await expect
       .poll(() => conversation(page).evaluate((el) => el.scrollHeight), SLOW)
       .toBeGreaterThan(before);
-    expect(await conversation(page).evaluate((el) => el.scrollTop)).toBe(0);
+    expect(await scrollTop(page)).toBe(0);
 
     await expect(page.getByRole("button", { name: "Send" })).toBeVisible(SLOW);
-    expect(await conversation(page).evaluate((el) => el.scrollTop)).toBe(0);
+    expect(await scrollTop(page)).toBe(0);
 
     await ask(page, "Give me a full summary");
-    await expect
-      .poll(
-        async () =>
-          (await conversation(page).evaluate((el) => el.scrollTop)) > 0,
-        SLOW,
-      )
-      .toBe(true);
+    await expect.poll(async () => (await scrollTop(page)) > 0, SLOW).toBe(true);
     await expect.poll(() => gapToBottom(page), SLOW).toBeLessThanOrEqual(2);
   });
 });

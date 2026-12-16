@@ -8,24 +8,26 @@ import type { DoneEvent } from "@/lib/schemas/chat";
 
 type Level = DoneEvent["confidence"];
 
-const LEVELS: Record<Level, { label: string; line: string; Icon: LucideIcon }> =
-  {
-    high: {
-      label: "High confidence",
-      line: "The assistant rates this well supported by the data.",
-      Icon: ShieldCheck,
-    },
-    medium: {
-      label: "Medium confidence",
-      line: "The assistant rates this partly supported. Check the sources.",
-      Icon: Shield,
-    },
-    low: {
-      label: "Low confidence",
-      line: "The assistant rates this weakly supported. Check it before acting.",
-      Icon: ShieldAlert,
-    },
-  };
+export const LEVELS: Record<
+  Level,
+  { label: string; line: string; Icon: LucideIcon }
+> = {
+  high: {
+    label: "High confidence",
+    line: "The assistant rates this well supported by the data.",
+    Icon: ShieldCheck,
+  },
+  medium: {
+    label: "Medium confidence",
+    line: "The assistant rates this partly supported. Check the sources.",
+    Icon: Shield,
+  },
+  low: {
+    label: "Low confidence",
+    line: "The assistant rates this weakly supported. Check it before acting.",
+    Icon: ShieldAlert,
+  },
+};
 
 export function Confidence({ level }: { level: Level }) {
   const { label, line, Icon } = LEVELS[level];
