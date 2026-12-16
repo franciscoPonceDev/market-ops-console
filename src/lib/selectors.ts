@@ -58,10 +58,10 @@ export type Totals = Sums & {
   attainmentPct: number | null;
 };
 
-const ratioPct = (value: number, base: number | undefined) =>
+export const ratioPct = (value: number, base: number | undefined) =>
   base ? (value / base) * 100 : null;
 
-const changePct = (value: number, base: number | undefined) =>
+export const changePct = (value: number, base: number | undefined) =>
   base ? (value / base - 1) * 100 : null;
 
 // The schema guarantees a complete series, so a matching node has every period.
