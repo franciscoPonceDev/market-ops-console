@@ -8,7 +8,11 @@ import {
 import { cn } from "@/lib/cn";
 import { isStatus, type Status } from "@/lib/status";
 
-export type Presentation = { label: string; Icon: LucideIcon; className: string };
+export type Presentation = {
+  label: string;
+  Icon: LucideIcon;
+  className: string;
+};
 
 const PRESENTATION: Record<Status | "unknown", Presentation> = {
   on_track: {

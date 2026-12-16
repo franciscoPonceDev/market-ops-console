@@ -2,6 +2,7 @@
 
 import { createSerializer } from "nuqs";
 import { useEffect, useRef } from "react";
+import { MarketMap } from "@/components/charts/market-map";
 import { MarketsOverview } from "@/components/markets/markets-overview";
 import { ProductsTable } from "@/components/markets/products-table";
 import { DrillBreadcrumb } from "@/components/shell/drill-breadcrumb";
@@ -102,12 +103,22 @@ export function Dashboard({ dataset }: { dataset: Dataset }) {
           />
         </>
       ) : (
-        <MarketsOverview
-          dataset={dataset}
-          period={view.period}
-          node={view.node}
-          hrefFor={hrefFor}
-        />
+        <>
+          <MarketMap
+            dataset={dataset}
+            node={view.node}
+            period={view.period}
+            kpi={kpi}
+            hrefFor={hrefFor}
+            onSelectKpi={(next) => void setParams({ kpi: next })}
+          />
+          <MarketsOverview
+            dataset={dataset}
+            period={view.period}
+            node={view.node}
+            hrefFor={hrefFor}
+          />
+        </>
       )}
     </div>
   );
