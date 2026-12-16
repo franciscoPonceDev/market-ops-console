@@ -110,10 +110,7 @@ describe("non-text contrast (3:1)", () => {
   }
 });
 
-const dataSteps = [
-  ...[1, 2, 3, 4, 5].map((n) => `seq-${n}`),
-  ...[1, 2, 3, 4, 5, 6, 7].map((n) => `div-${n}`),
-];
+const dataSteps = [...steps("seq", 5), ...steps("div", 7)];
 
 describe("text on data steps (4.5:1)", () => {
   for (const theme of themes) {

@@ -1,10 +1,6 @@
 import preview from "../../../.storybook/preview";
-import data from "@/data/data.json";
-import { MarketsOverview } from "@/components/markets/markets-overview";
 import { AppHeader } from "./app-header";
 import { AppShell } from "./app-shell";
-import { ModeToggle } from "./mode-toggle";
-import { PeriodPicker } from "./period-picker";
 
 const meta = preview.meta({
   title: "Shell/App shell",
@@ -12,24 +8,10 @@ const meta = preview.meta({
   parameters: { layout: "fullscreen" },
 });
 
+// Layout only; App/Home shows the full page.
 export const Default = meta.story({
   args: {
-    header: (
-      <AppHeader>
-        <PeriodPicker
-          periods={data.meta.periods}
-          value={data.meta.latestPeriod}
-          disabled
-        />
-        <ModeToggle value="executive" disabled />
-      </AppHeader>
-    ),
-    children: (
-      <MarketsOverview
-        regions={data.regions}
-        markets={data.markets}
-        period={data.meta.latestPeriod}
-      />
-    ),
+    header: <AppHeader />,
+    children: <p>Main content</p>,
   },
 });

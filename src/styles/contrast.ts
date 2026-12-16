@@ -37,12 +37,9 @@ function toLinearRgb(hex: string): Rgb {
   return [toLinear(r), toLinear(g), toLinear(b)];
 }
 
-function luminanceOf([r, g, b]: Rgb): number {
+function relativeLuminance(hex: string): number {
+  const [r, g, b] = toLinearRgb(hex);
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
-
-export function relativeLuminance(hex: string): number {
-  return luminanceOf(toLinearRgb(hex));
 }
 
 /** WCAG 2 contrast ratio, between 1 and 21. */

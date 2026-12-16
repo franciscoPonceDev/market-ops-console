@@ -8,6 +8,13 @@ async function activeId(page: Page): Promise<string> {
   return page.evaluate(() => document.activeElement?.id ?? "");
 }
 
+async function resizeHandle(page: Page) {
+  const handle = page.getByRole("separator", { name: "Resize assistant" });
+  const box = await handle.boundingBox();
+  if (!box) throw new Error("handle has no box");
+  return { handle, box };
+}
+
 test.describe("skip links", () => {
   test("the first two Tab stops are the skip links and each moves focus to its target", async ({
     page,
@@ -73,13 +80,11 @@ test.describe("resizing", () => {
     page,
   }) => {
     await page.goto("/");
-    const handle = page.getByRole("separator", { name: "Resize assistant" });
+    const { handle, box } = await resizeHandle(page);
     const aside = page.getByRole("complementary", { name: "Assistant" });
     const widthOf = async () => (await aside.boundingBox())?.width ?? 0;
 
     expect(await widthOf()).toBeCloseTo(360, 0);
-    const box = await handle.boundingBox();
-    if (!box) throw new Error("handle has no box");
     const x = box.x + box.width / 2;
     const y = box.y + box.height / 2;
     // The panel ends at the viewport edge, so its width is the distance from the pointer to it.
@@ -108,9 +113,7 @@ test.describe("resizing", () => {
     page,
   }) => {
     await page.goto("/");
-    const handle = page.getByRole("separator", { name: "Resize assistant" });
-    const box = await handle.boundingBox();
-    if (!box) throw new Error("handle has no box");
+    const { handle, box } = await resizeHandle(page);
     const x = box.x + 2;
     const y = box.y + box.height / 2;
     await page.mouse.move(x, y);
@@ -127,9 +130,7 @@ test.describe("resizing", () => {
       page,
     }) => {
       await page.goto("/");
-      const handle = page.getByRole("separator", { name: "Resize assistant" });
-      const box = await handle.boundingBox();
-      if (!box) throw new Error("handle has no box");
+      const { handle, box } = await resizeHandle(page);
       const x = box.x + box.width / 2;
       const y = box.y + box.height / 2;
       await page.mouse.move(x, y);

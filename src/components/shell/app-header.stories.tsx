@@ -14,12 +14,12 @@ const meta = preview.meta({
 export const Default = meta.story({
   render: () => (
     <AppHeader>
+      <ModeToggle value="executive" disabled />
       <PeriodPicker
         periods={data.meta.periods}
         value={data.meta.latestPeriod}
         disabled
       />
-      <ModeToggle value="executive" disabled />
     </AppHeader>
   ),
 });

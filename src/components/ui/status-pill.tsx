@@ -29,23 +29,13 @@ const PRESENTATION: Record<Status | "unknown", Presentation> = {
   unknown: { label: "Unknown", Icon: CircleHelp, className: "text-muted" },
 };
 
-export function StatusPill({
-  status,
-  className,
-}: {
-  status: string;
-  className?: string;
-}) {
-  const {
-    label,
-    Icon,
-    className: tone,
-  } = PRESENTATION[isStatus(status) ? status : "unknown"];
+export function StatusPill({ status }: { status: string }) {
+  const { label, Icon, className } =
+    PRESENTATION[isStatus(status) ? status : "unknown"];
   return (
     <span
       className={cn(
         "inline-flex items-center gap-1 align-middle text-small font-medium",
-        tone,
         className,
       )}
     >

@@ -98,6 +98,21 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+function Ramp({ steps }: { steps: RampStep[] }) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      {steps.map((step) => (
+        <div
+          key={step.name}
+          className={`${step.swatch} ${step.text} flex h-16 w-28 items-end rounded-control p-2 text-caption font-medium`}
+        >
+          {step.name} / {step.text}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function TokenSheet() {
   return (
     <div className="flex flex-col gap-8 p-6">
@@ -200,29 +215,11 @@ function TokenSheet() {
       </Section>
 
       <Section title="Sequential ramp">
-        <div className="flex flex-wrap gap-2">
-          {SEQUENTIAL.map((step) => (
-            <div
-              key={step.name}
-              className={`${step.swatch} ${step.text} flex h-16 w-28 items-end rounded-control p-2 text-caption font-medium`}
-            >
-              {step.name} / {step.text}
-            </div>
-          ))}
-        </div>
+        <Ramp steps={SEQUENTIAL} />
       </Section>
 
       <Section title="Diverging ramp">
-        <div className="flex flex-wrap gap-2">
-          {DIVERGING.map((step) => (
-            <div
-              key={step.name}
-              className={`${step.swatch} ${step.text} flex h-16 w-28 items-end rounded-control p-2 text-caption font-medium`}
-            >
-              {step.name} / {step.text}
-            </div>
-          ))}
-        </div>
+        <Ramp steps={DIVERGING} />
       </Section>
 
       <Section title="Type scale">
