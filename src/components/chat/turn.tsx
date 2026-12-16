@@ -1,10 +1,11 @@
 import { memo } from "react";
+import { Info, TriangleAlert } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { AiSurface } from "@/components/ui/ai-surface";
+import { formatPeriod } from "@/lib/format";
 import type { Dataset } from "@/lib/schemas/dataset";
 import type { Turn as TurnData } from "@/lib/chat/use-chat-stream";
-import { TriangleAlert } from "lucide-react";
 import { Confidence } from "./confidence";
 
 const paragraphsOf = (text: string) =>
@@ -31,6 +32,7 @@ function SurfaceFooter({ turn }: { turn: TurnData }) {
         </Badge>
       );
     case "done":
+      if (turn.kind === "abstain") return null;
       return (
         <>
           {turn.kind === "low_confidence" ? <DirectionalBanner /> : null}
@@ -71,6 +73,26 @@ function Answer({ turn }: { turn: TurnData }) {
   );
 }
 
+function AbstainNotice({ dataset }: { dataset: Dataset }) {
+  const { periods, latestPeriod } = dataset.meta;
+  const first = formatPeriod(periods[0] ?? latestPeriod);
+  return (
+    <div className="flex flex-col gap-1 rounded-card border border-line bg-sunken p-4">
+      <h4 className="flex items-center gap-2 text-body font-semibold text-ink">
+        <Info aria-hidden="true" className="size-4 shrink-0" />
+        {"Can't answer from this data"}
+      </h4>
+      <p className="text-body text-muted">
+        The data covers {first} to {formatPeriod(latestPeriod)}.
+      </p>
+    </div>
+  );
+}
+
+function Sources() {
+  return <p className="text-body text-muted">No sources cited.</p>;
+}
+
 function ErrorCard({
   message,
   onRetry,
@@ -92,6 +114,7 @@ function ErrorCard({
 /** What sits under the AI surface, outside it. */
 function Aftermath({
   turn,
+  dataset,
   onRetry,
 }: {
   turn: TurnData;
@@ -109,6 +132,12 @@ function Aftermath({
       );
     case "error":
       return <ErrorCard message={turn.message} onRetry={onRetry} />;
+    case "done":
+      return turn.kind === "abstain" ? (
+        <AbstainNotice dataset={dataset} />
+      ) : (
+        <Sources />
+      );
     default:
       return null;
   }

@@ -2,6 +2,7 @@ import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import {
   ask,
+  dataset,
   done,
   renderChat,
   token,
@@ -68,5 +69,63 @@ describe("Low-confidence banner", () => {
     );
     const surface = screen.getAllByText("AI-generated")[1]?.parentElement;
     expect(surface).toContainElement(banner);
+  });
+});
+
+describe("No sources", () => {
+  it.each(["normal", "low_confidence"] as const)(
+    "says so for a %s answer without citations, outside the AI surface",
+    async (kind) => {
+      const { user } = renderChat();
+      await ask(user, "Q");
+      (await exchange()).send(token("Text."), done({ kind }));
+      const note = await screen.findByText("No sources cited.");
+      expect(
+        screen.getByText("AI-generated").parentElement,
+      ).not.toContainElement(note);
+    },
+  );
+});
+
+describe("Abstain", () => {
+  it("keeps the text in the AI surface and adds a notice built from the dataset's periods", async () => {
+    const shifted = {
+      ...dataset,
+      meta: {
+        ...dataset.meta,
+        periods: ["2023-01", "2023-02"],
+        latestPeriod: "2023-02",
+      },
+    };
+    const { user } = renderChat(shifted);
+    await ask(user, "Q");
+    (await exchange()).send(
+      token("I can't answer that."),
+      done({ kind: "abstain", confidence: "low" }),
+    );
+
+    const heading = await screen.findByRole("heading", {
+      name: "Can't answer from this data",
+    });
+    expect(
+      screen.getByText("The data covers Jan 2023 to Feb 2023."),
+    ).toBeVisible();
+    const surface = screen.getByText("AI-generated").parentElement;
+    expect(surface).toContainElement(screen.getByText("I can't answer that."));
+    expect(surface).not.toContainElement(heading);
+    expect(screen.queryByText(/confidence/i)).toBeNull();
+    expect(screen.queryByText("No sources cited.")).toBeNull();
+  });
+
+  it("names the real dataset's range", async () => {
+    const { user } = renderChat();
+    await ask(user, "Q");
+    (await exchange()).send(
+      token("No."),
+      done({ kind: "abstain", confidence: "low" }),
+    );
+    expect(
+      await screen.findByText("The data covers Jun 2024 to May 2026."),
+    ).toBeVisible();
   });
 });
