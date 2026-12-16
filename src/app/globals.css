@@ -76,6 +76,9 @@
   --motion-fast: 120ms;
   --motion-base: 200ms;
   --motion-ease: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Sticky header on lg; the assistant panel sits right below it */
+  --header-h: 3.5rem;
 }
 
 :root[data-theme="light"] {
@@ -172,6 +175,12 @@
 }
 
 @layer base {
+  @media (min-width: 64rem) {
+    html {
+      scroll-padding-top: var(--header-h);
+    }
+  }
+
   :focus-visible {
     outline: 2px solid var(--focus);
     outline-offset: 2px;

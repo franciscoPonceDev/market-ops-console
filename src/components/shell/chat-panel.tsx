@@ -65,7 +65,7 @@ export function ChatPanel({
       aria-label="Assistant"
       style={{ "--panel-w": `${width}px` }}
       className={cn(
-        "relative flex shrink-0 flex-col gap-3 border-t border-line bg-surface p-4 outline-none lg:sticky lg:top-0 lg:h-screen lg:self-start lg:border-t-0",
+        "relative flex shrink-0 flex-col gap-3 border-t border-line bg-surface p-4 outline-none lg:sticky lg:top-(--header-h) lg:h-[calc(100dvh-var(--header-h))] lg:self-start lg:border-t-0",
         collapsed
           ? "lg:w-14 lg:items-center lg:border-l lg:px-2"
           : "lg:w-(--panel-w)",
