@@ -34,7 +34,7 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:stories
       - run: pnpm build
-      # webServer in playwright.config.ts builds and starts the app (reuse is off when CI=true)
+      # with CI=true, playwright.config.ts only starts the server built above
       - run: pnpm e2e
       - uses: actions/upload-artifact@v4
         if: failure()
