@@ -32,3 +32,39 @@ describe("Chat empty state", () => {
     expect((await exchange()).question).toBe(SUGGESTIONS[1]);
   });
 });
+
+describe("Chat composer", () => {
+  it("asks on Enter, clears the input and shows the question as a heading", async () => {
+    const user = userEvent.setup();
+    render(<Chat />);
+    const input = screen.getByRole("textbox", {
+      name: "Ask about the portfolio",
+    });
+    await user.type(input, "Why did Germany dip?{Enter}");
+
+    expect((await exchange()).question).toBe("Why did Germany dip?");
+    expect(input).toHaveValue("");
+    expect(
+      screen.getByRole("heading", { level: 3, name: "Why did Germany dip?" }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("list", { name: "Suggested questions" }),
+    ).toBeNull();
+  });
+
+  it("ignores blank input", async () => {
+    const user = userEvent.setup();
+    render(<Chat />);
+    const input = screen.getByRole("textbox", {
+      name: "Ask about the portfolio",
+    });
+    await user.type(input, "   {Enter}");
+    await user.click(screen.getByRole("button", { name: "Send" }));
+
+    expect(chat.exchanges).toHaveLength(0);
+    expect(screen.queryByRole("heading", { level: 3 })).toBeNull();
+    expect(
+      screen.getByRole("list", { name: "Suggested questions" }),
+    ).toBeVisible();
+  });
+});

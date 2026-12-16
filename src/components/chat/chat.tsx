@@ -1,6 +1,8 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { Composer } from "./composer";
+import { Turn } from "./turn";
 import { SUGGESTIONS } from "@/lib/chat/suggestions";
 import { useChatStream } from "@/lib/chat/use-chat-stream";
 
@@ -38,8 +40,11 @@ export function Chat() {
               ))}
             </ul>
           </div>
-        ) : null}
+        ) : (
+          turns.map((turn) => <Turn key={turn.id} turn={turn} />)
+        )}
       </div>
+      <Composer onAsk={ask} />
     </div>
   );
 }
