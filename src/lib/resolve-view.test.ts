@@ -41,10 +41,17 @@ describe("resolveView", () => {
     });
   });
 
-  it("lets a market win over a conflicting region", () => {
+  it("lets a market win over a conflicting region, and names the region", () => {
     expect(view({ region: "apac", market: "de" })).toMatchObject({
       node: { marketId: "de" },
       level: "market",
+      ignored: [{ param: "region", value: "apac" }],
+    });
+  });
+
+  it("says nothing about a region the market is in", () => {
+    expect(view({ region: "eu", market: "de" })).toMatchObject({
+      node: { marketId: "de" },
       ignored: [],
     });
   });

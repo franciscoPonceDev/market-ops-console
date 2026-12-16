@@ -36,13 +36,17 @@ export function resolveView(
     market,
     dataset.markets.some((m) => m.id === market),
   );
-  const knownRegionId = check(
+  const marketRegionId = dataset.markets.find(
+    (m) => m.id === marketId,
+  )?.regionId;
+  const validRegionId = check(
     "region",
     region,
-    dataset.regions.some((r) => r.id === region),
+    dataset.regions.some((r) => r.id === region) &&
+      (!marketRegionId || marketRegionId === region),
   );
-  // A market implies its region, so a known region next to one is dropped without a note, even when it's another region.
-  const regionId = marketId ? undefined : knownRegionId;
+  // A market implies its region, so its own region is redundant and dropped without a note. Another region is named as ignored.
+  const regionId = marketId ? undefined : validRegionId;
   const productId = check(
     "product",
     product,
