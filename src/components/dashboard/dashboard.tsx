@@ -51,7 +51,7 @@ export function Dashboard({ dataset }: { dataset: Dataset }) {
   const hrefFor = (node: Node) =>
     selectionHref({ ...node, period: view.period }, current);
   const { marketId, productId } = view.node;
-  // A heat map cell links to its market in its own month. The React Compiler keeps this function the same while the URL is, so the grid's rows keep their memo.
+  // A heat map cell links to its market in its own month.
   const hrefAt = (cellMarketId: string, cellPeriod: string) =>
     selectionHref(
       { marketId: cellMarketId, productId, period: cellPeriod },

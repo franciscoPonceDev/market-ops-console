@@ -41,10 +41,10 @@ function parseCell(value: string | null | undefined): HeatCellRef | null {
 
 const monthOf = (period: string) => formatPeriod(period).split(" ")[0];
 
-/** A market's name, with its status where one applies. The icon's space is kept either way, so a month change doesn't shift the grid. */
 /** Text for screen readers only. Not `sr-only`: its text runs out of its 1px box, which the e2e spill check reports. */
 export const READER_ONLY = "block h-0 overflow-hidden";
 
+/** A market's name, with its status where one applies. The icon's space is kept either way, so a month change doesn't shift the grid. */
 function MarketName({
   row,
   showStatus,
@@ -101,14 +101,15 @@ const Row = memo(function Row({
     <tr>
       <th
         scope="row"
-        className="sticky left-0 z-10 w-32 min-w-32 max-w-32 bg-surface px-1 text-left text-small font-medium text-ink"
+        className="sticky left-0 z-10 w-24 max-w-24 min-w-24 sm:w-32 sm:max-w-32 sm:min-w-32 bg-surface px-1 text-left text-small font-medium text-ink"
       >
         <MarketName row={row} showStatus={showStatus} />
       </th>
       {row.cells.map((cell) => {
         const at = { marketId: row.id, period: cell.period };
         return (
-          <td key={cell.period} className="p-0">
+          // A set height lets the link fill a row made taller by a wrapped name.
+          <td key={cell.period} className="h-px p-0">
             <InPlaceLink
               href={hrefAt(row.id, cell.period)}
               aria-label={cell.name}
@@ -119,7 +120,7 @@ const Row = memo(function Row({
               onBlur={onBlurCell}
               onMouseEnter={() => onEnter(at)}
               onMouseLeave={onLeave}
-              className={`relative flex h-6 min-w-7 items-center justify-center text-small font-medium whitespace-nowrap forced-color-adjust-none hover:outline-2 hover:-outline-offset-2 hover:outline-ink focus-visible:ring-4 focus-visible:ring-surface focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus focus-visible:ring-inset ${
+              className={`relative flex h-full min-h-6 min-w-7 items-center justify-center text-small font-medium whitespace-nowrap forced-color-adjust-none hover:outline-2 hover:-outline-offset-2 hover:outline-ink focus-visible:ring-4 focus-visible:ring-surface focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus focus-visible:ring-inset ${
                 cell.step === null
                   ? "text-ink"
                   : `${swatchClass(ramp, cell.step)} ${textClass(ramp, cell.step)}`
@@ -277,7 +278,7 @@ export function HeatMapGrid({
     <div
       ref={scroller}
       data-scroll-x
-      className="isolate overflow-x-auto scroll-pl-32"
+      className="isolate overflow-x-auto scroll-pl-24 sm:scroll-pl-32"
     >
       {/* The hatch is defined once here, for every empty cell. */}
       <svg aria-hidden="true" focusable="false" className="absolute size-0">
@@ -300,7 +301,7 @@ export function HeatMapGrid({
             <th
               scope="col"
               rowSpan={2}
-              className="sticky left-0 z-10 w-32 min-w-32 bg-surface"
+              className="sticky left-0 z-10 w-24 min-w-24 sm:w-32 sm:min-w-32 bg-surface"
             >
               <span className={READER_ONLY}>Market</span>
             </th>
