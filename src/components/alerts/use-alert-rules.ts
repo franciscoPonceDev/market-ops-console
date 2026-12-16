@@ -1,13 +1,17 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { breaches } from "@/lib/alerts";
 import { alertSettingsSchema, type AlertRule } from "@/lib/schemas/alerts";
 import type { Dataset } from "@/lib/schemas/dataset";
 
 export const ALERT_RULES_KEY = ["alert-rules"];
 
-export function useAlertRules(dataset: Dataset) {
+export function useAlertRules<T = AlertRule[]>(
+  dataset: Dataset,
+  select?: (rules: AlertRule[]) => T,
+) {
   return useQuery({
+    select,
     queryKey: ALERT_RULES_KEY,
     queryFn: async ({ signal }) => {
       const res = await fetch("/api/alerts", { signal });
@@ -51,21 +55,29 @@ export function useSaveAlertRules() {
   });
 }
 
-const NO_FLAGS: ReadonlyMap<string, AlertRule["severity"]> = new Map();
+type Severity = AlertRule["severity"];
 
-/** The worst severity of each market breaching a saved rule. The same empty map while none does, so charts don't redraw. */
+const NO_FLAGS: ReadonlyMap<string, Severity> = new Map();
+
+/** The worst severity of each market breaching a saved rule. Its reader redraws only when the flags change. */
 export function useAlertFlags(
   dataset: Dataset,
-  view: { period: string; productId?: string },
-): ReadonlyMap<string, AlertRule["severity"]> {
-  const { data: rules } = useAlertRules(dataset);
-  const { period, productId } = view;
-  return useMemo(() => {
-    if (!rules?.length) return NO_FLAGS;
-    const found = breaches(dataset, rules, { period, productId });
-    if (found.size === 0) return NO_FLAGS;
-    return new Map(
-      [...found].map(([id, own]) => [id, own[0]?.rule.severity ?? "warning"]),
-    );
-  }, [dataset, rules, period, productId]);
+  { period, productId }: { period: string; productId?: string },
+): ReadonlyMap<string, Severity> {
+  // A plain object, so an unchanged result keeps its identity; undefined, as while loading, when nothing breaches.
+  const select = useCallback(
+    (rules: AlertRule[]) => {
+      const found = breaches(dataset, rules, { period, productId });
+      if (found.size === 0) return undefined;
+      return Object.fromEntries(
+        [...found].map(([id, own]) => [id, own[0]?.rule.severity ?? "warning"]),
+      );
+    },
+    [dataset, period, productId],
+  );
+  const { data } = useAlertRules(dataset, select);
+  return useMemo(
+    () => (data ? new Map(Object.entries(data)) : NO_FLAGS),
+    [data],
+  );
 }
