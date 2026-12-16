@@ -21,3 +21,5 @@ Next was the map: markets coloured by the chosen KPI, with status icons and arro
 Then the radar: up to five regions or markets compared on the same KPIs, with the picks in the URL. The plan wanted keyboard-reachable points, but radio buttons that show the real figures turned out simpler. AI built it test-first and still drew the markers in the wrong colour, and review caught a link that wiped the comparison. Both have tests now.
 
 Last was the heat map: every market over 24 months, with marks from −−− to +++ so it doesn't rely on colour. Clicking a cell opens that market and month, which was planned for Phase 7. AI built it test-first and every check passed, but the focus ring was hidden on cells without data, and a resting mouse could take the caption from the arrow keys. Reviews caught both, and they have tests now.
+
+Phase 7 was the analyst table, all 1,560 rows with only the ones in view drawn, plus a top risks card for executives, computed and not AI. AI built it and the checks passed, but review found Market sorting from Z first and top risks flagging a market that rounds to exactly on forecast. Both have tests now.
