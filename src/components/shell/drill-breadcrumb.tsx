@@ -1,5 +1,6 @@
-import Link from "next/link";
 import { ChevronRight } from "lucide-react";
+import { InPlaceLink } from "@/components/ui/in-place-link";
+import { TEXT_LINK } from "@/components/ui/text-link";
 
 export type BreadcrumbItem = { label: string; href?: string };
 
@@ -19,12 +20,9 @@ export function DrillBreadcrumb({ items }: { items: BreadcrumbItem[] }) {
                   {item.label}
                 </span>
               ) : (
-                <Link
-                  href={item.href}
-                  className="rounded-control text-accent underline"
-                >
+                <InPlaceLink href={item.href} className={TEXT_LINK}>
                   {item.label}
-                </Link>
+                </InPlaceLink>
               )}
               {isLast ? null : (
                 <ChevronRight
