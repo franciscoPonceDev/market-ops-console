@@ -1,6 +1,11 @@
 import { Button } from "@/components/ui/button";
 
-/** The result of the last save, after the form and held to the bottom of the screen while the card is in view, so it never covers Save. It stays until dismissed or the next save. */
+// Outside the component, so it runs when a message appears and not on every redraw.
+function reveal(element: HTMLElement | null) {
+  element?.scrollIntoView({ block: "nearest" });
+}
+
+/** The result of the last save, below the form so it covers nothing, and scrolled into view. It stays until dismissed or the next save. */
 export function SaveMessage({
   status,
   onDismiss,
@@ -16,18 +21,18 @@ export function SaveMessage({
     </Button>
   );
   return (
-    <div className="sticky bottom-3 z-10 max-w-full">
+    <div className="max-w-full">
       {/* Always present, so a later success is announced. Not role="status": the dashboard has one for view changes. */}
       <div aria-live="polite">
         {status === "success" ? (
-          <div className={box}>
+          <div ref={reveal} className={box}>
             <p>Alert rules saved.</p>
             {dismiss}
           </div>
         ) : null}
       </div>
       {status === "error" ? (
-        <div role="alert" className={box}>
+        <div ref={reveal} role="alert" className={box}>
           <p>
             Couldn’t save. The flags show the last saved rules; your edits are
             still in the form.

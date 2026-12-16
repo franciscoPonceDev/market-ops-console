@@ -1,4 +1,7 @@
+import { onlineManager } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
+import { onTestFinished } from "vitest";
 import { dataset } from "@/components/chat/chat-test-utils";
 import type { AlertRule } from "@/lib/schemas/alerts";
 import type { Node } from "@/lib/selectors";
@@ -20,6 +23,13 @@ export function useAlertsApi(rules: AlertRule[] = []) {
   const api = alertsApi(rules);
   server.use(...api.handlers);
   return api;
+}
+
+/** The browser reports no connection, and every request fails. */
+export function goOffline() {
+  onlineManager.setOnline(false);
+  onTestFinished(() => onlineManager.setOnline(true));
+  server.use(http.all("*/api/alerts", () => HttpResponse.error()));
 }
 
 export function renderPanel({

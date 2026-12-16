@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { dataset } from "@/components/chat/chat-test-utils";
@@ -89,5 +89,59 @@ describe("AlertForm validation", () => {
       "Use a value from 0 to 200.",
     );
     expect(api.state.saves).toEqual([]);
+  });
+
+  it("clears a range error when another measure makes the value valid", async () => {
+    useAlertsApi([rule]);
+    renderPanel();
+    await openForm();
+    await userEvent.selectOptions(field(1, "Measure"), "growth");
+    await userEvent.clear(field(1, "Threshold (%)"));
+    await userEvent.type(field(1, "Threshold (%)"), "150");
+    await save();
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    await userEvent.selectOptions(field(1, "Measure"), "attainment");
+    await waitFor(() =>
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument(),
+    );
+    expect(field(1, "Threshold (%)")).not.toHaveAttribute("aria-invalid");
+  });
+
+  it.each([
+    [1, "Where", "all"],
+    [2, "Condition", "above"],
+    [2, "Severity", "warning"],
+  ])(
+    "clears a duplicate when rule %i changes its %s",
+    async (n, name, value) => {
+      useAlertsApi([rule]);
+      renderPanel();
+      await openForm();
+      await userEvent.click(add());
+      await userEvent.type(field(2, "Threshold (%)"), "90");
+      await userEvent.selectOptions(field(2, "Where"), rule.scope);
+      await userEvent.selectOptions(field(2, "Severity"), rule.severity);
+      await save();
+      expect(await screen.findByText("Same as rule 1.")).toBeInTheDocument();
+      await userEvent.selectOptions(field(n, name), value);
+      await waitFor(() =>
+        expect(screen.queryByText("Same as rule 1.")).not.toBeInTheDocument(),
+      );
+    },
+  );
+
+  it("shows no error on a row added after a save", async () => {
+    useAlertsApi([rule]);
+    renderPanel();
+    await openForm();
+    await save();
+    await screen.findByText("Alert rules saved.");
+    await userEvent.click(add());
+    await userEvent.type(field(2, "Threshold (%)"), "9");
+    await userEvent.clear(field(2, "Threshold (%)"));
+    expect(screen.queryByText("Enter a number.")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    await save();
+    expect(await screen.findByText("Enter a number.")).toBeInTheDocument();
   });
 });

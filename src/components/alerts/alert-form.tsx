@@ -27,6 +27,9 @@ const NEW_RULE: AlertRule = {
   severity: "warning",
 };
 
+// The range and duplicate checks read several fields, so changing one of these rechecks the whole list.
+const RECHECK = { deps: "rules" } as const;
+
 const COUNT = new Intl.PluralRules("en-US");
 
 function Field({
@@ -102,7 +105,8 @@ export function AlertForm({
     register,
     handleSubmit,
     setFocus,
-    formState: { errors },
+    reset,
+    formState: { errors, isSubmitSuccessful },
   } = useForm<{ rules: AlertRule[] }>({
     resolver: zodResolver(alertSettingsSchema(dataset)),
     // Read once: a rollback must not overwrite what was typed.
@@ -121,6 +125,11 @@ export function AlertForm({
     else addRef.current?.focus();
   }, [fields, setFocus]);
 
+  // A saved form starts afresh, so a new row isn't marked wrong before it is filled in.
+  useEffect(() => {
+    if (isSubmitSuccessful) reset(undefined, { keepValues: true });
+  }, [isSubmitSuccessful, reset]);
+
   const problems = (errors.rules ?? []) as Partial<
     Record<keyof AlertRule, FieldError>
   >[];
@@ -132,7 +141,9 @@ export function AlertForm({
   return (
     <form
       noValidate
-      onSubmit={handleSubmit(({ rules }) => onSave(rules, fail))}
+      onSubmit={handleSubmit(({ rules }) => {
+        if (!saving) onSave(rules, fail);
+      })}
       className="flex w-full flex-col items-start gap-3"
     >
       {count > 0 ? (
@@ -157,7 +168,7 @@ export function AlertForm({
               {(props) => (
                 <Select
                   {...props}
-                  field={register(`rules.${index}.metric`)}
+                  field={register(`rules.${index}.metric`, RECHECK)}
                   options={[
                     ["attainment", "Vs forecast"],
                     ["growth", "Growth"],
@@ -173,7 +184,7 @@ export function AlertForm({
               {(props) => (
                 <Select
                   {...props}
-                  field={register(`rules.${index}.operator`)}
+                  field={register(`rules.${index}.operator`, RECHECK)}
                   options={[
                     ["below", "Below"],
                     ["above", "Above"],
@@ -200,7 +211,10 @@ export function AlertForm({
             </Field>
             <Field id={`${id}-scope`} label="Where" error={error?.scope}>
               {(props) => (
-                <select {...props} {...register(`rules.${index}.scope`)}>
+                <select
+                  {...props}
+                  {...register(`rules.${index}.scope`, RECHECK)}
+                >
                   <option value="all">All markets</option>
                   <optgroup label="Regions">
                     {dataset.regions.map((region) => (
@@ -227,7 +241,7 @@ export function AlertForm({
               {(props) => (
                 <Select
                   {...props}
-                  field={register(`rules.${index}.severity`)}
+                  field={register(`rules.${index}.severity`, RECHECK)}
                   options={[
                     ["warning", "Warning"],
                     ["critical", "Critical"],
@@ -267,7 +281,12 @@ export function AlertForm({
         />
         Make this save fail (demo)
       </label>
-      <Button type="submit" variant="primary" disabled={saving}>
+      {/* Not `disabled`, which would drop keyboard focus on every save. */}
+      <Button
+        type="submit"
+        variant="primary"
+        aria-disabled={saving ? true : undefined}
+      >
         Save rules
       </Button>
     </form>

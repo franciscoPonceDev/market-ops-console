@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { dataset } from "@/components/chat/chat-test-utils";
 import { breaches } from "@/lib/alerts";
 import { server } from "@/mocks/server";
-import { renderPanel, rule, useAlertsApi } from "./alert-test-utils";
+import { goOffline, renderPanel, rule, useAlertsApi } from "./alert-test-utils";
 
 const editButton = () => screen.queryByRole("button", { name: "Edit rules" });
 const breachList = () => screen.findByRole("list", { name: "Alerts" });
@@ -70,6 +70,45 @@ describe("AlertPanel", () => {
     renderPanel();
     expect(
       await screen.findByText("No market breaches a rule."),
+    ).toBeInTheDocument();
+  });
+
+  it("judges the product in view", async () => {
+    // At May 2026 Germany is at 92.2% overall, but 91.1% for Nuvora.
+    useAlertsApi([{ ...rule, threshold: 91.5 }]);
+    const { show } = renderPanel();
+    expect(
+      await screen.findByText("No market breaches a rule."),
+    ).toBeInTheDocument();
+    show({ node: { productId: "nuvora" } });
+    expect(await breachList()).toHaveTextContent("Germany");
+  });
+
+  it("limits the claim to the view when a market outside it breaches", async () => {
+    useAlertsApi([rule]);
+    renderPanel({ node: { marketId: "fr" } });
+    expect(
+      await screen.findByText("No market in view breaches a rule."),
+    ).toBeInTheDocument();
+  });
+
+  it("announces a failed load, and keeps focus in the card on Retry", async () => {
+    server.use(
+      http.get("*/api/alerts", () => new HttpResponse(null, { status: 500 })),
+    );
+    renderPanel();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Couldn’t load the alert rules.",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(screen.getByRole("group", { name: "Alerts" })).toHaveFocus();
+  });
+
+  it("says so when loading offline", async () => {
+    goOffline();
+    renderPanel();
+    expect(
+      await screen.findByText("Couldn’t load the alert rules."),
     ).toBeInTheDocument();
   });
 });

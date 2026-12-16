@@ -82,3 +82,30 @@ for (const colorScheme of ["light", "dark"] as const) {
     expect(violations).toEqual([]);
   });
 }
+
+test("saving and dismissing by keyboard keep their place", async ({ page }) => {
+  await openDashboard(page);
+  await addCatchAll(page);
+  await button(page, "Save rules").focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Alert rules saved.")).toBeVisible();
+  await expect(button(page, "Save rules")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(button(page, "Dismiss")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(button(page, "Edit rules")).toBeFocused();
+});
+
+test("the save message is in view and never covers Save", async ({ page }) => {
+  await openDashboard(page);
+  await addCatchAll(page);
+  const save = button(page, "Save rules");
+  // Put Save at the very bottom of the window.
+  await save.evaluate((element) => element.scrollIntoView({ block: "end" }));
+  await save.click();
+  const message = page.getByText("Alert rules saved.");
+  await expect(message).toBeInViewport({ ratio: 1 });
+  const top = (await message.boundingBox())?.y ?? 0;
+  const box = await save.boundingBox();
+  expect(top).toBeGreaterThanOrEqual((box?.y ?? 0) + (box?.height ?? 0));
+});

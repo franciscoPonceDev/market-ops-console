@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { InPlaceLink } from "@/components/ui/in-place-link";
@@ -40,13 +40,25 @@ export function AlertPanel({
     "unopened",
   );
   const open = editor === "open";
+  // Retry and Dismiss disappear when pressed, so focus moves to something that stays.
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const editRef = useRef<HTMLButtonElement>(null);
 
   const content = () => {
     if (!rules)
       return isError ? (
         <>
-          <p className="text-body text-muted">Couldn’t load the alert rules.</p>
-          <Button onClick={() => void refetch()}>Retry</Button>
+          <p role="alert" className="text-body text-muted">
+            Couldn’t load the alert rules.
+          </p>
+          <Button
+            onClick={() => {
+              bodyRef.current?.focus();
+              void refetch();
+            }}
+          >
+            Retry
+          </Button>
         </>
       ) : (
         <p className="text-body text-muted">Loading alert rules…</p>
@@ -56,7 +68,13 @@ export function AlertPanel({
     const found = breaches(dataset, rules, { period, productId });
     const breaching = marketsFor(dataset, node).filter((m) => found.has(m.id));
     if (breaching.length === 0)
-      return <p className="text-body text-muted">No market breaches a rule.</p>;
+      return (
+        <p className="text-body text-muted">
+          {found.size === 0
+            ? "No market breaches a rule."
+            : "No market in view breaches a rule."}
+        </p>
+      );
     return (
       <ul aria-labelledby="alerts" className="flex w-full flex-col">
         {breaching.map((market) => (
@@ -87,11 +105,18 @@ export function AlertPanel({
 
   return (
     <Card title="Alerts" titleId="alerts" level={3}>
-      <div className="flex flex-col items-start gap-2 px-3 py-2">
+      <div
+        ref={bodyRef}
+        role="group"
+        aria-labelledby="alerts"
+        tabIndex={-1}
+        className="flex flex-col items-start gap-2 px-3 py-2"
+      >
         {content()}
         {rules ? (
           <>
             <Button
+              ref={editRef}
               aria-expanded={open}
               onClick={() => setEditor(open ? "closed" : "open")}
             >
@@ -109,7 +134,13 @@ export function AlertPanel({
             )}
           </>
         ) : null}
-        <SaveMessage status={save.status} onDismiss={save.reset} />
+        <SaveMessage
+          status={save.status}
+          onDismiss={() => {
+            editRef.current?.focus();
+            save.reset();
+          }}
+        />
       </div>
     </Card>
   );

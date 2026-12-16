@@ -50,8 +50,10 @@ export function useSaveAlertRules() {
     onError: (_error, _rules, result, { client }) => {
       client.setQueryData(ALERT_RULES_KEY, result?.previous);
     },
-    onSettled: (_data, _error, _rules, _result, { client }) =>
-      client.invalidateQueries({ queryKey: ALERT_RULES_KEY }),
+    // Not returned: the result would wait for the reload, and a stuck reload would hide it.
+    onSettled: (_data, _error, _rules, _result, { client }) => {
+      void client.invalidateQueries({ queryKey: ALERT_RULES_KEY });
+    },
   });
 }
 
