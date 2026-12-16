@@ -1,8 +1,8 @@
 export type Point = { x: number; y: number };
 
-export const VIEW_WIDTH = 240;
-export const VIEW_HEIGHT = 56;
-const PAD = 6;
+export const VIEW_WIDTH = 480;
+export const VIEW_HEIGHT = 80;
+const PAD = 10;
 
 /** Maps values to points in the viewBox, first to last from left to right, low at the bottom. */
 export function sparklinePoints(values: number[]): Point[] {

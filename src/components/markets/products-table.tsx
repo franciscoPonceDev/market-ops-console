@@ -7,8 +7,8 @@ import type { Dataset } from "@/lib/schemas/dataset";
 import { totals, type Node } from "@/lib/selectors";
 
 const HEAD =
-  "px-1 py-1 text-small font-medium text-muted first:pl-3 last:pr-3 sm:px-2";
-const CELL = "h-8 px-1 first:pl-3 last:pr-3 sm:px-2";
+  "px-1 py-1 text-small font-medium text-muted first:pl-2 last:pr-2 sm:px-2 sm:first:pl-3 sm:last:pr-3";
+const CELL = "h-8 px-1 first:pl-2 last:pr-2 sm:px-2 sm:first:pl-3 sm:last:pr-3";
 
 /** One market's products for the selected month. The selected product is marked in text, not only by style. */
 export function ProductsTable({
@@ -31,7 +31,10 @@ export function ProductsTable({
       titleId={titleId}
       level={3}
     >
-      <table aria-labelledby={titleId} className="mt-1 w-full text-body">
+      <table
+        aria-labelledby={titleId}
+        className="mt-1 w-full text-small sm:text-body"
+      >
         <thead>
           <tr className="border-b border-line">
             <th scope="col" className={`${HEAD} text-left`}>

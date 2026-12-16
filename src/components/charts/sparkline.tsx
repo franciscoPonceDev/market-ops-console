@@ -12,7 +12,7 @@ import {
 
 export type SparklineSeries = { period: string; value: number }[];
 
-const MARKER_RADIUS = 4;
+const MARKER_RADIUS = 7;
 
 /** What the line shows, in words: range, the selected month, and the extremes. */
 function summarize(label: string, series: SparklineSeries, selected: string) {
@@ -62,7 +62,7 @@ export function Sparkline({
         role="img"
         aria-label={summarize(label, series, selected)}
         viewBox={`0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`}
-        className="h-auto w-full max-w-sm"
+        className="h-auto w-full max-w-2xl"
       >
         <path
           d={linePath(points)}
