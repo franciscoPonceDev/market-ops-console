@@ -1,33 +1,72 @@
-const MONTHS = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-] as const;
-
-/** Revenue in fixed millions, e.g. 1676586 -> "$1.68M". */
-export function formatRevenue(amount: number): string {
-  return `$${(amount / 1_000_000).toFixed(2)}M`;
+/** Intl number text with a true minus and no negative zero. */
+function formatNumber(
+  value: number,
+  locale: string,
+  options: Intl.NumberFormatOptions,
+): string {
+  return new Intl.NumberFormat(locale, { signDisplay: "negative", ...options })
+    .format(value)
+    .replace("-", "−");
 }
 
-/** Percent points with an explicit sign and a true minus; zero is unsigned. */
-export function formatSignedPercent(points: number): string {
-  const text = Math.abs(points).toFixed(1);
-  if (Number(text) === 0) return "0.0%";
-  return `${points > 0 ? "+" : "−"}${text}%`;
+const USD = { style: "currency", currency: "USD" } as const;
+
+/**
+ * Headline revenue. en-US shows fixed millions, e.g. 1676586 -> "$1.68M";
+ * other locales use their own compact units.
+ */
+export function formatRevenue(amount: number, locale = "en-US"): string {
+  if (locale !== "en-US") {
+    return formatNumber(amount, locale, {
+      ...USD,
+      notation: "compact",
+      maximumFractionDigits: 2,
+    });
+  }
+  const millions = (Math.abs(amount) / 1_000_000).toFixed(2);
+  const sign = amount < 0 && Number(millions) !== 0 ? "−" : "";
+  return `${sign}$${millions}M`;
 }
 
-/** "2026-05" -> "May 2026". Calendar maths only, so no timezone can shift it. */
-export function formatPeriod(period: string): string {
-  const match = /^(\d{4})-(\d{2})$/.exec(period);
-  const month = match?.[2] ? MONTHS[Number(match[2]) - 1] : undefined;
-  return match && month ? `${month} ${match[1]}` : period;
+/** Whole dollars, e.g. "$1,235". */
+export function formatCurrency(amount: number, locale = "en-US"): string {
+  return formatNumber(amount, locale, { ...USD, maximumFractionDigits: 0 });
+}
+
+/** A plain number in compact units, e.g. "1.2M". */
+export function formatCompact(value: number, locale = "en-US"): string {
+  return formatNumber(value, locale, {
+    notation: "compact",
+    maximumFractionDigits: 1,
+  });
+}
+
+const PERCENT = {
+  style: "percent",
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+} as const;
+
+/** Percent points, e.g. 104.5 -> "104.5%". */
+export function formatPercent(points: number, locale = "en-US"): string {
+  return formatNumber(points / 100, locale, PERCENT);
+}
+
+/** Percent points with an explicit sign; zero is unsigned. */
+export function formatSignedPercent(points: number, locale = "en-US"): string {
+  return formatNumber(points / 100, locale, {
+    ...PERCENT,
+    signDisplay: "exceptZero",
+  });
+}
+
+/** "2026-05" -> "May 2026". Built and read in UTC, so no timezone can shift it. */
+export function formatPeriod(period: string, locale = "en-US"): string {
+  const match = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(period);
+  if (!match) return period;
+  return new Intl.DateTimeFormat(locale, {
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(Date.UTC(Number(match[1]), Number(match[2]) - 1));
 }
