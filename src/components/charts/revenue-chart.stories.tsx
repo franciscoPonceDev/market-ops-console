@@ -1,3 +1,4 @@
+import { userEvent } from "storybook/test";
 import preview from "../../../.storybook/preview";
 import data from "@/data/data.json";
 import { anomaliesFor } from "@/lib/anomalies";
@@ -32,5 +33,13 @@ export const GermanyDip = meta.story({
 });
 
 export const NoAnomalies = meta.story({ args: { anomalies: [] } });
+
+export const TableOpen = meta.story({
+  play: async ({ canvas }) => {
+    await userEvent.click(
+      canvas.getByRole("button", { name: "View as table" }),
+    );
+  },
+});
 
 export const Dark = meta.story({ globals: { theme: "dark" } });
