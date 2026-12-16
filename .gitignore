@@ -1,16 +1,40 @@
-node_modules/
-.next/
-out/
-coverage/
-playwright-report/
-test-results/
-blob-report/
-storybook-static/
-.vercel/
-*.tsbuildinfo
-next-env.d.ts
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+
+# testing
+/coverage
+/playwright-report/
+/test-results/
+/blob-report/
+/playwright/.cache/
+
+# next.js / builds
+/.next/
+/out/
+/build
+/storybook-static/
+
+# misc
+.DS_Store
+*.pem
+npm-debug.log*
+.pnpm-debug.log*
+*storybook.log
+
+# env files
 .env*
 !.env.example
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+
+# never commit plans or superpowers docs
 PLAN*.md
 docs/superpowers/
 .claude/plans/
