@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { InPlaceLink } from "@/components/ui/in-place-link";
@@ -9,6 +10,7 @@ import { formatPercent, formatSignedPercent } from "@/lib/format";
 import type { Dataset } from "@/lib/schemas/dataset";
 import { marketsFor, type Node } from "@/lib/selectors";
 import { AlertFlag } from "./alert-flag";
+import { AlertForm } from "./alert-form";
 import { useAlertRules } from "./use-alert-rules";
 
 function describeBreach({ rule, value }: Breach): string {
@@ -31,6 +33,11 @@ export function AlertPanel({
 }) {
   const { data: rules, isError, refetch } = useAlertRules(dataset);
   const { productId } = node;
+  // Once opened, the form stays mounted and is only hidden, so its draft survives.
+  const [editor, setEditor] = useState<"unopened" | "open" | "closed">(
+    "unopened",
+  );
+  const open = editor === "open";
 
   const content = () => {
     if (!rules)
@@ -80,6 +87,26 @@ export function AlertPanel({
     <Card title="Alerts" titleId="alerts" level={3}>
       <div className="flex flex-col items-start gap-2 px-3 py-2">
         {content()}
+        {rules ? (
+          <>
+            <Button
+              aria-expanded={open}
+              onClick={() => setEditor(open ? "closed" : "open")}
+            >
+              Edit rules
+            </Button>
+            {editor === "unopened" ? null : (
+              <div hidden={!open} className="w-full">
+                <AlertForm
+                  dataset={dataset}
+                  saved={rules}
+                  saving={false}
+                  onSave={() => {}}
+                />
+              </div>
+            )}
+          </>
+        ) : null}
       </div>
     </Card>
   );
