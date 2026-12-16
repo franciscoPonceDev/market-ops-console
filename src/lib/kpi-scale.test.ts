@@ -113,8 +113,8 @@ describe.each(["mom", "yoy"] as const)("%s scale", (metric) => {
 
   it("puts a value just under an edge in the step below it", () => {
     expect(scale.stepFor(-10.1)).toBe(1);
-    expect(scale.stepFor(0.99)).toBe(4);
-    expect(scale.stepFor(9.99)).toBe(6);
+    expect(scale.stepFor(0.94)).toBe(4);
+    expect(scale.stepFor(9.94)).toBe(6);
   });
 
   it("does not depend on the values given", () => {
@@ -151,5 +151,16 @@ describe("no value", () => {
     for (const metric of ["revenue", "mom", "yoy", "attainment"] as const) {
       expect(scaleFor(metric, [1, 2]).stepFor(null)).toBeNull();
     }
+  });
+});
+
+describe("a value that rounds onto an edge", () => {
+  it("gets the step its shown figure belongs to", () => {
+    const yoy = scaleFor("yoy", []);
+    expect(yoy.format(9.97)).toBe("+10.0%");
+    expect(yoy.stepFor(9.97)).toBe(yoy.stepFor(10));
+    const attainment = scaleFor("attainment", []);
+    expect(attainment.format(96.96)).toBe("97.0%");
+    expect(attainment.stepFor(96.96)).toBe(attainment.stepFor(97));
   });
 });

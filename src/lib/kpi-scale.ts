@@ -115,7 +115,9 @@ export function scaleFor(metric: Metric, values: (number | null)[]): KpiScale {
     metric,
     ramp: "div",
     steps: stepsFrom(edges, attainment ? (e) => `${e}%` : signedWhole),
-    stepFor: (value) => (value === null ? null : stepAt(value, edges)),
+    // Rounded as it is shown, or 9.97 would read "+10.0%" in the colour for under 10.
+    stepFor: (value) =>
+      value === null ? null : stepAt(Math.round(value * 10) / 10, edges),
     format: attainment
       ? (value) => (value === null ? "–" : formatPercent(value))
       : formatChange,
