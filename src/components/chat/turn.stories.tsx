@@ -9,20 +9,15 @@ import { Turn } from "./turn";
 const dataset = DatasetSchema.parse(data);
 const { default: fallback, fixtures: list } = FixturesSchema.parse(fixtures);
 
-function answerOf(id: string) {
-  const fixture = [fallback, ...list].find((f) => f.id === id);
-  if (!fixture) throw new Error(`no fixture ${id}`);
-  return fixture.answer;
-}
-
 const finished = (
   id: string,
   question: string,
 ): Extract<TurnData, { status: "done" }> => {
-  const { text, citations, confidence } = answerOf(id);
-  const kind = [fallback, ...list].find((f) => f.id === id)?.kind;
-  if (!kind || kind === "error") throw new Error(`${id} is not an answer`);
-  return { id: 0, question, text, status: "done", kind, citations, confidence };
+  const fixture = [fallback, ...list].find((f) => f.id === id);
+  if (!fixture || fixture.kind === "error")
+    throw new Error(`${id} is not an answer`);
+  const { kind, answer } = fixture;
+  return { id: 0, question, status: "done", kind, ...answer };
 };
 
 const atRisk = finished("at-risk", "Which markets are at risk this quarter?");
