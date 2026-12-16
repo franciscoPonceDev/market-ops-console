@@ -174,3 +174,74 @@ export function heatMapMatrix(
     }),
   };
 }
+
+const AXES = ["revenue", "yoy", "attainment", "share"] as const;
+
+type Axis = (typeof AXES)[number];
+
+const levelOf = ({ marketId, regionId }: Node) =>
+  marketId ? "market" : regionId ? "region" : null;
+
+function axisValues(
+  dataset: Dataset,
+  node: Node,
+  period: string,
+): Record<Axis, number | null> {
+  const at = totals(dataset, node, period);
+  // Share exists only in `kpis`: per market, all products, latest period.
+  const market =
+    node.marketId && !node.productId && period === dataset.meta.latestPeriod
+      ? dataset.markets.find((m) => m.id === node.marketId)
+      : undefined;
+  return {
+    revenue: at?.actual ?? null,
+    yoy: at?.yoyPct ?? null,
+    attainment: at?.attainmentPct ?? null,
+    share: market?.kpis.sharePct ?? null,
+  };
+}
+
+function scale(raw: number | null, peers: (number | null)[]): number | null {
+  const known = peers.filter((v) => v !== null);
+  if (raw === null || known.length === 0) return null;
+  const min = Math.min(...known);
+  const max = Math.max(...known);
+  return max === min ? 100 : ((raw - min) / (max - min)) * 100;
+}
+
+/** Each axis is min-max scaled against every peer at the same level. */
+export function radarSeries(
+  dataset: Dataset,
+  { nodes, period }: { nodes: Node[]; period: string },
+) {
+  const level = nodes[0] ? levelOf(nodes[0]) : null;
+  if (nodes.some((node) => !level || levelOf(node) !== level)) {
+    throw new Error("radar nodes must be all markets or all regions");
+  }
+  return nodes.map((node) => {
+    const peers = (level === "market" ? dataset.markets : dataset.regions).map(
+      ({ id }) =>
+        axisValues(
+          dataset,
+          level === "market"
+            ? { marketId: id, productId: node.productId }
+            : { regionId: id, productId: node.productId },
+          period,
+        ),
+    );
+    const own = axisValues(dataset, node, period);
+    const values = Object.fromEntries(
+      AXES.map((axis) => [
+        axis,
+        {
+          raw: own[axis],
+          scaled: scale(
+            own[axis],
+            peers.map((p) => p[axis]),
+          ),
+        },
+      ]),
+    ) as Record<Axis, { raw: number | null; scaled: number | null }>;
+    return { node, values };
+  });
+}

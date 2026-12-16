@@ -228,3 +228,59 @@ describe("heatMapMatrix", () => {
     expect(cell(matrix, "us", "2024-06")).toBe(911254);
   });
 });
+
+describe("radarSeries", () => {
+  const period = "2026-05";
+  const radar = (nodes: select.Node[], at = period, from = dataset) =>
+    select.radarSeries(from, { nodes, period: at });
+  const allMarkets = dataset.markets.map((m) => ({ marketId: m.id }));
+
+  it("returns raw values scaled 0 to 100 among markets", () => {
+    const series = radar(allMarkets);
+    const revenue = series.map((s) => s.values.revenue);
+    expect(Math.max(...revenue.map((v) => v.scaled ?? NaN))).toBe(100);
+    expect(Math.min(...revenue.map((v) => v.scaled ?? NaN))).toBe(0);
+    expect(series[0]?.values.revenue.raw).toBe(
+      select.totals(dataset, allMarkets[0] ?? {}, period)?.actual,
+    );
+  });
+
+  it("scales one node against all its peers, not just the selection", () => {
+    const [alone] = radar([{ marketId: "de" }]);
+    const among = radar(allMarkets).find((s) => s.node.marketId === "de");
+    expect(alone?.values).toEqual(among?.values);
+  });
+
+  it("scales regions against regions", () => {
+    const series = radar(dataset.regions.map((r) => ({ regionId: r.id })));
+    const scaled = series.map((s) => s.values.revenue.scaled ?? NaN);
+    expect(Math.max(...scaled)).toBe(100);
+    expect(Math.min(...scaled)).toBe(0);
+  });
+
+  it("refuses mixed or empty nodes", () => {
+    expect(() => radar([{ regionId: "eu" }, { marketId: "de" }])).toThrow();
+    expect(() => radar([{}])).toThrow();
+  });
+
+  it("gives 100 when every peer is equal", () => {
+    const flat = {
+      ...dataset,
+      series: dataset.series.map((r) => ({ ...r, actual: 1, forecast: 1 })),
+    };
+    const [first] = radar([{ marketId: "de" }], period, flat);
+    expect(first?.values.attainment).toEqual({ raw: 100, scaled: 100 });
+  });
+
+  it("has share only for markets at the latest period", () => {
+    const share = (node: select.Node, at = period) =>
+      radar([node], at)[0]?.values.share;
+    expect(share({ marketId: "us" })?.raw).toBe(8.8);
+    expect(share({ marketId: "us" }, "2026-04")).toEqual({
+      raw: null,
+      scaled: null,
+    });
+    expect(share({ regionId: "eu" })).toEqual({ raw: null, scaled: null });
+    expect(share({ marketId: "us", productId: "veltrix" })?.raw).toBeNull();
+  });
+});
