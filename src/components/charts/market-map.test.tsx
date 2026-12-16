@@ -4,6 +4,8 @@ import { describe, expect, it, vi } from "vitest";
 import { dataset } from "@/components/chat/chat-test-utils";
 import type { Metric, Node } from "@/lib/selectors";
 import { MarketMap } from "./market-map";
+// Loaded up front, so the first wait for the lazy map isn’t spent importing it.
+import "@/components/charts/market-map-panels";
 
 const hrefFor = (node: Node) =>
   `?${new URLSearchParams(Object.entries(node).filter(([, v]) => v)).toString()}`;

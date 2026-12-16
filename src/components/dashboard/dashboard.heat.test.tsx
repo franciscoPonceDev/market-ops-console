@@ -4,6 +4,8 @@ import { withNuqsTestingAdapter } from "nuqs/adapters/testing";
 import { describe, expect, it, vi } from "vitest";
 import { dataset } from "@/components/chat/chat-test-utils";
 import { Dashboard } from "./dashboard";
+// Loaded up front, so the first wait for the lazy map isn’t spent importing it.
+import "@/components/charts/market-map-panels";
 
 function renderAt(searchParams: string, onUrlUpdate = vi.fn()) {
   render(<Dashboard dataset={dataset} />, {
