@@ -56,3 +56,47 @@ for (const scheme of ["light", "dark"] as const) {
     });
   }
 }
+
+test("a legend link to the view already open keeps the comparison and the focus in sight", async ({
+  page,
+}) => {
+  await openDashboard(page, "/?market=de&period=2026-05&compare=de,jp");
+  await legend(page).getByRole("link", { name: "Germany" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(legend(page).getByRole("link")).toHaveText(["Germany", "Japan"]);
+  await expect(page.locator(":focus")).toBeInViewport();
+});
+
+// Three axes put a label at the lower left, four put one at each side.
+for (const [axes, url] of [
+  [3, "/"],
+  [4, "/?compare=de,gb"],
+] as const) {
+  test(`${axes} axis labels fit inside the chart at 320px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await openDashboard(page, url);
+    const labels = page.locator(".recharts-polar-angle-axis-tick text");
+    await expect(labels).toHaveCount(axes);
+    const outside = () =>
+      labels.evaluateAll((texts) =>
+        texts.flatMap((text) => {
+          const svg = text.closest("svg")?.getBoundingClientRect();
+          const box = text.getBoundingClientRect();
+          if (!svg) throw new Error("label has no chart");
+          const over = Math.max(
+            svg.left - box.left,
+            box.right - svg.right,
+            svg.top - box.top,
+            box.bottom - svg.bottom,
+          );
+          return over > 0
+            ? [`${text.textContent} by ${over.toFixed(1)}px`]
+            : [];
+        }),
+      );
+    // The chart redraws once it has measured its card.
+    await expect.poll(outside).toEqual([]);
+  });
+}

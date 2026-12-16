@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useId, useState } from "react";
 import {
   PolarAngleAxis,
   PolarGrid,
@@ -28,7 +28,7 @@ import { SERIES_STYLES } from "./radar-series-styles";
 import { RadarVertex } from "./radar-vertex";
 
 // The size before the chart is measured; the style then fills the card.
-const SIZE = { width: 640, height: 280 };
+const SIZE = { width: 640, height: 320 };
 
 const LEVELS = [
   { value: "region", label: "Regions" },
@@ -59,8 +59,8 @@ function Chart({ model }: { model: RadarModel }) {
         responsive
         {...SIZE}
         style={{ width: "100%", height: SIZE.height }}
-        // Room for the axis labels on a narrow card.
-        outerRadius="70%"
+        // Room for the axis labels on a narrow card, where three axes put one at the lower left.
+        outerRadius="60%"
         // The lowest score sits on a ring, so a shape never collapses into the centre.
         innerRadius="20%"
         accessibilityLayer={false}
@@ -120,10 +120,7 @@ export function CompareRadar({
 }) {
   const { level, ids } = compare;
   const { productId } = node;
-  const model = useMemo(
-    () => radarModel(dataset, { level, ids, productId, period }),
-    [dataset, level, ids, productId, period],
-  );
+  const model = radarModel(dataset, { level, ids, productId, period });
   const limitId = useId();
   const [chosen, setChosen] = useState<AxisKey>("revenue");
   const axis = model.axes.find((a) => a.key === chosen) ?? model.axes[0];
