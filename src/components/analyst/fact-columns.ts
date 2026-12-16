@@ -56,31 +56,31 @@ export const columns = column.columns([
   column.accessor("period", {
     header: "Month",
     cell: ({ row }) => formatPeriod(row.original.period),
-    meta: { width: "w-40" },
+    meta: { width: "w-36" },
     sortFn: sortFn_basic,
     enableHiding: false,
   }),
   column.accessor("market", {
     header: "Market",
-    meta: { width: "w-36" },
+    meta: { width: "w-28" },
     sortFn: sortFn_text,
     enableHiding: false,
   }),
   column.accessor("product", {
     header: "Product",
-    meta: { width: "w-28" },
+    meta: { width: "w-24" },
     sortFn: sortFn_text,
     enableHiding: false,
   }),
-  figure("actual", "Revenue", "w-28", dollars),
-  figure("forecast", "Forecast", "w-28", dollars),
-  figure("units", "Units", "w-20", (v) =>
+  figure("actual", "Revenue", "w-24", dollars),
+  figure("forecast", "Forecast", "w-24", dollars),
+  figure("units", "Units", "w-16", (v) =>
     v === null ? "–" : formatCompact(v),
   ),
-  figure("priorYear", "Prior year", "w-28", dollars),
-  figure("momPct", "MoM", "w-20", (v) => formatChange(v)),
-  figure("yoyPct", "YoY", "w-20", (v) => formatChange(v)),
-  figure("attainmentPct", "Vs forecast", "w-28", (v) =>
+  figure("priorYear", "Prior year", "w-24", dollars),
+  figure("momPct", "MoM", "w-16", (v) => formatChange(v)),
+  figure("yoyPct", "YoY", "w-16", (v) => formatChange(v)),
+  figure("attainmentPct", "Vs forecast", "w-24", (v) =>
     v === null ? "–" : formatPercent(v),
   ),
 ]);

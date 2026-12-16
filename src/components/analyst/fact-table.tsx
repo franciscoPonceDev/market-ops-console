@@ -24,7 +24,7 @@ import { TIGHT_CELL, TIGHT_HEAD } from "@/components/ui/table-cell";
 import { TEXT_LINK } from "@/components/ui/text-link";
 import { cn } from "@/lib/cn";
 import { factRows, firstIndexOfPeriod } from "@/lib/fact-rows";
-import { formatCompact, formatPeriod } from "@/lib/format";
+import { formatPeriod } from "@/lib/format";
 import type { Dataset } from "@/lib/schemas/dataset";
 import type { Node } from "@/lib/selectors";
 import { columns, DEFAULT_SORTING, features } from "./fact-columns";
@@ -128,7 +128,7 @@ export function FactTable({
       <div className="flex flex-col gap-2 p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-small text-muted">
-            {formatCompact(rows.length)} rows.
+            {rows.length.toLocaleString("en-US")} rows.
           </p>
           <Button
             aria-expanded={columnsOpen}
@@ -139,8 +139,11 @@ export function FactTable({
           </Button>
         </div>
         {columnsOpen ? (
-          <fieldset id={columnsId} className="flex flex-wrap gap-x-4 gap-y-1">
-            <legend className="sr-only">Columns shown</legend>
+          <fieldset
+            id={columnsId}
+            aria-label="Columns shown"
+            className="flex flex-wrap gap-x-4 gap-y-1"
+          >
             {table
               .getAllLeafColumns()
               .filter((column) => column.getCanHide())

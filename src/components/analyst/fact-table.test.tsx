@@ -62,6 +62,11 @@ describe("FactTable", () => {
     expect(table()).toHaveAttribute("aria-rowcount", String(count));
   });
 
+  it("states the exact row count", () => {
+    show();
+    expect(screen.getByText("1,560 rows.")).toBeInTheDocument();
+  });
+
   it("numbers the rows, the header being the first", () => {
     show();
     expect(bodyRows()[0]).toHaveAttribute("aria-rowindex", "2");
