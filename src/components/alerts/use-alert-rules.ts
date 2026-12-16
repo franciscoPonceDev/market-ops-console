@@ -4,11 +4,11 @@ import { breaches } from "@/lib/alerts";
 import { alertSettingsSchema, type AlertRule } from "@/lib/schemas/alerts";
 import type { Dataset } from "@/lib/schemas/dataset";
 
-const KEY = ["alert-rules"];
+export const ALERT_RULES_KEY = ["alert-rules"];
 
 export function useAlertRules(dataset: Dataset) {
   return useQuery({
-    queryKey: KEY,
+    queryKey: ALERT_RULES_KEY,
     queryFn: async ({ signal }) => {
       const res = await fetch("/api/alerts", { signal });
       if (!res.ok) throw new Error(`Alert rules: ${res.status}`);
@@ -38,16 +38,16 @@ export function useSaveAlertRules() {
       if (!res.ok) throw new Error(`Saving alert rules: ${res.status}`);
     },
     onMutate: async ({ rules }, { client }) => {
-      await client.cancelQueries({ queryKey: KEY });
-      const previous = client.getQueryData<AlertRule[]>(KEY);
-      client.setQueryData(KEY, rules);
+      await client.cancelQueries({ queryKey: ALERT_RULES_KEY });
+      const previous = client.getQueryData<AlertRule[]>(ALERT_RULES_KEY);
+      client.setQueryData(ALERT_RULES_KEY, rules);
       return { previous };
     },
     onError: (_error, _rules, result, { client }) => {
-      client.setQueryData(KEY, result?.previous);
+      client.setQueryData(ALERT_RULES_KEY, result?.previous);
     },
     onSettled: (_data, _error, _rules, _result, { client }) =>
-      client.invalidateQueries({ queryKey: KEY }),
+      client.invalidateQueries({ queryKey: ALERT_RULES_KEY }),
   });
 }
 
