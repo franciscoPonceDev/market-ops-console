@@ -26,6 +26,7 @@ export const ChatEventSchema = z.discriminatedUnion("type", [
 
 export type Citation = z.infer<typeof CitationSchema>;
 export type ChatEvent = z.infer<typeof ChatEventSchema>;
+export type DoneEvent = Extract<ChatEvent, { type: "done" }>;
 
 const fields = {
   id: z.string(),

@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useReducer, useRef } from "react";
-import type { ChatEvent } from "@/lib/schemas/chat";
+import type { ChatEvent, DoneEvent } from "@/lib/schemas/chat";
 import { parseSSE } from "./parse-sse";
 
-type DoneEvent = Extract<ChatEvent, { type: "done" }>;
-
-/** One question and its answer so far. Whatever text arrived is always kept. */
+/** One question and its answer so far. Text that arrived is kept until a retry. */
 export type Turn = { id: number; question: string; text: string } & (
   | { status: "connecting" | "streaming" | "aborted" }
-  | ({ status: "done" } & Omit<DoneEvent, "type">)
+  | ({
+      status: "done";
+      // A final event of kind error becomes a failed turn instead.
+      kind: Exclude<DoneEvent["kind"], "error">;
+    } & Pick<DoneEvent, "citations" | "confidence">)
   | { status: "error"; message: string }
 );
 
@@ -80,9 +82,10 @@ async function* answerTo(
         if (event.type !== "token") return;
       }
     }
-  } catch {
+  } catch (error) {
     // Network failure, malformed event or an abort. All end in the event below,
     // which a stopped turn ignores.
+    if (!signal.aborted) console.error("Chat answer failed", error);
   }
   yield { type: "error", message };
 }

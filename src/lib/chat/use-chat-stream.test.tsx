@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { StrictMode } from "react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ChatEvent } from "@/lib/schemas/chat";
 import { manualChat, type Exchange } from "@/mocks/chat";
 import { server } from "@/mocks/server";
@@ -63,6 +63,15 @@ describe("useChatStream asking", () => {
     });
   });
 
+  it("closes the request after the final event, even if the server doesn't", async () => {
+    const { result, reaches } = setup();
+    act(() => result.current.ask("First"));
+    const server = await exchange();
+    server.send(token("Hi."), done);
+    await reaches("done");
+    await waitFor(() => expect(server.cancelled).toBe(true));
+  });
+
   it("ignores blank questions, and a second one while busy", async () => {
     const { result, reaches } = setup();
     act(() => result.current.ask("   "));
@@ -114,6 +123,27 @@ describe("useChatStream stopping", () => {
       { status: "aborted", text: "Partial " },
       { status: "done", text: "New" },
     ]);
+  });
+
+  it("leaves a question asked right after the stop alone", async () => {
+    const { result, last, reaches } = setup();
+    act(() => result.current.ask("First"));
+    const first = await exchange();
+    first.send(token("Partial "));
+    await reaches("streaming");
+
+    act(() => {
+      result.current.stop();
+      result.current.ask("Second");
+    });
+    const second = await exchange(1);
+    await waitFor(() => expect(first.cancelled).toBe(true));
+    second.send(token("New"));
+    await reaches("streaming");
+    expect(last()).toMatchObject({ question: "Second", text: "New" });
+
+    act(() => result.current.stop());
+    await waitFor(() => expect(second.cancelled).toBe(true));
   });
 
   it("works before the answer starts", async () => {
@@ -177,6 +207,34 @@ describe("useChatStream failures", () => {
       text: "",
       message: "The assistant couldn't be reached. Please try again.",
     });
+  });
+});
+
+describe("useChatStream logging", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("logs why an answer failed", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { result, reaches } = setup();
+    act(() => result.current.ask("First"));
+    (await exchange()).raw("oops\n\n");
+    await reaches("error");
+    expect(log).toHaveBeenCalledExactlyOnceWith(
+      "Chat answer failed",
+      new Error("Malformed stream line"),
+    );
+  });
+
+  it("logs nothing when the reader stops", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { result, reaches } = setup();
+    act(() => result.current.ask("First"));
+    const server = await exchange();
+    server.send(token("Partial "));
+    await reaches("streaming");
+    act(() => result.current.stop());
+    await waitFor(() => expect(server.cancelled).toBe(true));
+    expect(log).not.toHaveBeenCalled();
   });
 });
 

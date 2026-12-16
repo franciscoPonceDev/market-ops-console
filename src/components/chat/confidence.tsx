@@ -4,9 +4,9 @@ import {
   ShieldCheck,
   type LucideIcon,
 } from "lucide-react";
-import type { ChatEvent } from "@/lib/schemas/chat";
+import type { DoneEvent } from "@/lib/schemas/chat";
 
-type Level = Extract<ChatEvent, { type: "done" }>["confidence"];
+type Level = DoneEvent["confidence"];
 
 const LEVELS: Record<Level, { label: string; line: string; Icon: LucideIcon }> =
   {
