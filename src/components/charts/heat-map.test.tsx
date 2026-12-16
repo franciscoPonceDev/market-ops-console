@@ -174,7 +174,11 @@ describe("HeatMap table", () => {
   it("says no data for screen readers, notes anomalies, and marks the month", async () => {
     const table = await openTable({ period: "2026-03" });
     const first = within(table).getByRole("row", { name: /Jun 2024/ });
-    expect(within(first).getAllByText("No data")[0]).toHaveClass("sr-only");
+    expect(within(first).getAllByText("No data")[0]).toHaveClass("h-0");
+    expect(within(first).getAllByText("–")[0]).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
     const march = within(table).getByRole("row", { name: /Mar 2026/ });
     expect(march).toHaveAttribute("aria-current", "true");
     expect(within(march).getByText("(Selected)")).toBeVisible();

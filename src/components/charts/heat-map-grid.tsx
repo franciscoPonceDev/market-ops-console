@@ -6,6 +6,7 @@ import {
   useEffect,
   useRef,
   useState,
+  type FocusEvent,
   type KeyboardEvent,
 } from "react";
 import { InPlaceLink } from "@/components/ui/in-place-link";
@@ -41,6 +42,9 @@ function parseCell(value: string | null | undefined): HeatCellRef | null {
 const monthOf = (period: string) => formatPeriod(period).split(" ")[0];
 
 /** A market's name, with its status where one applies. The icon's space is kept either way, so a month change doesn't shift the grid. */
+/** Text for screen readers only. Not `sr-only`: its text runs out of its 1px box, which the e2e spill check reports. */
+export const READER_ONLY = "block h-0 overflow-hidden";
+
 function MarketName({
   row,
   showStatus,
@@ -50,20 +54,20 @@ function MarketName({
 }) {
   const status = showStatus ? presentationFor(row.status) : null;
   return (
-    <span className="flex items-center gap-1">
-      <span data-status-slot className="size-4 shrink-0">
-        {status ? (
-          <>
+    <>
+      <span className="flex items-center gap-1">
+        <span data-status-slot className="size-4 shrink-0">
+          {status ? (
             <status.Icon
               aria-hidden="true"
               className={`size-4 ${status.mark}`}
             />
-            <span className="sr-only">{status.label}</span>
-          </>
-        ) : null}
+          ) : null}
+        </span>
+        {row.market}
       </span>
-      {row.market}
-    </span>
+      {status ? <span className={READER_ONLY}>{status.label}</span> : null}
+    </>
   );
 }
 
@@ -213,6 +217,19 @@ export function HeatMapGrid({
     box.scrollLeft = header.offsetLeft - left - room / 2;
   }, [period]);
 
+  // The browser scrolls a focused cell only until a sliver shows, which can leave it under the names. Finish the job.
+  function onFocus(event: FocusEvent<HTMLTableElement>) {
+    const box = scroller.current;
+    const names = box?.querySelector("th[scope=row]");
+    const cell = (event.target as HTMLElement).closest("[data-cell]");
+    if (!box || !names || !cell) return;
+    const edge = names.getBoundingClientRect().right;
+    const at = cell.getBoundingClientRect();
+    const end = box.getBoundingClientRect().left + box.clientWidth;
+    if (at.left < edge) box.scrollLeft -= edge - at.left;
+    else if (at.right > end) box.scrollLeft += at.right - end;
+  }
+
   function onKeyDown(event: KeyboardEvent<HTMLTableElement>) {
     // Other Alt, Ctrl and Meta combinations stay the browser's; Alt+Left is Back.
     if (event.altKey || event.metaKey) return;
@@ -274,6 +291,7 @@ export function HeatMapGrid({
         // eslint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role
         role="grid"
         aria-label={label}
+        onFocus={onFocus}
         onKeyDown={onKeyDown}
         className="border-separate border-spacing-0"
       >
@@ -284,7 +302,7 @@ export function HeatMapGrid({
               rowSpan={2}
               className="sticky left-0 z-10 w-32 min-w-32 bg-surface"
             >
-              <span className="sr-only">Market</span>
+              <span className={READER_ONLY}>Market</span>
             </th>
             {years.map(({ year, span }) => (
               <th

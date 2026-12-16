@@ -1,5 +1,6 @@
 import { TIGHT_CELL, TIGHT_HEAD } from "@/components/ui/table-cell";
 import { formatPeriod } from "@/lib/format";
+import { READER_ONLY } from "./heat-map-grid";
 import type { HeatMapModel } from "./heat-map-model";
 
 /** The grid's figures as a table, months down and markets across. */
@@ -23,73 +24,81 @@ export function HeatMapTable({
       // A scroll box needs a way in for the keyboard; nothing inside it is focusable.
       // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabIndex={0}
-      className="overflow-x-auto"
+      // Relative, so the hidden "No data" texts stay inside the box and don't widen the page.
+      className="relative overflow-x-auto"
     >
-      <table
-        id={id}
-        aria-label={label}
-        className="w-full border-separate border-spacing-0 text-small sm:text-body"
-      >
-        <thead>
-          <tr>
-            <th
-              scope="col"
-              className={`${TIGHT_HEAD} sticky left-0 z-10 bg-surface text-left`}
-            >
-              Month
-            </th>
-            {model.rows.map((row) => (
+      {/* The table sits in a box as wide as itself, so the scroll box clips the box and not the table. */}
+      <div className="w-max min-w-full">
+        <table
+          id={id}
+          aria-label={label}
+          className="w-full border-separate border-spacing-0 text-small sm:text-body"
+        >
+          <thead>
+            <tr>
               <th
-                key={row.id}
                 scope="col"
-                className={`${TIGHT_HEAD} text-right whitespace-nowrap`}
+                className={`${TIGHT_HEAD} sticky left-0 z-10 bg-surface text-left`}
               >
-                {row.market}
+                Month
               </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {model.periods.map((month, i) => {
-            const current = month === period;
-            return (
-              <tr key={month} aria-current={current ? "true" : undefined}>
+              {model.rows.map((row) => (
                 <th
-                  scope="row"
-                  className={`${TIGHT_CELL} sticky left-0 z-10 bg-surface text-left font-normal whitespace-nowrap text-ink`}
+                  key={row.id}
+                  scope="col"
+                  className={`${TIGHT_HEAD} text-right whitespace-nowrap`}
                 >
-                  {formatPeriod(month)}
-                  {current ? (
-                    <span className="block text-muted">(Selected)</span>
-                  ) : null}
+                  {row.market}
                 </th>
-                {model.rows.map((row) => {
-                  const cell = row.cells[i];
-                  return (
-                    <td
-                      key={row.id}
-                      className={`${TIGHT_CELL} text-right whitespace-nowrap text-ink`}
-                    >
-                      {cell?.value == null ? (
-                        <span className="sr-only">No data</span>
-                      ) : (
-                        <>
-                          {cell.text}
-                          {cell.anomaly ? (
-                            <span className="block text-muted">
-                              Anomaly noted
-                            </span>
-                          ) : null}
-                        </>
-                      )}
-                    </td>
-                  );
-                })}
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {model.periods.map((month, i) => {
+              const current = month === period;
+              return (
+                <tr key={month} aria-current={current ? "true" : undefined}>
+                  <th
+                    scope="row"
+                    className={`${TIGHT_CELL} sticky left-0 z-10 bg-surface text-left font-normal whitespace-nowrap text-ink`}
+                  >
+                    {formatPeriod(month)}
+                    {current ? (
+                      <span className="block text-muted">(Selected)</span>
+                    ) : null}
+                  </th>
+                  {model.rows.map((row) => {
+                    const cell = row.cells[i];
+                    return (
+                      <td
+                        key={row.id}
+                        className={`${TIGHT_CELL} text-right whitespace-nowrap text-ink`}
+                      >
+                        {cell?.value == null ? (
+                          <>
+                            <span aria-hidden="true">–</span>
+                            {/* Not sr-only: its text would run out of a narrow cell. */}
+                            <span className={READER_ONLY}>No data</span>
+                          </>
+                        ) : (
+                          <>
+                            {cell.text}
+                            {cell.anomaly ? (
+                              <span className="block text-muted">
+                                Anomaly noted
+                              </span>
+                            ) : null}
+                          </>
+                        )}
+                      </td>
+                    );
+                  })}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

@@ -210,7 +210,7 @@ describe("HeatMapGrid status", () => {
   it("shows each market's status with text for screen readers", () => {
     render(ui());
     const spain = screen.getByRole("rowheader", { name: /Spain/ });
-    expect(within(spain).getByText("Off track")).toHaveClass("sr-only");
+    expect(within(spain).getByText("Off track")).toHaveClass("h-0");
   });
 
   it("shows none, but keeps the space, when a status means nothing", () => {
