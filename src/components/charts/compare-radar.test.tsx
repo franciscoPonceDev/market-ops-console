@@ -70,6 +70,20 @@ describe("CompareRadar chart", () => {
     expect(new Set(["de", "gb", "fr"].map(vertex)).size).toBe(3);
   });
 
+  it("colours each series' vertices like its line", () => {
+    const { container } = setup();
+    for (const [id, colour] of [
+      ["de", "text-series-1"],
+      ["gb", "text-series-2"],
+    ]) {
+      expect(
+        container
+          .querySelector(`[data-series="${id}"]`)
+          ?.closest("g.${colour}, .${colour}"),
+      ).not.toBeNull();
+    }
+  });
+
   it("is hidden from screen readers and takes no focus", () => {
     const { container } = setup();
     const chart = container.querySelector(".recharts-wrapper");

@@ -83,14 +83,16 @@ function Chart({ model }: { model: RadarModel }) {
               fill="none"
               isAnimationActive={false}
               activeDot={false}
+              // Recharts draws the dots outside the series' wrapper, so they take the colour themselves.
               dot={({ key, cx, cy }) => (
-                <RadarVertex
-                  key={key}
-                  series={row.id}
-                  shape={style.shape}
-                  x={cx ?? 0}
-                  y={cy ?? 0}
-                />
+                <g key={key} className={style.colour}>
+                  <RadarVertex
+                    series={row.id}
+                    shape={style.shape}
+                    x={cx ?? 0}
+                    y={cy ?? 0}
+                  />
+                </g>
               )}
             />
           );
