@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import type { Dataset } from "@/lib/schemas/dataset";
 import { SUGGESTIONS } from "@/lib/chat/suggestions";
@@ -8,20 +8,12 @@ import { useChatStream } from "@/lib/chat/use-chat-stream";
 import { announcement } from "./announcement";
 import { Composer } from "./composer";
 import { Turn } from "./turn";
-
-// How far from the bottom still counts as reading the latest text.
-const NEAR_BOTTOM = 48;
+import { useFollowBottom } from "./use-follow-bottom";
 
 export function Chat({ dataset }: { dataset: Dataset }) {
   const { turns, status, ask, stop, retry } = useChatStream();
   const region = useRef<HTMLDivElement>(null);
-  const following = useRef(true);
-
-  // Follow new text only while the reader is at the bottom.
-  useEffect(() => {
-    const el = region.current;
-    if (el && following.current) el.scrollTop = el.scrollHeight;
-  }, [turns]);
+  const { onScroll, follow } = useFollowBottom(region, turns);
 
   // A control that just disappeared must not leave focus on the page body.
   const focusConversation = useCallback(
@@ -36,16 +28,16 @@ export function Chat({ dataset }: { dataset: Dataset }) {
   // Asking again always follows the new answer, wherever the reader had scrolled.
   const askAndFollow = useCallback(
     (question: string) => {
-      following.current = true;
+      follow();
       ask(question);
     },
-    [ask],
+    [ask, follow],
   );
   const retryAndFollow = useCallback(() => {
-    following.current = true;
+    follow();
     retry();
     focusConversation();
-  }, [retry, focusConversation]);
+  }, [retry, follow, focusConversation]);
 
   const busy = status === "connecting" || status === "streaming";
 
@@ -53,11 +45,7 @@ export function Chat({ dataset }: { dataset: Dataset }) {
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       <div
         ref={region}
-        onScroll={(event) => {
-          const el = event.currentTarget;
-          following.current =
-            el.scrollHeight - el.scrollTop - el.clientHeight <= NEAR_BOTTOM;
-        }}
+        onScroll={onScroll}
         role="region"
         aria-label="Conversation"
         // A scrollable region must be keyboard reachable.

@@ -193,6 +193,51 @@ test.describe("following the stream", () => {
       (el) => el.scrollHeight - el.scrollTop - el.clientHeight,
     );
 
+  const scrollTop = (page: Page) =>
+    conversation(page).evaluate((el) => el.scrollTop);
+
+  test("lets go after one small scroll up", async ({ page }) => {
+    await page.goto("/");
+    await ask(page, "Give me a full summary");
+    await expect.poll(() => scrollTop(page), SLOW).toBeGreaterThan(60);
+
+    await conversation(page).hover();
+    await page.mouse.wheel(0, -20);
+    await expect.poll(() => gapToBottom(page), SLOW).toBeGreaterThan(60);
+  });
+
+  test("shows the end of the answer after the panel was closed meanwhile", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await ask(page, "Give me a full summary");
+    await expect.poll(() => scrollTop(page), SLOW).toBeGreaterThan(0);
+    await page.getByRole("button", { name: "Collapse assistant" }).click();
+    await expect(page.getByText(/^\w+ confidence$/)).toBeAttached(SLOW);
+
+    await page.getByRole("button", { name: "Expand assistant" }).click();
+    await expect.poll(() => gapToBottom(page)).toBeLessThanOrEqual(2);
+  });
+
+  test("follows again after Retry", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 420 });
+    await page.goto("/");
+    await ask(page, "Will sales grow next year?");
+    await expect(
+      page.getByRole("heading", { name: "Can't answer from this data" }),
+    ).toBeVisible();
+    await ask(page, "Force error (demo)");
+    const retry = page.getByRole("button", { name: "Retry" });
+    await expect(retry).toBeAttached();
+    await conversation(page).evaluate((el) => {
+      el.scrollTop = 0;
+    });
+    // Reaches Retry without scrolling to it, unlike a real click.
+    await retry.dispatchEvent("click");
+    await expect.poll(() => gapToBottom(page)).toBeLessThanOrEqual(2);
+    expect(await scrollTop(page)).toBeGreaterThan(0);
+  });
+
   test("follows at the bottom, lets go when the reader scrolls up, follows again on asking", async ({
     page,
   }) => {
