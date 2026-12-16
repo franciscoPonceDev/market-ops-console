@@ -98,3 +98,31 @@ describe("Chat while busy", () => {
     expect(input).toHaveValue("Second?");
   });
 });
+
+describe("Chat answer", () => {
+  it("renders paragraphs inside the AI surface and shows HTML as text", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<Chat />);
+    await user.type(
+      screen.getByRole("textbox", { name: "Ask about the portfolio" }),
+      "Q{Enter}",
+    );
+    const server = await exchange();
+    server.send({
+      type: "token",
+      value: "First part.\n\nSecond <img src=x onerror=alert(1)> part.\n\n",
+    });
+
+    const second = await screen.findByText(
+      "Second <img src=x onerror=alert(1)> part.",
+    );
+    expect(container.querySelector("img")).toBeNull();
+    expect(screen.queryByText("Working on it…")).toBeNull();
+    expect(screen.getByRole("button", { name: "Stop" })).toBeVisible();
+    const first = screen.getByText("First part.");
+    expect(first.tagName).toBe("P");
+    expect(second.tagName).toBe("P");
+    expect(first.parentElement).toBe(second.parentElement);
+    expect(screen.getByText("AI-generated")).toBeVisible();
+  });
+});
