@@ -1,7 +1,6 @@
 import { Bell, Siren } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { AlertRule } from "@/lib/schemas/alerts";
-import { READER_ONLY } from "@/components/ui/table-cell";
 
 export type Severity = AlertRule["severity"];
 
@@ -29,8 +28,10 @@ export function AlertFlag({
   const { label, Icon, colour } = PRESENTATION[severity];
   return (
     <span className={cn("inline-flex align-middle", colour, className)}>
-      <Icon aria-hidden="true" className="size-4 shrink-0" />
-      <span className={READER_ONLY}>{label}</span>
+      {/* Named by a title, not hidden text, which would widen or spill out of a table column. */}
+      <Icon role="img" className="size-4 shrink-0">
+        <title>{label}</title>
+      </Icon>
     </span>
   );
 }
