@@ -69,6 +69,24 @@ describe("POST /api/chat", () => {
     },
   );
 
+  it("answers from the view context when the question only says here", async () => {
+    vi.useFakeTimers();
+    const response = await post(
+      JSON.stringify({
+        question: "Why is it down here?",
+        context: { marketId: "de", period: "2026-05" },
+      }),
+    );
+    const reading = events(response);
+    await vi.runAllTimersAsync();
+    expect((await reading).at(-1)).toMatchObject({
+      type: "done",
+      citations: expect.arrayContaining([
+        expect.objectContaining({ marketId: "de", period: "2026-03" }),
+      ]),
+    });
+  });
+
   it.each([
     ["non-JSON", "not json"],
     ["null", "null"],

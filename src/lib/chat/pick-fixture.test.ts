@@ -23,3 +23,40 @@ describe("pickFixture", () => {
     expect(pickFixture("What's the weather?").id).toBe("default");
   });
 });
+
+describe("pickFixture with the view context", () => {
+  const germany = { marketId: "de", period: "2026-05" };
+  const pick = (question: string, context = germany) =>
+    pickFixture(question, context).id;
+
+  it("lets the question's keywords win", () => {
+    expect(pick("Which markets are at risk here?")).toBe("at-risk");
+  });
+
+  it.each([
+    "Why is it down here?",
+    "What happened in this market?",
+    "Explain THIS VIEW",
+  ])("answers %s about the selected market", (question) => {
+    expect(pick(question)).toBe("germany-dip");
+  });
+
+  it.each(["Where is revenue growing?", "Is there a problem?"])(
+    "doesn't read 'here' inside another word: %s",
+    (question) => {
+      expect(pick(question)).toBe("default");
+    },
+  );
+
+  it.each([
+    ["another market", { marketId: "fr", period: "2026-05" }],
+    ["no market", { regionId: "eu", period: "2026-05" }],
+  ])("falls back to the default for %s", (_name, context) => {
+    expect(pickFixture("Why is it down here?", context).id).toBe("default");
+  });
+
+  it("never answers about months after the one in view", () => {
+    const context = { marketId: "de", period: "2026-02" };
+    expect(pickFixture("Why is it down here?", context).id).toBe("default");
+  });
+});

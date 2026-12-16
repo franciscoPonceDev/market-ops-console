@@ -20,7 +20,9 @@ export async function POST(req: Request) {
   if (!request.success) {
     return Response.json({ error: "Invalid request body" }, { status: 400 });
   }
-  const events = fixtureEvents(pickFixture(request.data.question));
+  const events = fixtureEvents(
+    pickFixture(request.data.question, request.data.context),
+  );
   const encoder = new TextEncoder();
 
   const stream = new ReadableStream<Uint8Array>({
