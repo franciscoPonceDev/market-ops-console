@@ -92,3 +92,47 @@ describe("useChatStream asking", () => {
     ]);
   });
 });
+
+describe("useChatStream stopping", () => {
+  it("keeps the partial text, closes the request and ignores late events", async () => {
+    const { result, last, reaches } = setup();
+    act(() => result.current.ask("First"));
+    const first = await exchange();
+    first.send(token("Partial "));
+    await reaches("streaming");
+
+    act(() => result.current.stop());
+    expect(last()).toMatchObject({ status: "aborted", text: "Partial " });
+    await waitFor(() => expect(first.cancelled).toBe(true));
+
+    // A new question can start at once, and the old answer can't leak into it.
+    act(() => result.current.ask("Second"));
+    const second = await exchange(1);
+    second.send(token("New"), done);
+    await reaches("done");
+    expect(result.current.turns).toMatchObject([
+      { status: "aborted", text: "Partial " },
+      { status: "done", text: "New" },
+    ]);
+  });
+
+  it("works before the answer starts", async () => {
+    const { result, last } = setup();
+    act(() => {
+      result.current.ask("First");
+      result.current.stop();
+    });
+    expect(last()).toMatchObject({ status: "aborted", text: "" });
+  });
+
+  it("does nothing when no answer is in progress", async () => {
+    const { result, reaches } = setup();
+    act(() => result.current.stop());
+    expect(result.current.turns).toEqual([]);
+    act(() => result.current.ask("First"));
+    (await exchange()).send(done);
+    await reaches("done");
+    act(() => result.current.stop());
+    expect(result.current.status).toBe("done");
+  });
+});

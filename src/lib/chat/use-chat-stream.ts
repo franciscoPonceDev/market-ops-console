@@ -6,7 +6,7 @@ type DoneEvent = Extract<ChatEvent, { type: "done" }>;
 
 /** One question and its answer so far. */
 export type Turn = { id: number; question: string; text: string } & (
-  | { status: "connecting" | "streaming" }
+  | { status: "connecting" | "streaming" | "aborted" }
   | ({ status: "done" } & Omit<DoneEvent, "type">)
 );
 
@@ -14,7 +14,8 @@ export type ChatStatus = "idle" | Turn["status"];
 
 type Action =
   | { type: "asked"; id: number; question: string }
-  | { type: "received"; id: number; event: ChatEvent };
+  | { type: "received"; id: number; event: ChatEvent }
+  | { type: "stopped" };
 
 function receive(turn: Turn, event: ChatEvent): Turn {
   const { id, question, text } = turn;
@@ -38,6 +39,9 @@ function receive(turn: Turn, event: ChatEvent): Turn {
   }
 }
 
+const inProgress = ({ status }: Turn) =>
+  status === "connecting" || status === "streaming";
+
 function reducer(turns: Turn[], action: Action): Turn[] {
   switch (action.type) {
     case "asked": {
@@ -46,7 +50,13 @@ function reducer(turns: Turn[], action: Action): Turn[] {
     }
     case "received":
       return turns.map((turn) =>
-        turn.id === action.id ? receive(turn, action.event) : turn,
+        turn.id === action.id && inProgress(turn)
+          ? receive(turn, action.event)
+          : turn,
+      );
+    case "stopped":
+      return turns.map((turn) =>
+        inProgress(turn) ? { ...turn, status: "aborted" } : turn,
       );
   }
 }
@@ -63,19 +73,25 @@ export function useChatStream() {
     active.current = own;
     const id = nextId.current++;
     dispatch({ type: "asked", id, question });
-    const response = await fetch("/api/chat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question }),
-      signal: own.signal,
-    });
-    if (response.body) {
-      for await (const event of parseSSE(response.body)) {
-        dispatch({ type: "received", id, event });
-        if (event.type !== "token") break;
+    try {
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question }),
+        signal: own.signal,
+      });
+      if (response.body) {
+        for await (const event of parseSSE(response.body)) {
+          dispatch({ type: "received", id, event });
+          if (event.type !== "token") break;
+        }
       }
+    } catch (error) {
+      if (!own.signal.aborted) throw error;
+    } finally {
+      // After a stop, a newer question may already own this.
+      if (active.current === own) active.current = null;
     }
-    active.current = null;
   }, []);
 
   const ask = useCallback(
@@ -87,5 +103,11 @@ export function useChatStream() {
   );
 
   const status: ChatStatus = turns.at(-1)?.status ?? "idle";
-  return { turns, status, ask };
+  const stop = useCallback(() => {
+    active.current?.abort();
+    active.current = null;
+    dispatch({ type: "stopped" });
+  }, []);
+
+  return { turns, status, ask, stop };
 }
