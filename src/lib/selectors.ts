@@ -142,18 +142,15 @@ export function topMovers(
     const value = at?.[METRIC_KEY[metric]];
     return value == null ? [] : [{ market, value }];
   });
-  const byId = (a: (typeof ranked)[number], b: (typeof ranked)[number]) =>
-    a.market.id.localeCompare(b.market.id);
-  return {
-    gainers: ranked
-      .filter((m) => m.value > 0)
-      .sort((a, b) => b.value - a.value || byId(a, b))
-      .slice(0, count),
-    losers: ranked
-      .filter((m) => m.value < 0)
-      .sort((a, b) => a.value - b.value || byId(a, b))
-      .slice(0, count),
-  };
+  const furthest = (sign: 1 | -1) =>
+    ranked
+      .filter((m) => m.value * sign > 0)
+      .sort(
+        (a, b) =>
+          sign * (b.value - a.value) || a.market.id.localeCompare(b.market.id),
+      )
+      .slice(0, count);
+  return { gainers: furthest(1), losers: furthest(-1) };
 }
 
 export function heatMapMatrix(
@@ -175,9 +172,7 @@ export function heatMapMatrix(
   };
 }
 
-const AXES = ["revenue", "yoy", "attainment", "share"] as const;
-
-type Axis = (typeof AXES)[number];
+type Axis = "revenue" | "yoy" | "attainment" | "share";
 
 const levelOf = ({ marketId, regionId }: Node) =>
   marketId ? "market" : regionId ? "region" : null;
@@ -222,30 +217,28 @@ export function radarSeries(
   if (nodes.some((node) => node.productId !== productId)) {
     throw new Error("radar nodes must share the same product");
   }
-  const peers = (level === "market" ? dataset.markets : dataset.regions).map(
-    ({ id }) =>
-      axisValues(
-        dataset,
-        level === "market"
-          ? { marketId: id, productId }
-          : { regionId: id, productId },
-        period,
-      ),
-  );
+  const peerNodes: Node[] =
+    level === "market"
+      ? dataset.markets.map(({ id }) => ({ marketId: id, productId }))
+      : dataset.regions.map(({ id }) => ({ regionId: id, productId }));
+  const peers = peerNodes.map((node) => axisValues(dataset, node, period));
   return nodes.map((node) => {
     const own = axisValues(dataset, node, period);
-    const values = Object.fromEntries(
-      AXES.map((axis) => [
-        axis,
-        {
-          raw: own[axis],
-          scaled: scale(
-            own[axis],
-            peers.map((p) => p[axis]),
-          ),
-        },
-      ]),
-    ) as Record<Axis, { raw: number | null; scaled: number | null }>;
-    return { node, values };
+    const axis = (name: Axis) => ({
+      raw: own[name],
+      scaled: scale(
+        own[name],
+        peers.map((p) => p[name]),
+      ),
+    });
+    return {
+      node,
+      values: {
+        revenue: axis("revenue"),
+        yoy: axis("yoy"),
+        attainment: axis("attainment"),
+        share: axis("share"),
+      },
+    };
   });
 }

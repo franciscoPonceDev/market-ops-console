@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PERIOD_PATTERN } from "@/lib/period";
 
 // No import from ./dataset: the client uses these schemas to read the stream.
 
@@ -9,10 +10,7 @@ export const CitationSchema = z.object({
   marketId: z.string().optional(),
   regionId: z.string().optional(),
   productId: z.string().optional(),
-  period: z
-    .string()
-    .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
-    .optional(),
+  period: z.string().regex(PERIOD_PATTERN).optional(),
   label: z.string().optional(),
 });
 

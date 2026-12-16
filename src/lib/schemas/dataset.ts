@@ -1,8 +1,9 @@
 import { z } from "zod";
+import { PERIOD_PATTERN } from "@/lib/period";
 import { STATUSES } from "@/lib/status";
 
 const id = z.string().min(1);
-const period = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
+const period = z.string().regex(PERIOD_PATTERN);
 
 const Named = z.object({ id, name: z.string() });
 

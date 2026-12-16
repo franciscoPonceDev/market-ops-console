@@ -1,3 +1,5 @@
+import { PERIOD_PATTERN } from "./period";
+
 /** Intl number text with a true minus and no negative zero. */
 function formatNumber(
   value: number,
@@ -63,7 +65,7 @@ export function formatSignedPercent(points: number, locale = "en-US"): string {
 
 /** "2026-05" -> "May 2026". Built and read in UTC, so no timezone can shift it. */
 export function formatPeriod(period: string, locale = "en-US"): string {
-  const match = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(period);
+  const match = PERIOD_PATTERN.exec(period);
   if (!match) return period;
   return new Intl.DateTimeFormat(locale, {
     month: "short",
