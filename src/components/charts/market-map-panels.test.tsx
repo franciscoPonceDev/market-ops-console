@@ -284,6 +284,17 @@ describe("MarketMapPanels active market", () => {
     expect(onActive).toHaveBeenLastCalledWith("de");
   });
 
+  it("goes back to the focused market when the pointer leaves another one", async () => {
+    const user = userEvent.setup();
+    const { onActive } = renderPanels();
+    await user.tab();
+    const japan = screen.getByRole("link", { name: /^Japan/ });
+    await user.hover(japan);
+    expect(onActive).toHaveBeenLastCalledWith("jp");
+    await user.unhover(japan);
+    expect(onActive).toHaveBeenLastCalledWith(westernmost);
+  });
+
   it("outlines the active market on every panel that draws it", () => {
     const { container } = renderPanels({ activeId: "de" });
     expect(container.querySelectorAll("path[data-active]")).toHaveLength(2);

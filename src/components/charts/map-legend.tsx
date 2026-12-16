@@ -32,13 +32,13 @@ export function MapLegend({
         <li className="flex items-center gap-2">
           <svg
             aria-hidden="true"
-            viewBox="0 0 1 1"
+            viewBox="0 0 16 16"
             className="size-4 shrink-0 rounded-control border border-data-outline"
           >
             <defs>
               <HatchPattern id={hatch} />
             </defs>
-            <rect width={1} height={1} fill={`url(#${hatch})`} />
+            <rect width={16} height={16} fill={`url(#${hatch})`} />
           </svg>
           No data
         </li>
@@ -55,10 +55,10 @@ export function StatusKey() {
       className="flex flex-wrap gap-x-4 gap-y-1 text-small text-ink"
     >
       {STATUSES.map((status) => {
-        const { label, Icon } = presentationFor(status);
+        const { label, Icon, mark } = presentationFor(status);
         return (
           <li key={status} className="flex items-center gap-1">
-            <Icon aria-hidden="true" className="size-4 shrink-0" />
+            <Icon aria-hidden="true" className={`size-4 shrink-0 ${mark}`} />
             {label}
           </li>
         );

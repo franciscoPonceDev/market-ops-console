@@ -12,6 +12,8 @@ export type Presentation = {
   label: string;
   Icon: LucideIcon;
   className: string;
+  /** The icon's colour on a plain surface. */
+  mark: string;
 };
 
 const PRESENTATION: Record<Status | "unknown", Presentation> = {
@@ -19,18 +21,26 @@ const PRESENTATION: Record<Status | "unknown", Presentation> = {
     label: "On track",
     Icon: CircleCheck,
     className: "text-on-track-text [&>svg]:text-on-track-mark",
+    mark: "text-on-track-mark",
   },
   at_risk: {
     label: "At risk",
     Icon: TriangleAlert,
     className: "rounded-pill bg-at-risk-tint px-2 text-at-risk-text",
+    mark: "text-at-risk-mark",
   },
   off_track: {
     label: "Off track",
     Icon: OctagonX,
     className: "rounded-pill bg-off-track-tint px-2 text-off-track-text",
+    mark: "text-off-track-mark",
   },
-  unknown: { label: "Unknown", Icon: CircleHelp, className: "text-muted" },
+  unknown: {
+    label: "Unknown",
+    Icon: CircleHelp,
+    className: "text-muted",
+    mark: "text-muted",
+  },
 };
 
 /** The label, icon and colours of a status, shared with the map. Anything unrecognised is "Unknown". */

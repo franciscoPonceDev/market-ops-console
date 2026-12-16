@@ -171,6 +171,52 @@ for (const url of [
   });
 }
 
+test("no two chips overlap at the widths in between", async ({ page }) => {
+  const found: string[] = [];
+  for (const url of [
+    "/",
+    "/?region=na",
+    "/?region=eu",
+    "/?region=apac",
+    "/?region=latam",
+  ]) {
+    await openDashboard(page, url);
+    await expect(chips(page).first()).toBeVisible();
+    for (const width of [
+      320, 360, 412, 480, 540, 600, 680, 768, 900, 1024, 1100, 1200, 1440, 1680,
+    ]) {
+      await page.setViewportSize({ width, height: 900 });
+      const overlaps = await chips(page).evaluateAll((links) => {
+        const boxes = links.map((link) => ({
+          id: link.getAttribute("data-market"),
+          box: link.getBoundingClientRect(),
+        }));
+        return boxes.flatMap((a, i) =>
+          boxes
+            .slice(i + 1)
+            .filter(
+              (b) =>
+                a.box.left < b.box.right &&
+                b.box.left < a.box.right &&
+                a.box.top < b.box.bottom &&
+                b.box.top < a.box.bottom,
+            )
+            .map((b) => `${a.id} and ${b.id}`),
+        );
+      });
+      found.push(...overlaps.map((pair) => `${url} at ${width}: ${pair}`));
+    }
+  }
+  expect(found).toEqual([]);
+});
+
+test("Europe's chips show their figures beside the world", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openDashboard(page);
+  const germany = page.getByRole("link", { name: /^Germany: revenue/ });
+  await expect(germany.getByText("$1.68M")).toBeVisible();
+});
+
 test("the shapes and the atlas load after the page, not with it", async ({
   page,
 }) => {

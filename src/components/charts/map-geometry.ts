@@ -22,11 +22,15 @@ const ISO_NUMERIC: Record<string, string> = {
 
 /**
  * Where a centroid would put two chips on top of each other, the label is
- * nudged, in points of the panel. Found by measuring the world panel at 1280px.
- * Japan sits right beside China.
+ * nudged, in points of the panel. Found by measuring the world panel from a
+ * phone to a wide screen: Canada, the US and Mexico stack closely, as do China
+ * and India, and Japan sits right beside China.
  */
 const LABEL_NUDGE: Record<string, { x: number; y: number }> = {
   JPN: { x: 5, y: 5 },
+  CAN: { x: 0, y: -6 },
+  MEX: { x: 0, y: 5 },
+  IND: { x: 0, y: 6 },
 };
 
 /** Room around the framed shapes for labels, as a share of the panel. */

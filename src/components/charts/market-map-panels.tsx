@@ -60,7 +60,8 @@ type Nav = {
   hrefFor: (node: Node) => string;
   productId: string | undefined;
   activeId: string | null;
-  onActive: (id: string | null) => void;
+  onActive: (id: string) => void;
+  onLeave: () => void;
   tabStop: string | undefined;
   hintId: string;
   register: (id: string, element: HTMLAnchorElement | null) => void;
@@ -70,17 +71,16 @@ type Nav = {
 };
 
 function StatusIcon({ status }: { status: string }) {
-  const { Icon } = presentationFor(status);
-  return <Icon aria-hidden="true" className="size-4 shrink-0" />;
+  const { Icon, mark } = presentationFor(status);
+  return <Icon aria-hidden="true" className={`size-4 shrink-0 ${mark}`} />;
 }
-
-const SHAPE_LINK = "outline-none";
 
 function MapPanel({
   title,
   panel,
   labelled,
   frame,
+  roomy = false,
   nav,
 }: {
   title: string;
@@ -88,6 +88,8 @@ function MapPanel({
   /** Markets that get a chip here; the others are shapes only. */
   labelled: Set<string>;
   frame: Rect | null;
+  /** Its markets sit far enough apart to show their figures at any width. */
+  roomy?: boolean;
   nav: Nav;
 }) {
   const hatch = useHatchId();
@@ -115,9 +117,9 @@ function MapPanel({
                 productId: nav.productId,
               })}
               tabIndex={-1}
-              className={SHAPE_LINK}
+              className="outline-none"
               onMouseEnter={() => nav.onActive(market.id)}
-              onMouseLeave={() => nav.onActive(null)}
+              onMouseLeave={nav.onLeave}
             >
               <path
                 data-market={market.id}
@@ -187,18 +189,20 @@ function MapPanel({
                   onBlur={nav.onBlurChip}
                   onKeyDown={nav.onKeyDown}
                   onMouseEnter={() => nav.onActive(market.id)}
-                  onMouseLeave={() => nav.onActive(null)}
+                  onMouseLeave={nav.onLeave}
                   className="inline-flex min-h-6 min-w-6 items-center justify-center gap-1 rounded-control border border-line bg-surface px-1 text-caption font-medium whitespace-nowrap text-ink"
                 >
                   {row.status ? <StatusIcon status={row.status} /> : null}
                   {/* Narrow panels keep the icon, or a dot where there is no status. */}
-                  {row.status ? null : (
+                  {row.status || roomy ? null : (
                     <span
                       aria-hidden="true"
-                      className="hidden size-2 rounded-full bg-ink @max-[24rem]:block"
+                      className="hidden size-2 rounded-full bg-ink @max-[30rem]:block"
                     />
                   )}
-                  <span className="@max-[24rem]:hidden">{row.text}</span>
+                  <span className={roomy ? undefined : "@max-[30rem]:hidden"}>
+                    {row.text}
+                  </span>
                 </InPlaceLink>
               </li>
             );
@@ -232,7 +236,7 @@ export default function MarketMapPanels({
   function onKeyDown(event: KeyboardEvent) {
     // Alt+Left is the browser's Back.
     if (event.altKey || event.ctrlKey || event.metaKey) return;
-    const id = (event.target as HTMLElement).getAttribute("data-market") ?? "";
+    const id = event.currentTarget.getAttribute("data-market") ?? "";
     const index = order.indexOf(id);
     const to = {
       ArrowLeft: index - 1,
@@ -253,6 +257,8 @@ export default function MarketMapPanels({
     productId,
     activeId,
     onActive,
+    // Back to the market in focus, if there is one.
+    onLeave: () => onActive(cursor),
     tabStop,
     hintId,
     register: (id, element) => {
@@ -300,6 +306,7 @@ export default function MarketMapPanels({
             panel={insetPanel}
             labelled={new Set(inset.map((row) => row.id))}
             frame={null}
+            roomy
             nav={nav}
           />
         ) : null}
