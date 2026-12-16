@@ -164,6 +164,14 @@ describe("a value that rounds onto an edge", () => {
     expect(attainment.stepFor(96.96)).toBe(attainment.stepFor(97));
   });
 
+  it("does so for a change halfway between two shown figures", () => {
+    const mom = scaleFor("mom", []);
+    expect(mom.format(-10.05)).toBe("−10.1%");
+    expect(mom.stepFor(-10.05)).toBe(mom.stepFor(-10.1));
+    expect(mom.format(9.95)).toBe("+10.0%");
+    expect(mom.stepFor(9.95)).toBe(mom.stepFor(10));
+  });
+
   it("does so for revenue in millions", () => {
     // The first edge is 1,380,572.8, which the legend shows as $1.38M.
     const scale = scaleFor("revenue", [752_000, 3_894_864]);

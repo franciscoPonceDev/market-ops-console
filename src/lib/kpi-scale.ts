@@ -3,6 +3,7 @@ import {
   formatPercent,
   revenueFormatFor,
   revenueRoundingFor,
+  roundPoints,
 } from "@/lib/format";
 import type { Metric } from "@/lib/selectors";
 
@@ -124,7 +125,7 @@ export function scaleFor(metric: Metric, values: (number | null)[]): KpiScale {
     steps: stepsFrom(edges, attainment ? (e) => `${e}%` : signedWhole),
     // Rounded as it is shown, or 9.97 would read "+10.0%" in the colour for under 10.
     stepFor: (value) =>
-      value === null ? null : stepAt(Math.round(value * 10) / 10, edges),
+      value === null ? null : stepAt(roundPoints(value), edges),
     format: attainment
       ? (value) => (value === null ? "–" : formatPercent(value))
       : formatChange,

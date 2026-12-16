@@ -24,6 +24,9 @@ function formatNumber(
 
 const USD = { style: "currency", currency: "USD" } as const;
 
+/** Millions as shown, to two places. */
+const toMillions = (amount: number) => (amount / 1_000_000).toFixed(2);
+
 /**
  * Headline revenue. en-US shows fixed millions, e.g. 1676586 -> "$1.68M";
  * other locales use their own compact units.
@@ -37,7 +40,7 @@ export function formatRevenue(amount: number, locale = "en-US"): string {
       maximumFractionDigits: 2,
     });
   }
-  const millions = (Math.abs(amount) / 1_000_000).toFixed(2);
+  const millions = toMillions(Math.abs(amount));
   const sign = amount < 0 && Number(millions) !== 0 ? "−" : "";
   return `${sign}$${millions}M`;
 }
@@ -65,9 +68,7 @@ export function revenueRoundingFor(
 ): (amount: number) => number {
   return inWholeDollars(amounts)
     ? Math.round
-    : // toFixed, as in formatRevenue: Math.round can differ from it on a half.
-      (amount) =>
-        Math.round(Number((amount / 1_000_000).toFixed(2)) * 1_000_000);
+    : (amount) => Math.round(Number(toMillions(amount)) * 1_000_000);
 }
 
 /** A plain number in compact units, e.g. "1.2M". */
@@ -84,14 +85,19 @@ const PERCENT = {
   maximumFractionDigits: 1,
 } as const;
 
+/** Percent points to the one place shown, halves away from zero. The formatters and the colour steps share it, so text and colour agree. */
+export function roundPoints(points: number): number {
+  return (Math.sign(points) * Math.round(Math.abs(points) * 10)) / 10;
+}
+
 /** Percent points, e.g. 104.5 -> "104.5%". */
 export function formatPercent(points: number, locale = "en-US"): string {
-  return formatNumber(points / 100, locale, PERCENT);
+  return formatNumber(roundPoints(points) / 100, locale, PERCENT);
 }
 
 /** Percent points with an explicit sign; zero is unsigned. */
 export function formatSignedPercent(points: number, locale = "en-US"): string {
-  return formatNumber(points / 100, locale, {
+  return formatNumber(roundPoints(points) / 100, locale, {
     ...PERCENT,
     signDisplay: "exceptZero",
   });
