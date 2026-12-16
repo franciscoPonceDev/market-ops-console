@@ -5,6 +5,8 @@ import {
   type OnUrlUpdateFunction,
 } from "nuqs/adapters/testing";
 import { describe, expect, it, vi } from "vitest";
+import { dataset } from "@/components/chat/chat-test-utils";
+import { Dashboard } from "./dashboard";
 import { HeaderControls } from "./header-controls";
 
 const periods = ["2026-03", "2026-04", "2026-05"];
@@ -34,6 +36,13 @@ describe("HeaderControls", () => {
   it("shows Executive and the latest period for an empty URL", () => {
     setup("");
     expect(screen.getByRole("radio", { name: "Executive" })).toBeChecked();
+    expect(screen.getByRole("combobox", { name: "Period" })).toHaveValue(
+      "2026-05",
+    );
+  });
+
+  it("shows the latest period for one the dataset doesn't have", () => {
+    setup("?period=2031-01");
     expect(screen.getByRole("combobox", { name: "Period" })).toHaveValue(
       "2026-05",
     );
@@ -74,5 +83,26 @@ describe("HeaderControls", () => {
       foo: "bar",
       mode: "analyst",
     });
+  });
+});
+
+describe("HeaderControls with the dashboard", () => {
+  it("clears the note about an unknown mode once a mode is picked", async () => {
+    render(
+      <>
+        <HeaderControls periods={periods} latestPeriod="2026-05" />
+        <Dashboard dataset={dataset} />
+      </>,
+      {
+        wrapper: withNuqsTestingAdapter({
+          searchParams: "?mode=Analyst",
+          hasMemory: true,
+        }),
+      },
+    );
+    expect(screen.getByText(/Ignored from this link/)).toBeVisible();
+    await userEvent.click(screen.getByRole("radio", { name: "Analyst" }));
+    expect(await screen.findByText("Prior year")).toBeVisible();
+    expect(screen.queryByText(/Ignored from this link/)).toBeNull();
   });
 });

@@ -61,6 +61,35 @@ test("changing the period and at once clicking a citation lands on the citation 
   await expect(picker(page)).toHaveValue("2026-03");
 });
 
+test("a citation opened in a new tab keeps the mode chosen after the answer", async ({
+  page,
+  context,
+}) => {
+  await openDashboard(page);
+  await askAtRisk(page);
+  await page.getByRole("radio", { name: "Analyst" }).check();
+  await expect(page.getByText("Prior year")).toBeVisible();
+  const link = page.getByRole("link", { name: /Germany · Mar 2026/ });
+  await expect(link).toHaveAttribute("href", /mode=analyst/);
+
+  const opened = context.waitForEvent("page");
+  await link.click({ modifiers: ["ControlOrMeta"] });
+  const tab = await opened;
+  await expect(heading(tab, "Germany, Mar 2026")).toBeVisible();
+  await expect(tab.getByRole("radio", { name: "Analyst" })).toBeChecked();
+});
+
+test("keyboard only: a breadcrumb link goes up and focus moves to the view heading", async ({
+  page,
+}) => {
+  await openDashboard(page, "/?market=de&product=veltrix&period=2026-03");
+  await tabTo(page, "Europe");
+  await page.keyboard.press("Enter");
+  await expect(heading(page, "Europe, Mar 2026")).toBeVisible();
+  await expect(page).toHaveURL(/\?region=eu&period=2026-03$/);
+  await expect(dashboardHeading(page)).toBeFocused();
+});
+
 test("Back returns through each step", async ({ page }) => {
   await openDashboard(page);
   await askAtRisk(page);

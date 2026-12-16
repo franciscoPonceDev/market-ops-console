@@ -1,4 +1,5 @@
 import type { Dataset } from "@/lib/schemas/dataset";
+import { MODES } from "@/lib/search-params";
 import type { Node } from "@/lib/selectors";
 
 export type RawView = {
@@ -6,6 +7,7 @@ export type RawView = {
   market?: string | null;
   product?: string | null;
   period?: string | null;
+  mode?: string | null;
 };
 
 export type Ignored = { param: keyof RawView; value: string };
@@ -15,7 +17,7 @@ export type ViewLevel = "portfolio" | "region" | "market" | "product";
 /** Checks URL values against the dataset. Bad values are dropped and reported, never rewritten. */
 export function resolveView(
   dataset: Dataset,
-  { region, market, product, period }: RawView,
+  { region, market, product, period, mode }: RawView,
 ): { node: Node; level: ViewLevel; period: string; ignored: Ignored[] } {
   const ignored: Ignored[] = [];
   const check = (
@@ -34,14 +36,13 @@ export function resolveView(
     market,
     dataset.markets.some((m) => m.id === market),
   );
-  // A market implies its region, so a region param next to one is redundant.
-  const regionId = marketId
-    ? undefined
-    : check(
-        "region",
-        region,
-        dataset.regions.some((r) => r.id === region),
-      );
+  const knownRegionId = check(
+    "region",
+    region,
+    dataset.regions.some((r) => r.id === region),
+  );
+  // A market implies its region, so a known region next to one is dropped without a note, even when it's another region.
+  const regionId = marketId ? undefined : knownRegionId;
   const productId = check(
     "product",
     product,
@@ -51,6 +52,11 @@ export function resolveView(
     "period",
     period,
     dataset.meta.periods.some((p) => p === period),
+  );
+  check(
+    "mode",
+    mode,
+    MODES.some((m) => m === mode),
   );
 
   const node: Node = {

@@ -113,6 +113,28 @@ describe("Dashboard content by level", () => {
   });
 });
 
+describe("Dashboard passes the URL's view on", () => {
+  it("shows the Analyst tiles only in Analyst", () => {
+    const { unmount } = renderAt("?mode=analyst");
+    expect(screen.getByText("Prior year")).toBeVisible();
+    unmount();
+    renderAt("");
+    expect(screen.queryByText("Prior year")).toBeNull();
+  });
+
+  it.each(["?market=de&period=2026-03", "?market=de&product=veltrix"])(
+    "explains the missing status in a market view: %s",
+    (search) => {
+      renderAt(search);
+      expect(
+        screen.getByText(
+          "Status is only available for whole markets in May 2026.",
+        ),
+      ).toBeVisible();
+    },
+  );
+});
+
 describe("Dashboard ignored values", () => {
   it("lists what was ignored from the link", () => {
     renderAt("?market=zz&period=2031-01");
@@ -121,6 +143,18 @@ describe("Dashboard ignored values", () => {
         "Ignored from this link: market “zz”, period “2031-01”.",
       ),
     ).toBeVisible();
+  });
+
+  it("names a mode it doesn't know", () => {
+    renderAt("?market=de&mode=Analyst");
+    expect(
+      screen.getByText("Ignored from this link: mode “Analyst”."),
+    ).toBeVisible();
+  });
+
+  it("says nothing for a known mode", () => {
+    renderAt("?mode=analyst");
+    expect(screen.queryByText(/Ignored from this link/)).toBeNull();
   });
 
   it("says nothing for a clean URL", () => {

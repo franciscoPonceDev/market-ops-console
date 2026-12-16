@@ -76,6 +76,21 @@ describe("resolveView", () => {
     });
   });
 
+  it("names an unknown region even when the market is good", () => {
+    expect(view({ region: "zz", market: "de" })).toMatchObject({
+      node: { marketId: "de" },
+      ignored: [{ param: "region", value: "zz" }],
+    });
+  });
+
+  it("names an unknown mode and accepts a known one", () => {
+    expect(view({ mode: "Analyst" }).ignored).toEqual([
+      { param: "mode", value: "Analyst" },
+    ]);
+    expect(view({ mode: "analyst" }).ignored).toEqual([]);
+    expect(view({ mode: "executive" }).ignored).toEqual([]);
+  });
+
   it("treats an empty string as absent", () => {
     expect(view({ region: "", market: "", product: "", period: "" })).toEqual({
       node: {},

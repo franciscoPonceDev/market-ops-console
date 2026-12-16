@@ -3,7 +3,11 @@ import { expect, test, type Page } from "@playwright/test";
 import { expectNothingSpills, openDashboard } from "./helpers";
 
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
-const VIEWS = ["/?market=de&period=2026-05", "/?mode=analyst"];
+const VIEWS = [
+  "/?market=de&period=2026-05",
+  "/?mode=analyst",
+  "/?region=eu&product=veltrix&mode=Analyst",
+];
 
 const openSparklineTable = (page: Page) =>
   page.getByRole("button", { name: "View as table" }).click();
@@ -18,6 +22,9 @@ test("an invalid link shows the portfolio and says what was ignored", async ({
   await expect(
     page.getByText("Ignored from this link: market “zz”, period “2031-01”."),
   ).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Period" })).toHaveValue(
+    "2026-05",
+  );
   await expect(page).toHaveURL(/\?market=zz&period=2031-01$/);
 });
 

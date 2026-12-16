@@ -11,8 +11,8 @@ import type { Dataset } from "@/lib/schemas/dataset";
 import { searchParams } from "@/lib/search-params";
 import { selectionHref } from "@/lib/selection";
 import type { Node } from "@/lib/selectors";
-import { useViewParams } from "@/lib/use-view-params";
-import { VIEW_HEADING_ID } from "@/lib/view-heading";
+import { useRawMode, useViewParams } from "@/lib/use-view-params";
+import { focusLost, VIEW_HEADING_ID } from "@/lib/view-heading";
 import { breadcrumbItems } from "./breadcrumb-items";
 import { HealthHeader } from "./health-header";
 import { StatusNote } from "./status-note";
@@ -22,23 +22,17 @@ const serializeDisplay = createSerializer({
   kpi: searchParams.kpi,
 });
 
-/** Focus is lost when its element left the page, or sits entirely off-screen. */
-function focusLost(): boolean {
-  const active = document.activeElement;
-  if (!active || active === document.body) return true;
-  const { top, bottom, left, right } = active.getBoundingClientRect();
-  return (
-    bottom < 0 ||
-    top > window.innerHeight ||
-    right < 0 ||
-    left > window.innerWidth
-  );
-}
-
 /** Everything below the header that follows the URL. */
 export function Dashboard({ dataset }: { dataset: Dataset }) {
   const [{ region, market, product, period, mode, kpi }] = useViewParams();
-  const view = resolveView(dataset, { region, market, product, period });
+  const rawMode = useRawMode();
+  const view = resolveView(dataset, {
+    region,
+    market,
+    product,
+    period,
+    mode: rawMode,
+  });
   // Links carry the period always, and a mode or kpi only when it isn't the default.
   const display = serializeDisplay({ mode, kpi });
   const hrefFor = (node: Node) =>
@@ -49,7 +43,8 @@ export function Dashboard({ dataset }: { dataset: Dataset }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const statusRef = useRef<HTMLParagraphElement>(null);
   const shownView = useRef<string | null>(null);
-  const viewKey = JSON.stringify([view.node, view.period]);
+  // Keyed on the URL, not the resolved view: a link that spells out the same view still scrolls, so focus may be lost.
+  const viewKey = JSON.stringify([region, market, product, period]);
   // After a view change, keep focus unless it was lost; then say the new view only if focus didn't move. Mode changes aren't view changes.
   useEffect(() => {
     const previous = shownView.current;
