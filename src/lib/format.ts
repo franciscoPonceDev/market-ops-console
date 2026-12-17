@@ -71,6 +71,22 @@ export function revenueRoundingFor(
     : (amount) => Math.round(Number(toMillions(amount)) * 1_000_000);
 }
 
+/** A short revenue label for a chart axis: "$26M", "$6.5M", "$750K", "$0". Up to two decimals, only where needed. */
+export function formatAxisRevenue(amount: number, locale = "en-US"): string {
+  const size = Math.abs(amount);
+  const [divisor, unit] =
+    size >= 1_000_000
+      ? [1_000_000, "M"]
+      : size >= 1_000
+        ? [1_000, "K"]
+        : [1, ""];
+  const text = formatNumber(Math.abs(amount) / divisor, locale, {
+    maximumFractionDigits: 2,
+  });
+  const sign = amount < 0 && text !== "0" ? "−" : "";
+  return `${sign}$${text}${unit}`;
+}
+
 /** A plain number in compact units, e.g. "1.2M". */
 export function formatCompact(value: number, locale = "en-US"): string {
   return formatNumber(value, locale, {

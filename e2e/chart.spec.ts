@@ -78,7 +78,7 @@ for (const scheme of ["light", "dark"] as const) {
       expect(await swatches.nth(i).evaluate(stroke)).toBe(colour);
 
     const muted = await page
-      .getByText("Revenue, Germany", { exact: true })
+      .getByText("Pick 1 to 5.", { exact: true })
       .evaluate((el) => getComputedStyle(el).color);
     const labels = await page
       .locator(".recharts-cartesian-axis-tick-value")

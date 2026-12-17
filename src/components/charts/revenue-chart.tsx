@@ -13,7 +13,11 @@ import {
   YAxis,
 } from "recharts";
 import { anomaliesAt, type Anomaly } from "@/lib/anomalies";
-import { formatPeriod, revenueFormatFor } from "@/lib/format";
+import {
+  formatAxisRevenue,
+  formatPeriod,
+  revenueFormatFor,
+} from "@/lib/format";
 import { RevenueTable } from "./revenue-chart-table";
 import { SERIES, type RevenuePoint } from "./revenue-series";
 
@@ -190,7 +194,7 @@ export function RevenueChart({
   );
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-small text-muted">{label}</p>
+      <h3 className="text-lead font-semibold text-ink">{label}</h3>
       <ul
         aria-label="Legend"
         className="flex flex-wrap gap-x-4 text-small text-ink"
@@ -235,7 +239,10 @@ export function RevenueChart({
             tick={TICK}
             tickFormatter={(p: string) => formatPeriod(p)}
           />
-          <YAxis tick={TICK} tickFormatter={(v: number) => format(v)} />
+          <YAxis
+            tick={TICK}
+            tickFormatter={(v: number) => formatAxisRevenue(v)}
+          />
           {SERIES.map((series) => (
             <Line
               key={series.key}
