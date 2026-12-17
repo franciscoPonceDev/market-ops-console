@@ -25,8 +25,8 @@ describe("securityHeaders", () => {
       "connect-src": ["'self'"],
       "font-src": ["'self'"],
       "object-src": ["'none'"],
-      "base-uri": ["'self'"],
-      "form-action": ["'self'"],
+      "base-uri": ["'none'"],
+      "form-action": ["'none'"],
       "frame-ancestors": ["'none'"],
     });
   });
