@@ -173,7 +173,7 @@ Target: WCAG 2.1 AA.
 - Screen readers: landmarks, `role="grid"` on the heat map, short status announcements for the chat rather than every token, spoken live-mode summaries.
 - Never colour alone: status icons and text, line styles, vertex shapes, `−−−` to `+++` marks and hatching on the heat map.
 - Every chart has a table alternative.
-- Contrast is checked on the tokens, light and dark follow the OS, and forced colours and reduced motion are handled.
+- Contrast is checked on the tokens, light and dark follow the OS or a toggle in the header, and forced colours and reduced motion are handled.
 - Automated: axe on stories and in Playwright, `jsx-a11y` strict lint rules.
 
 **Not done**
