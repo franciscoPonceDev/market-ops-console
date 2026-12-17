@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { cn } from "@/lib/cn";
+import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { Card } from "@/components/ui/card";
 import { CHECKBOX_LABEL } from "@/components/ui/field-control";
 import { InPlaceLink } from "@/components/ui/in-place-link";
@@ -216,7 +217,13 @@ export function CompareRadar({
           </div>
           {/* Decorative and unfocusable, so where it sits in the source doesn't matter; wide cards put it in the right column. */}
           <div className="@min-[56rem]:col-start-2 @min-[56rem]:row-span-2 @min-[56rem]:row-start-1">
-            <Chart model={model} />
+            {/* Outside the hidden drawing, so a failure message can be read. */}
+            <ErrorBoundary
+              variant="inline"
+              message="Couldn't show the radar chart."
+            >
+              <Chart model={model} />
+            </ErrorBoundary>
           </div>
           <div className="flex flex-col gap-2">
             <p className="text-small text-muted">
