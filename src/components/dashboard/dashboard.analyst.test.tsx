@@ -5,6 +5,8 @@ import { describe, expect, it } from "vitest";
 import { dataset } from "@/components/chat/chat-test-utils";
 import { stubTableLayout } from "@/test/stub-table-layout";
 import { Dashboard } from "./dashboard";
+// Loaded up front, so the first wait for the lazy table isn’t spent importing it.
+import "@/components/analyst/fact-table";
 
 stubTableLayout();
 
