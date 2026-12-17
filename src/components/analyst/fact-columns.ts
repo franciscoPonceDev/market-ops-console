@@ -60,7 +60,7 @@ export const columns = column.columns([
   }),
   column.accessor("product", {
     header: "Product",
-    meta: { width: "w-24" },
+    meta: { width: "w-20" },
     sortFn: sortFn_text,
     enableHiding: false,
   }),

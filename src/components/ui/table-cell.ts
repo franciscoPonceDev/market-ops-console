@@ -6,9 +6,9 @@ export const TABLE_CELL =
 
 /** Tighter cells for tables with many figures, so they fit at 320px. */
 export const TIGHT_HEAD =
-  "px-1 py-1 text-small font-medium text-muted first:pl-2 last:pr-2 sm:px-2 sm:first:pl-(--card-inset) sm:last:pr-(--card-inset)";
+  "px-1 py-1 text-small font-medium text-muted first:pl-2 last:pr-2 sm:px-2 sm:first:pl-3 sm:last:pr-3";
 export const TIGHT_CELL =
-  "h-8 px-1 first:pl-2 last:pr-2 sm:px-2 sm:first:pl-(--card-inset) sm:last:pr-(--card-inset)";
+  "h-8 px-1 first:pl-2 last:pr-2 sm:px-2 sm:first:pl-3 sm:last:pr-3";
 
 /** Text for screen readers only. Not `sr-only`: its text runs out of its 1px box, which the e2e spill check reports. Not 0px high, which some readers skip. */
 export const READER_ONLY = "block h-px overflow-hidden [clip-path:inset(50%)]";

@@ -55,7 +55,12 @@ export function TopRisks({
                   >
                     {risk.market.name}
                   </InPlaceLink>
-                  {risk.status ? <StatusPill status={risk.status} /> : null}
+                  {risk.status ? (
+                    <StatusPill
+                      status={risk.status}
+                      className="@min-[40rem]:justify-self-start"
+                    />
+                  ) : null}
                   <span className="@min-[40rem]:col-start-3">
                     {risk.attainmentPct === null
                       ? "–"

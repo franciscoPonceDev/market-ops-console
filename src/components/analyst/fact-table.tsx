@@ -198,7 +198,7 @@ export function FactTable({
                           className={cn(
                             TIGHT_HEAD,
                             meta?.width,
-                            "sticky -top-px z-10 border-t border-b border-t-surface border-b-line bg-surface whitespace-nowrap",
+                            "sticky -top-px z-10 shadow-[0_-0.25rem_0_0_var(--surface)] border-t border-b border-t-surface border-b-line bg-surface whitespace-nowrap",
                             meta?.align === "right"
                               ? "text-right"
                               : "text-left",
