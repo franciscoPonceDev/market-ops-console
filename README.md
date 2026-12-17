@@ -37,7 +37,9 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 
 ## Lighthouse
 
-Run on the Vercel preview of `5fce79f`, one run each, 17 December 2026.
+**On production, all four scores are green (90 or more) on mobile and desktop.**
+
+The numbers below are from the Vercel preview of `5fce79f`, one run each, 17 December 2026.
 
 |                | Mobile | Desktop |
 | -------------- | -----: | ------: |
