@@ -7,7 +7,7 @@ A dashboard over a portfolio's market performance, with a streaming assistant th
 
 ## Quick setup
 
-Needs Node 26 (what CI and Vercel use) and pnpm (the version is pinned in `package.json`).
+Needs Node 26 (as in CI and on Vercel) and pnpm (version pinned in `package.json`).
 
 ```bash
 pnpm install
@@ -26,7 +26,7 @@ pnpm dev                                # http://localhost:3000
 | `pnpm storybook`                  | Storybook on port 6006                      |
 | `pnpm size`                       | Bundle budget (run `pnpm build` first)      |
 
-No environment variables are required. `NEXT_PUBLIC_SENTRY_DSN`, set at build time, turns on Sentry.
+No environment variables are required. Set `NEXT_PUBLIC_SENTRY_DSN` at build time to turn on Sentry.
 
 ## Architecture
 
@@ -46,7 +46,7 @@ src/lib/            selectors, formatters, URL params, SSE parser, Zod schemas
 src/styles/         contrast checks on the tokens
 ```
 
-`page.tsx` is a server component that loads the dataset and hands it to `home-view.tsx`. Views that read the URL are client components inside `<Suspense>` boundaries (header controls, context chip, dashboard). The chat sits outside them.
+`page.tsx`, a server component, loads the dataset and passes it to `home-view.tsx`. Views that read the URL (header controls, context chip, dashboard) are client components inside `<Suspense>` boundaries. The chat sits outside them.
 
 ### Data flow
 
@@ -82,28 +82,28 @@ Everything below is wired up in this repo.
 
 **Performance budgets**
 
-- [`.size-limit.mjs`](.size-limit.mjs) caps gzipped JS at 282 kB on first load and 720 kB in total; CI fails over it.
+- [`.size-limit.mjs`](.size-limit.mjs) caps gzipped JS at 282 kB on first load and 720 kB in total; CI fails above either.
 - The map, both chart plots and the analyst table load on demand; charts further down wait until near the screen ([`when-near.tsx`](src/components/ui/when-near.tsx)).
 - The analyst table is virtualised (1,560 rows).
-- Streaming: on the long answer, a headless run showed no long tasks and no frame over 34 ms, so no batching was added (Phase 4). Headed runs on the development machine showed about 350 ms gaps, also with plain DOM text and no React.
+- Streaming the long answer headless showed no long tasks and no frame over 34 ms, so no batching was added (Phase 4). Headed runs on the development machine showed gaps of about 350 ms, even with plain DOM text and no React.
 
 **Observability**
 
 - [`web-vitals.tsx`](src/components/web-vitals.tsx) beacons to [`/api/vitals`](src/app/api/vitals/route.ts); Vercel Speed Insights runs on Vercel only.
 - [`report-error.ts`](src/lib/report-error.ts) is the one reporting path: error boundaries, uncaught errors and failed queries go to [`/api/errors`](src/app/api/errors/route.ts), and to Sentry if a DSN is set.
-- Limits: both routes only write a log line (no dashboard or alerting) and have no rate limit.
+- Limits: both routes only write a log line, with no dashboard, alerting or rate limit.
 
 **Resilience and hardening**
 
 - [`error-boundary.tsx`](src/components/ui/error-boundary.tsx) keeps a failure to one card, so the chat and the rest of the dashboard stay up; [`error.tsx`](src/app/error.tsx) and [`global-error.tsx`](src/app/global-error.tsx) catch the rest.
-- A silent chat stream is given up on after 20 s; partial answers are kept and can be retried. Alert and live requests time out too.
-- Model output is rendered as plain text paragraphs. There is no `dangerouslySetInnerHTML` and no markdown-to-HTML step.
+- A chat stream that goes silent fails after 20 s; partial answers are kept and can be retried. Alert and live requests time out too.
+- Model output is rendered as plain text paragraphs, with no `dangerouslySetInnerHTML` and no markdown-to-HTML step.
 - [`security-headers.ts`](src/lib/security-headers.ts): a CSP with no inline scripts (inline styles are allowed), plus `nosniff`, referrer, opener and permissions policies. It relies on `experimental.externalBrowserRuntime`, which runs the app on experimental React.
 - Everything from outside is parsed with Zod; request bodies are size-capped.
 
 **Build, serve, cache**
 
-- Vercel. The dataset loader is `'use cache'` and the page shell is prerendered.
+- Hosted on Vercel. The dataset loader is `'use cache'` and the page shell is prerendered.
 - Mock parts: chat answers are fixtures, alert rules live in a cookie, live figures are simulated from the tick number.
 
 **CI/CD**
@@ -149,7 +149,7 @@ The table is from the Vercel preview of `5fce79f`, one run each, 17 December 202
 **Making AI output trustworthy (what's built):**
 
 - Answers sit on their own surface, labelled as AI. Data views never use it.
-- Citations are resolved against the dataset and show the real figures; one that doesn't match says so.
+- Citations resolve against the dataset and show the real figures; one that doesn't match says so.
 - Confidence is text plus icon; low confidence adds a "directional" banner.
 - "Can't answer from this data" and errors have their own states.
 - Each question shows the view it was asked from.
@@ -173,12 +173,12 @@ Target: WCAG 2.1 AA.
 - Screen readers: landmarks, `role="grid"` on the heat map, short status announcements for the chat rather than every token, spoken live-mode summaries.
 - Never colour alone: status icons and text, line styles, vertex shapes, `−−−` to `+++` marks and hatching on the heat map.
 - Every chart has a table alternative.
-- Contrast checked on the tokens; light and dark follow the OS; forced-colours and reduced-motion handled.
+- Contrast is checked on the tokens, light and dark follow the OS, and forced colours and reduced motion are handled.
 - Automated: axe on stories and in Playwright, `jsx-a11y` strict lint rules.
 
 **Not done**
 
-- No manual screen-reader (NVDA) or keyboard-only pass yet, so nothing here is verified with a real screen reader. To listen for: two chat deletes in a row, the arrow-key hints on the figures table and revenue chart, the chat notices.
+- No manual screen-reader (NVDA) or keyboard-only pass yet, so nothing here is verified with a real screen reader. To check first: two chat deletes in a row, the arrow-key hints on the figures table and revenue chart, the chat notices.
 
 **TODO**
 
@@ -192,7 +192,7 @@ Target: WCAG 2.1 AA.
 | Stories, with axe as an error | Storybook + Vitest browser   | 170 pass (49 files)        |
 | End to end, with axe          | Playwright (Chromium)        | 210 pass                   |
 
-Coverage, unit and integration tests only (tests, stories, mocks and test helpers excluded): statements 97.5%, branches 91.2%, functions 98.7%, lines 98.9%.
+Coverage from unit and integration tests only, excluding tests, stories, mocks and test helpers: statements 97.5%, branches 91.2%, functions 98.7%, lines 98.9%.
 
 - **Unit:** selectors, formatters, schemas, SSE parser, route handlers.
 - **Integration:** each fixture kind in the chat, coordinated views, alert save and rollback, live mode.
@@ -206,12 +206,12 @@ Coverage, unit and integration tests only (tests, stories, mocks and test helper
 
 ## Key technical decisions
 
-- **Status is read, never derived.** Spain is off track despite beating its forecast, so numbers are computed from the monthly series and status comes from the data (Phase 0, Phase 3).
+- **Status is read, never derived.** Spain is off track despite beating its forecast, so numbers come from the monthly series and status from the data (Phase 0, Phase 3).
 - **Heat map defaults to month on month.** Germany's forecast dips with its actuals, so "vs forecast" hides the dip (Phase 0).
 - **Server components never read the URL.** Cache Components stays on; URL views are client components behind Suspense (Phase 1, Phase 5).
-- **Own month buttons on the revenue chart,** not Recharts dots, which can remount and lose focus (Phase 6).
-- **The radar isn't focusable;** radios showing the real figures give keyboard access (Phase 6).
-- **The palette ranks its own results,** because cmdk's sorting put "Ask assistant" above real matches (Phase 9).
+- **The revenue chart has its own month buttons.** Recharts' dots can remount and lose focus (Phase 6).
+- **The radar isn't focusable.** Radios that show the real figures give keyboard access (Phase 6).
+- **The palette ranks its own results.** cmdk's sorting would put "Ask assistant" above real matches (Phase 9).
 - **One addition to the contract:** a question carries an optional `context` (the view). The streamed events are unchanged ([`docs/CONTRACT.md`](docs/CONTRACT.md)).
 
 What I aimed for:
@@ -228,14 +228,14 @@ What I aimed for:
 
 ## Engineering standards
 
-**Followed:** strict TypeScript and no `any` (lint error); types inferred from Zod; styling through tokens only; test-first for logic; conventional commits; pull requests to `main`; CI as the gate; the dataset is never edited (a hook blocks it).
+**Followed:** strict TypeScript with no `any` (a lint error); types inferred from Zod; styling through tokens only; test-first for logic; conventional commits; pull requests to `main`; CI as the gate; the dataset is never edited (a hook blocks it).
 
 **Skipped:**
 
 - No locale switcher (formatters take a locale and are tested in en-US, de-DE and ja-JP).
 - The React Compiler is not enabled.
 - One lint warning stays: `useVirtualizer` can't be memoised by the compiler.
-- One component test (Top risks) was written with its component, so it was never seen failing (Phase 7).
+- The Top risks test was written alongside its component, so it was never seen failing (Phase 7).
 
 **TODO**
 
@@ -252,22 +252,22 @@ Built with Claude Code.
 - An accessibility review subagent ([`a11y-reviewer.md`](.claude/agents/a11y-reviewer.md)) and a `/slice` command that runs a phase.
 - Model routing: Opus for plans and reviews, Sonnet for building, Haiku for mechanical work.
 
-**Loop per phase:** plan in plan mode, approve a behaviour list, build test-first, commit, review (code review, React best practices, targeted agents), verify each finding before fixing it, then a completion check in a fresh session. A short [dev log](docs/dev-log.md) records each phase.
+**Loop per phase:** plan in plan mode, approve a behaviour list, build test-first, commit, review (code review, React best practices, targeted agents), verify each finding before fixing it, then check completion in a fresh session. A short [dev log](docs/dev-log.md) records each phase.
 
 **Where AI was wrong and how it was caught** (details in the dev log)
 
-| Phase | Miss                                                                                    | Caught by                |
-| ----- | --------------------------------------------------------------------------------------- | ------------------------ |
-| 0     | A review claimed the "next year" question would never abstain; it did                   | Checking fixture order   |
-| 1     | A piped command hid a failing check                                                     | Typecheck, a step later  |
-| 2     | All checks passed with region tables broken at 1024px                                   | Screenshots              |
-| 3     | A first fix for radar scaling was a runtime error                                       | Review                   |
-| 4     | Double-clicking Stop could send the question being typed                                | Code review              |
-| 6     | All three chart lines were the same colour; some map colours contradicted their figures | Review and testing       |
-| 8     | The first rollback test couldn't fail                                                   | Code review              |
-| 9     | Storybook couldn't build although story tests passed                                    | Code review              |
-| 10    | Sentry could have received a chat question                                              | Review                   |
-| 11    | Fixes introduced five new problems; a selected option vanished in high contrast         | Reading diffs, a browser |
+| Phase | Miss                                                                                                               | Caught by                |
+| ----- | ------------------------------------------------------------------------------------------------------------------ | ------------------------ |
+| 0     | A review claimed the "next year" question would never abstain; it did                                              | Checking fixture order   |
+| 1     | A piped command hid a failing check                                                                                | Typecheck, a step later  |
+| 2     | All checks passed with region tables broken at 1024px                                                              | Screenshots              |
+| 3     | Comparing two products on the radar could draw the smaller one further out; the first fix was only a runtime error | Code review              |
+| 4     | Double-clicking Stop could send the question being typed                                                           | Code review              |
+| 6     | All three chart lines were the same colour; some map colours contradicted their figures                            | Review and testing       |
+| 8     | The first rollback test couldn't fail                                                                              | Code review              |
+| 9     | Storybook couldn't build although story tests passed                                                               | Code review              |
+| 10    | Sentry could have received a chat question                                                                         | Review                   |
+| 11    | Fixes introduced five new problems; a selected option vanished in high contrast                                    | Reading diffs, a browser |
 
 **TODO**
 
