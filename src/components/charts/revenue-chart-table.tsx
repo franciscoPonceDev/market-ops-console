@@ -1,7 +1,7 @@
 "use client";
 
 import { TableDisclosure } from "@/components/ui/table-disclosure";
-import { TIGHT_CELL, TIGHT_HEAD } from "@/components/ui/table-cell";
+import { ROW_HOVER, TIGHT_CELL, TIGHT_HEAD } from "@/components/ui/table-cell";
 import { TEXT_LINK } from "@/components/ui/text-link";
 import { anomaliesAt, type Anomaly } from "@/lib/anomalies";
 import { formatPeriod } from "@/lib/format";
@@ -60,7 +60,7 @@ export function RevenueTable({
                 <tr
                   key={point.period}
                   aria-current={current ? "true" : undefined}
-                  className="border-b border-line last:border-b-0"
+                  className={`border-b border-line last:border-b-0 ${ROW_HOVER}`}
                 >
                   <th
                     scope="row"

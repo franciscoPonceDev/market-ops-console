@@ -12,3 +12,7 @@ export const TIGHT_CELL =
 
 /** Text for screen readers only. Not `sr-only`: its text runs out of its 1px box, which the e2e spill check reports. Not 0px high, which some readers skip. */
 export const READER_ONLY = "block h-px overflow-hidden [clip-path:inset(50%)]";
+
+/** Body row hover, to read across a row. A current row (aria-current) keeps its own look. */
+export const ROW_HOVER =
+  "transition-colors not-aria-[current=true]:hover:bg-hover";

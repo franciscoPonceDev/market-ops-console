@@ -205,7 +205,7 @@ export function CompareRadar({
                 return (
                   <label
                     key={id}
-                    className="flex min-h-8 cursor-pointer items-center gap-2 text-body text-ink has-[:disabled]:cursor-not-allowed has-[:disabled]:text-muted"
+                    className="-mx-1 flex min-h-8 cursor-pointer items-center gap-2 rounded-control px-1 text-body text-ink transition-colors hover:bg-hover has-[:disabled]:cursor-not-allowed has-[:disabled]:text-muted has-[:disabled]:hover:bg-transparent"
                   >
                     <input
                       type="checkbox"

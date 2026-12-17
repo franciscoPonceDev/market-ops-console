@@ -3,6 +3,7 @@
 import { memo, useLayoutEffect, useRef, useState } from "react";
 import {
   READER_ONLY,
+  ROW_HOVER,
   TIGHT_CELL,
   TIGHT_HEAD,
 } from "@/components/ui/table-cell";
@@ -81,10 +82,14 @@ export const HeatMapTable = memo(function HeatMapTable({
             {model.periods.map((month, i) => {
               const current = month === period;
               return (
-                <tr key={month} aria-current={current ? "true" : undefined}>
+                <tr
+                  key={month}
+                  aria-current={current ? "true" : undefined}
+                  className={`group ${ROW_HOVER}`}
+                >
                   <th
                     scope="row"
-                    className={`${TIGHT_CELL} sticky left-0 z-10 bg-surface text-left font-normal whitespace-nowrap text-ink`}
+                    className={`${TIGHT_CELL} sticky left-0 z-10 bg-surface text-left font-normal whitespace-nowrap text-ink transition-colors group-[:hover:not([aria-current=true])]:bg-hover`}
                   >
                     {formatPeriod(month)}
                     {current ? (

@@ -1,7 +1,7 @@
 import { useId } from "react";
 import { Card } from "@/components/ui/card";
 import { InPlaceLink } from "@/components/ui/in-place-link";
-import { TABLE_CELL, TABLE_HEAD } from "@/components/ui/table-cell";
+import { ROW_HOVER, TABLE_CELL, TABLE_HEAD } from "@/components/ui/table-cell";
 import { TEXT_LINK } from "@/components/ui/text-link";
 import { formatChange } from "@/lib/format";
 import type { Dataset, Market } from "@/lib/schemas/dataset";
@@ -76,7 +76,7 @@ export function TopMovers({
                   {movers.map(({ market, value }) => (
                     <tr
                       key={market.id}
-                      className="border-b border-line last:border-b-0"
+                      className={`border-b border-line last:border-b-0 ${ROW_HOVER}`}
                     >
                       <th
                         scope="row"

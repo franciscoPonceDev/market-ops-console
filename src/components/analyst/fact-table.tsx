@@ -148,7 +148,7 @@ export function FactTable({
               .map((column) => (
                 <label
                   key={column.id}
-                  className="flex min-h-8 items-center gap-2 text-body text-ink"
+                  className="-mx-1 flex min-h-8 cursor-pointer items-center gap-2 rounded-control px-1 text-body text-ink transition-colors hover:bg-hover"
                 >
                   <input
                     type="checkbox"
@@ -211,7 +211,7 @@ export function FactTable({
                               header.column.toggleSorting();
                               virtualizer.scrollToOffset(0);
                             }}
-                            className="inline-flex min-h-8 items-center gap-1 font-medium"
+                            className="-mx-1 inline-flex min-h-8 items-center gap-1 rounded-control px-1 font-medium transition-colors hover:bg-hover"
                           >
                             <table.FlexRender header={header} />
                             <Arrow
@@ -243,7 +243,11 @@ export function FactTable({
                         data-index={item.index}
                         aria-rowindex={item.index + 2}
                         aria-current={current ? "true" : undefined}
-                        className={current ? "bg-sunken" : undefined}
+                        className={
+                          current
+                            ? "bg-sunken"
+                            : "transition-colors hover:bg-hover"
+                        }
                       >
                         {row.getVisibleCells().map((cell) => (
                           <td

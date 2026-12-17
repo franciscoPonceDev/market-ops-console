@@ -3,7 +3,7 @@ import type { Severity } from "@/lib/schemas/alerts";
 import { Card } from "@/components/ui/card";
 import { InPlaceLink } from "@/components/ui/in-place-link";
 import { StatusPill } from "@/components/ui/status-pill";
-import { TABLE_CELL, TABLE_HEAD } from "@/components/ui/table-cell";
+import { ROW_HOVER, TABLE_CELL, TABLE_HEAD } from "@/components/ui/table-cell";
 import { TEXT_LINK } from "@/components/ui/text-link";
 import { formatChange, formatRevenue } from "@/lib/format";
 import type { Region } from "@/lib/schemas/dataset";
@@ -74,7 +74,7 @@ export function RegionCard({
           {markets.map((market) => (
             <tr
               key={market.id}
-              className="border-b border-line last:border-b-0"
+              className={`border-b border-line last:border-b-0 ${ROW_HOVER}`}
             >
               <th
                 scope="row"

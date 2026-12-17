@@ -1,6 +1,6 @@
 import { Card } from "@/components/ui/card";
 import { InPlaceLink } from "@/components/ui/in-place-link";
-import { TIGHT_CELL, TIGHT_HEAD } from "@/components/ui/table-cell";
+import { ROW_HOVER, TIGHT_CELL, TIGHT_HEAD } from "@/components/ui/table-cell";
 import { TEXT_LINK } from "@/components/ui/text-link";
 import { formatChange, formatCurrency, formatPercent } from "@/lib/format";
 import { nodeName } from "@/lib/resolve-view";
@@ -65,7 +65,7 @@ export function ProductsTable({
                 <tr
                   key={product.id}
                   aria-current={current ? "true" : undefined}
-                  className="border-b border-line last:border-b-0"
+                  className={`border-b border-line last:border-b-0 ${ROW_HOVER}`}
                 >
                   <th
                     scope="row"

@@ -1,7 +1,7 @@
 import { AlertFlag } from "@/components/alerts/alert-flag";
 import { InPlaceLink } from "@/components/ui/in-place-link";
 import { StatusPill } from "@/components/ui/status-pill";
-import { TIGHT_CELL, TIGHT_HEAD } from "@/components/ui/table-cell";
+import { ROW_HOVER, TIGHT_CELL, TIGHT_HEAD } from "@/components/ui/table-cell";
 import { TEXT_LINK } from "@/components/ui/text-link";
 import type { Node } from "@/lib/selectors";
 import type { MapRow } from "./map-model";
@@ -52,7 +52,10 @@ export function MarketMapTable({
       </thead>
       <tbody>
         {rows.map((row) => (
-          <tr key={row.id} className="border-b border-line last:border-b-0">
+          <tr
+            key={row.id}
+            className={`border-b border-line last:border-b-0 ${ROW_HOVER}`}
+          >
             <th
               scope="row"
               className={`${TIGHT_CELL} text-left font-normal text-ink`}
