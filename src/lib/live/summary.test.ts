@@ -59,6 +59,21 @@ describe("summariseLive", () => {
     );
   });
 
+  it.each([
+    [101, 100, null],
+    [100, 99, "Brazil is now below forecast."],
+    [100, 101, "Brazil is now above forecast."],
+    [100, 98, "Brazil is now below forecast."],
+  ])("from %s to %s on forecast says %s", (was, now, said) => {
+    // A large steady market keeps the view's revenue from moving.
+    const at = (actual: number) =>
+      data({
+        brazil: { actual },
+        peru: { actual: 1e9, forecast: 1e9 },
+      });
+    expect(summariseLive(at(was), at(now), everything, noRules)).toBe(said);
+  });
+
   it("judges a crossing on the figures as rounded on screen", () => {
     const shown = data({ brazil: { actual: 99.96 } });
     const alsoShown = data({ brazil: { actual: 100.04 } });

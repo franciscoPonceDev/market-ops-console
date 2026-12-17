@@ -38,16 +38,14 @@ export function summariseLive(
   rules: AlertRule[],
 ): string | null {
   const inView = marketsFor(after, node);
-  const crossed = {
-    above: [] as string[],
-    below: [] as string[],
-    on: [] as string[],
-  };
+  const crossed = { above: [] as string[], below: [] as string[] };
   for (const { id, name } of inView) {
     const was = shownAttainment(before, id, node);
     const now = shownAttainment(after, id, node);
-    if (was === null || now === null || was > 100 === now > 100) continue;
-    crossed[now > 100 ? "above" : now < 100 ? "below" : "on"].push(name);
+    // Exactly 100.0 is neither side, so it is silent and the next move off it is judged against it.
+    if (was === null || now === null || now === 100) continue;
+    if (Math.sign(now - 100) !== Math.sign(was - 100))
+      crossed[now > 100 ? "above" : "below"].push(name);
   }
   const view = { period: after.meta.latestPeriod, productId: node.productId };
   const wasBreaching = breaches(before, rules, view);
@@ -73,7 +71,6 @@ export function summariseLive(
   const parts = [
     sentence(crossed.above, "is now above forecast", "are now above forecast"),
     sentence(crossed.below, "is now below forecast", "are now below forecast"),
-    sentence(crossed.on, "is now on forecast", "are now on forecast"),
     sentence(
       named(true),
       "now breaches an alert rule",
