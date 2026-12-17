@@ -6,6 +6,9 @@ import type { Dataset } from "@/lib/schemas/dataset";
 
 export const ALERT_RULES_KEY = ["alert-rules"];
 
+/** A hung server fails the load or the save after this long. Neither is retried, so this is the whole wait. */
+const ALERTS_TIMEOUT_MS = 10_000;
+
 export function useAlertRules<T = AlertRule[]>(
   dataset: Dataset,
   select?: (rules: AlertRule[]) => T,
@@ -14,7 +17,12 @@ export function useAlertRules<T = AlertRule[]>(
     select,
     queryKey: ALERT_RULES_KEY,
     queryFn: async ({ signal }) => {
-      const res = await fetch("/api/alerts", { signal });
+      const res = await fetch("/api/alerts", {
+        signal: AbortSignal.any([
+          signal,
+          AbortSignal.timeout(ALERTS_TIMEOUT_MS),
+        ]),
+      });
       if (!res.ok) throw new Error(`Alert rules: ${res.status}`);
       return alertSettingsSchema(dataset).parse(await res.json()).rules;
     },
@@ -38,6 +46,7 @@ export function useSaveAlertRules() {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ rules }),
+        signal: AbortSignal.timeout(ALERTS_TIMEOUT_MS),
       });
       if (!res.ok) throw new Error(`Saving alert rules: ${res.status}`);
     },
