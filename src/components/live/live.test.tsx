@@ -2,10 +2,16 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { withNuqsTestingAdapter } from "nuqs/adapters/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useAlertsApi as registerAlerts } from "@/components/alerts/alert-test-utils";
+import {
+  rule,
+  useAlertsApi as registerAlerts,
+} from "@/components/alerts/alert-test-utils";
 import { dataset } from "@/components/chat/chat-test-utils";
 import { Dashboard } from "@/components/dashboard/dashboard";
+import type { AlertRule } from "@/lib/schemas/alerts";
+import { breaches } from "@/lib/alerts";
 import { formatRevenue } from "@/lib/format";
+import { useViewParams } from "@/lib/use-view-params";
 import { liveUpdate } from "@/lib/live/generate";
 import { overlayLive } from "@/lib/live/overlay";
 import { totals } from "@/lib/selectors";
@@ -46,15 +52,31 @@ const BACK = "Live figures are back.";
 
 const button = (name: string) => screen.getByRole("button", { name });
 
-function setup(search = `?market=${MARKET}`) {
+function Drill() {
+  const [, set] = useViewParams();
+  return <button onClick={() => void set({ market: MARKET })}>Drill in</button>;
+}
+
+function setup(search = `?market=${MARKET}`, rules: AlertRule[] = []) {
+  const urls: string[] = [];
   const api = liveApi();
   server.use(...api.handlers);
-  registerAlerts();
+  registerAlerts(rules);
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-  const view = render(<Dashboard dataset={dataset} />, {
-    wrapper: withNuqsTestingAdapter({ searchParams: search, hasMemory: true }),
-  });
-  return { api, user, ...view };
+  const view = render(
+    <>
+      <Drill />
+      <Dashboard dataset={dataset} />
+    </>,
+    {
+      wrapper: withNuqsTestingAdapter({
+        searchParams: search,
+        hasMemory: true,
+        onUrlUpdate: ({ queryString }) => urls.push(queryString),
+      }),
+    },
+  );
+  return { api, user, urls, ...view };
 }
 
 const wait = (ms: number) =>
@@ -227,5 +249,56 @@ describe("Live mode", () => {
     expect(api.ticks).toEqual([1, 2, 2, 3, 3]);
     expect(liveStatus()).toHaveTextContent(BACK);
     expect(changes()).toBe(0);
+  });
+
+  it("leaves the URL alone, and stays on when drilling into a market", async () => {
+    const { api, user, urls } = setup("");
+    await user.click(button("Go live"));
+    await waitFor(() => expect(api.ticks).toEqual([1]));
+    await user.click(button("Pause"));
+    await user.click(button("Resume"));
+    await waitFor(() => expect(api.ticks).toEqual([1, 2]));
+    expect(urls).toEqual([]);
+    await user.click(button("Drill in"));
+    expect(
+      await screen.findByRole("heading", { level: 2, name: /^Germany/ }),
+    ).toBeInTheDocument();
+    expect(button("Pause")).toBeInTheDocument();
+    expect(revenue()).toBe(revenueAt(2));
+    expect(api.ticks).toEqual([1, 2]);
+  });
+
+  it("keeps an earlier month as published", async () => {
+    const { api, user } = setup(`?market=${MARKET}&period=2026-03`);
+    const march = formatRevenue(
+      totals(dataset, { marketId: MARKET }, "2026-03")?.actual ?? 0,
+    );
+    await user.click(button("Go live"));
+    await waitFor(() => expect(api.ticks).toEqual([1]));
+    await wait(LIVE_INTERVAL_MS * 2);
+    expect(revenue()).toBe(march);
+  });
+
+  it("flags follow the live figures, and the status pill stays as published", async () => {
+    // Germany sits at 92.2% of forecast, just clear of this rule, until the figures move.
+    const edge = { ...rule, threshold: 92.2 };
+    const latest = dataset.meta.latestPeriod;
+    const at = (source: typeof dataset) =>
+      breaches(source, [edge], { period: latest }).has(MARKET);
+    expect(at(dataset)).toBe(false);
+    expect(at(overlayLive(dataset, liveUpdate(dataset, 1)))).toBe(true);
+    const { user } = setup(`?market=${MARKET}`, [edge]);
+    await screen.findAllByText("Off track");
+    const pills = () =>
+      ["On track", "At risk", "Off track"].map(
+        (label) => screen.queryAllByText(label).length,
+      );
+    const published = pills();
+    expect(screen.queryByText("Breaches an alert rule.")).toBeNull();
+    await user.click(button("Go live"));
+    expect(
+      await screen.findByText("Breaches an alert rule."),
+    ).toBeInTheDocument();
+    expect(pills()).toEqual(published);
   });
 });
