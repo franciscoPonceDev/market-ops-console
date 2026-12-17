@@ -30,6 +30,14 @@
   --chrome-on-accent: light-dark(#0c2630, #0c2630);
   --chrome-focus: light-dark(#8fd3ea, #8fd3ea);
   --chrome-off-track-text: light-dark(#f7a79d, #f7a79d);
+  --chrome-segment: light-dark(#f1f6f8, #f1f6f8);
+  --chrome-on-segment: light-dark(#0c2630, #0c2630);
+  --chrome-segment-border: light-dark(#f1f6f8, #f1f6f8);
+
+  /* Selected segment of a segmented control: a sunken fill with a control-strength border */
+  --segment: light-dark(#e3e8ea, #0b1215);
+  --on-segment: light-dark(#17252b, #e8eef0);
+  --segment-border: light-dark(#748187, #778991);
 
   /* Text */
   --ink: light-dark(#17252b, #e8eef0);
@@ -141,6 +149,9 @@
   --on-accent: var(--chrome-on-accent);
   --focus: var(--chrome-focus);
   --off-track-text: var(--chrome-off-track-text);
+  --segment: var(--chrome-segment);
+  --on-segment: var(--chrome-on-segment);
+  --segment-border: var(--chrome-segment-border);
 }
 
 @theme inline {
@@ -157,6 +168,9 @@
   --color-accent: var(--accent);
   --color-on-accent: var(--on-accent);
   --color-focus: var(--focus);
+  --color-segment: var(--segment);
+  --color-on-segment: var(--on-segment);
+  --color-segment-border: var(--segment-border);
   --color-on-track-text: var(--on-track-text);
   --color-on-track-mark: var(--on-track-mark);
   --color-at-risk-text: var(--at-risk-text);
@@ -221,6 +235,7 @@
   --font-sans: var(--font-atkinson), ui-sans-serif, system-ui, sans-serif;
 
   --radius-*: initial;
+  --radius-mark: 0.25rem;
   --radius-control: 0.5rem;
   --radius-card: 0.625rem;
   --radius-pill: 9999px;

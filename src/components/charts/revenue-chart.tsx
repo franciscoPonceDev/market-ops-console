@@ -217,7 +217,7 @@ export function RevenueChart({
       <div
         role="group"
         aria-label={summarize(label, points, format)}
-        className="text-caption [&_.recharts-cartesian-axis-line]:stroke-transparent [&_.recharts-cartesian-axis-tick-line]:stroke-control [&_.recharts-cartesian-grid_line]:stroke-line"
+        className="text-caption [&_.recharts-cartesian-axis-line]:stroke-transparent [&_.recharts-cartesian-axis-tick-line]:stroke-transparent [&_.recharts-cartesian-grid_line]:stroke-line"
       >
         <LineChart
           data={points}

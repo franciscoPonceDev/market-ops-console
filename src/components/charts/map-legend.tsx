@@ -33,7 +33,7 @@ export function MapLegend({
           <span
             aria-hidden="true"
             data-step={step.index}
-            className={`${marks ? `flex h-4 min-w-7 items-center justify-center text-caption font-medium ${textClass(scale.ramp, step.index)}` : "size-4"} shrink-0 rounded-control border border-data-outline forced-color-adjust-none ${swatchClass(scale.ramp, step.index)}`}
+            className={`${marks ? `flex h-4 min-w-7 items-center justify-center text-caption font-medium ${textClass(scale.ramp, step.index)}` : "size-4"} shrink-0 rounded-mark border border-data-outline forced-color-adjust-none ${swatchClass(scale.ramp, step.index)}`}
           >
             {marks?.(step.index)}
           </span>
@@ -45,7 +45,7 @@ export function MapLegend({
           <svg
             aria-hidden="true"
             viewBox="0 0 16 16"
-            className="size-4 shrink-0 rounded-control border border-data-outline"
+            className="size-4 shrink-0 rounded-mark border border-data-outline"
           >
             <defs>
               <HatchPattern id={hatch} />

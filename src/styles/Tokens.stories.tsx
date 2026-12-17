@@ -131,6 +131,17 @@ function TokenSheet() {
         </ul>
       </Section>
 
+      <Section title="Selected segment">
+        <div className="flex flex-wrap gap-3">
+          <span className="rounded-control border border-segment-border bg-segment px-3 py-1 text-body font-medium text-on-segment">
+            Selected (segment, on-segment, segment-border)
+          </span>
+          <span className="chrome rounded-control border border-segment-border bg-segment px-3 py-1 text-body font-medium text-on-segment">
+            Selected on the header
+          </span>
+        </div>
+      </Section>
+
       <Section title="Header (chrome)">
         <div className="chrome flex flex-wrap items-center gap-3 bg-chrome p-4">
           <span className="text-body text-ink">Ink on chrome</span>
@@ -256,6 +267,10 @@ function TokenSheet() {
 
       <Section title="Radii">
         <ul className="flex flex-wrap gap-4">
+          <li className="flex flex-col items-start gap-1 text-body text-ink">
+            <span className="h-12 w-24 rounded-mark border border-line bg-surface" />
+            mark (0.25rem), swatches and small labels
+          </li>
           <li className="flex flex-col items-start gap-1 text-body text-ink">
             <span className="h-12 w-24 rounded-control border border-line bg-surface" />
             control (0.5rem)

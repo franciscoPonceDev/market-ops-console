@@ -201,7 +201,7 @@ function MapPanel({
                   onMouseEnter={() => nav.onActive(market.id)}
                   onMouseLeave={nav.onLeave}
                   // The focus ring goes inside: on a dark country it would disappear.
-                  className="inline-flex min-h-6 min-w-6 focus-visible:-outline-offset-2 items-center justify-center gap-1 rounded-control border border-line bg-surface px-1 text-caption font-medium whitespace-nowrap text-ink"
+                  className="inline-flex min-h-6 min-w-6 focus-visible:-outline-offset-2 items-center justify-center gap-1 rounded-mark border border-line bg-surface px-1 text-caption font-medium whitespace-nowrap text-ink"
                 >
                   {row.alert ? <AlertFlag severity={row.alert} /> : null}
                   {row.status ? <StatusIcon status={row.status} /> : null}

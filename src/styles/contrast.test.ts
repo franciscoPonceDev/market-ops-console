@@ -69,6 +69,7 @@ const textPairs: [string, string][] = [
   ["accent", "canvas"],
   ["accent", "surface"],
   ["on-accent", "accent"],
+  ["on-segment", "segment"],
   ["on-track-text", "surface"],
   ["at-risk-text", "at-risk-tint"],
   ["at-risk-text", "surface"],
@@ -96,6 +97,8 @@ const graphicPairs: [string, string][] = [
   ["at-risk-mark", "surface"],
   ["off-track-mark", "surface"],
   ["off-track-mark", "off-track-tint"],
+  ["segment-border", "canvas"],
+  ["segment-border", "surface"],
   ["focus", "canvas"],
   ["focus", "surface"],
   ["data-outline", "canvas"],
@@ -218,6 +221,7 @@ const chromeTextPairs: [string, string][] = [
   ["chrome-on-accent", "chrome-accent"],
   ["chrome-off-track-text", "chrome"],
   ["chrome-off-track-text", "chrome-surface"],
+  ["chrome-on-segment", "chrome-segment"],
 ];
 
 const chromeGraphicPairs: [string, string][] = [
@@ -226,6 +230,8 @@ const chromeGraphicPairs: [string, string][] = [
   ["chrome-focus", "chrome"],
   ["chrome-focus", "chrome-surface"],
   ["chrome-accent", "chrome"],
+  ["chrome-segment-border", "chrome"],
+  ["chrome-segment", "chrome"],
 ];
 
 describe("header colours (--chrome-*)", () => {
@@ -255,6 +261,9 @@ describe("header colours (--chrome-*)", () => {
       "on-accent",
       "focus",
       "off-track-text",
+      "segment",
+      "on-segment",
+      "segment-border",
     ]) {
       expect(block).toContain(`--${name}: var(--chrome-${name});`);
     }
