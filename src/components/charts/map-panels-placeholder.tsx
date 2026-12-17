@@ -19,9 +19,11 @@ export function MapPanelsPlaceholder({ inset }: { inset: boolean }) {
           ) : null}
           <div
             style={aspectOf(WORLD_SIZE)}
-            className={`${block} flex items-center justify-center text-body text-muted`}
+            className="relative flex items-center justify-center text-body text-muted"
           >
-            Loading map…
+            {/* Only the block pulses: fading text would drop below the contrast minimum. */}
+            <div aria-hidden="true" className={`${block} absolute inset-0`} />
+            <span className="relative">Loading map…</span>
           </div>
         </div>
         {inset ? (
