@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { formatPeriod } from "@/lib/format";
 import type { LiveState } from "./use-live";
 
+/** Returns its parts unwrapped, so the parent lays them out: the buttons as items in a wrapping flex row, the sentence and the status line each on a full line below them. */
 export function LiveBar({
   state,
   hasFigures = true,
@@ -24,7 +25,7 @@ export function LiveBar({
   const first = useRef<HTMLButtonElement>(null);
   const month = formatPeriod(latestPeriod);
   return (
-    <div className="flex flex-wrap items-center gap-3">
+    <>
       <Button ref={first} onClick={state === "live" ? onPause : onGoLive}>
         {state === "off" ? "Go live" : state === "live" ? "Pause" : "Resume"}
       </Button>
@@ -41,13 +42,13 @@ export function LiveBar({
         </Button>
       ) : null}
       {state === "live" ? (
-        <p className="text-body text-muted">
+        <p className="w-full text-body text-muted">
           Live, simulated. {month} figures update every 5 seconds. Status, share
           and notes stay as published.
         </p>
       ) : null}
       {state === "paused" ? (
-        <p className="text-body text-muted">
+        <p className="w-full text-body text-muted">
           {hasFigures
             ? `Paused. Live, simulated figures for ${month}. Status, share and notes stay as published.`
             : "Paused before any live figures arrived. All figures are as published."}
@@ -63,6 +64,6 @@ export function LiveBar({
           {message}
         </p>
       ) : null}
-    </div>
+    </>
   );
 }

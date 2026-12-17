@@ -21,6 +21,8 @@ type Assistant = {
 type Asker = {
   busy: boolean;
   ask: Ask;
+  /** Opens the assistant if it is collapsed, without asking anything. */
+  show: () => void;
 };
 
 const none = () => {};
@@ -31,6 +33,7 @@ const AssistantContext = createContext<Assistant>({
 const AskerContext = createContext<Asker>({
   busy: false,
   ask: none,
+  show: none,
 });
 
 export const useAssistant = () => useContext(AssistantContext);
@@ -61,8 +64,11 @@ export function AssistantBridge({
     [onShow],
   );
 
+  // Rendered now, so the caller can focus the assistant straight away.
+  const show = useCallback(() => flushSync(onShow), [onShow]);
+
   const assistant = useMemo(() => ({ register, setBusy }), [register]);
-  const asker = useMemo(() => ({ busy, ask }), [busy, ask]);
+  const asker = useMemo(() => ({ busy, ask, show }), [busy, ask, show]);
 
   return (
     <AssistantContext value={assistant}>

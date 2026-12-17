@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { AssistantLink } from "./assistant-link";
 
 /** Page header. Controls are passed in so they can stay server-rendered. */
 export function AppHeader({
@@ -16,6 +17,7 @@ export function AppHeader({
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         {children}
         {search}
+        <AssistantLink />
       </div>
     </header>
   );

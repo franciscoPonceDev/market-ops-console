@@ -5,6 +5,14 @@ import { LiveBar } from "./live-bar";
 const meta = preview.meta({
   title: "Live/Live bar",
   component: LiveBar,
+  // The bar is laid out by its parent: a wrapping row, as in the dashboard title row.
+  decorators: [
+    (Story) => (
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <Story />
+      </div>
+    ),
+  ],
   args: {
     state: "off",
     latestPeriod: "2026-05",
