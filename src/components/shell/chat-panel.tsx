@@ -89,11 +89,11 @@ export function ChatPanel({
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onLostPointerCapture={onLostPointerCapture}
-          className="absolute inset-y-0 left-0 hidden w-6 -translate-x-1/2 cursor-col-resize touch-none justify-center outline-offset-0 lg:flex"
+          className="group absolute inset-y-0 left-0 hidden w-6 -translate-x-1/2 cursor-col-resize touch-none justify-center outline-offset-0 lg:flex"
         >
           <span className="h-full w-px bg-line" aria-hidden="true" />
           <span
-            className="absolute top-1/2 h-8 w-1 -translate-y-1/2 rounded-pill bg-control"
+            className="absolute top-1/2 h-8 w-1 -translate-y-1/2 rounded-pill bg-control transition-colors group-hover:bg-accent"
             aria-hidden="true"
           />
         </div>
@@ -111,6 +111,8 @@ export function ChatPanel({
           variant="ghost"
           aria-expanded={!collapsed}
           aria-controls="assistant-body"
+          title={collapsed ? "Expand assistant" : "Collapse assistant"}
+          className="hover:bg-hover"
           onClick={() => onCollapsedChange(!collapsed)}
         >
           {collapsed ? (
@@ -118,7 +120,7 @@ export function ChatPanel({
           ) : (
             <ChevronsRight aria-hidden="true" className="size-4" />
           )}
-          <span className={cn(collapsed && "lg:sr-only")}>
+          <span className="lg:sr-only">
             {collapsed ? "Expand assistant" : "Collapse assistant"}
           </span>
         </Button>

@@ -157,3 +157,21 @@ export const Dark = meta.story({
   args: { turn: atRisk },
   globals: { theme: "dark" },
 });
+
+/** Questions as bubbles on the right, in the narrowest panel, with a long word that has to wrap. */
+export const Bubbles = meta.story({
+  args: { turn: atRisk },
+  render: (args) => (
+    <div className="flex w-70 flex-col gap-4">
+      <Turn {...args} />
+      <Turn
+        {...args}
+        turn={{
+          ...atRisk,
+          id: 1,
+          question: "Averyveryverylongwordwithoutanyspacesatalltotestwrapping?",
+        }}
+      />
+    </div>
+  ),
+});

@@ -79,7 +79,8 @@ export function Chat({
   const contextId = useId();
   const { turns, busy, ask, stop, retry, replace } = useChatStream();
   const chats = useChatHistory();
-  const [chatId, setChatId] = useState(newId);
+  // Made with the first question, not while rendering, which would differ between the prerender and the browser.
+  const [chatId, setChatId] = useState("");
   const [view, setView] = useState<"chat" | "history">("chat");
   const [notice, setNotice] = useState<Notice | null>(null);
   // Turns up to this id came from a saved chat, so nothing about them is announced.
@@ -88,7 +89,7 @@ export function Chat({
   const savedKey = useRef(settledKey(chatId, turns));
   const historyHeading = useRef<HTMLHeadingElement>(null);
   const historyButton = useRef<HTMLButtonElement>(null);
-  const composerInput = useRef<HTMLInputElement>(null);
+  const composerInput = useRef<HTMLTextAreaElement>(null);
   const region = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const { onScroll, follow } = useFollowBottom(
@@ -220,6 +221,7 @@ export function Chat({
   const askAndFollow = (question: string) => {
     follow();
     setNotice(null);
+    if (!chatId) setChatId(newId());
     ask(question, toViewContext(dataset, readViewParams()));
   };
   // A question asked from elsewhere on the page brings the conversation along.
@@ -347,8 +349,10 @@ export function Chat({
             )}
           </div>
         </div>
-        {contextChip ? <div id={contextId}>{contextChip}</div> : null}
         <Composer
+          chip={
+            contextChip ? <div id={contextId}>{contextChip}</div> : undefined
+          }
           inputRef={composerInput}
           describedBy={contextChip ? contextId : undefined}
           busy={busy}

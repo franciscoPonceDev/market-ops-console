@@ -21,7 +21,7 @@ function Source({ source }: { source: ResolvedCitation }) {
       // Carries the mode, so a new tab or a copied link opens the same view. A click still reads the URL at that moment.
       href={selectionHref(selection, search)}
       hrefAt={() => selectionHref(selection, window.location.search)}
-      className="flex flex-col gap-1 break-words rounded-control border border-line p-3 text-small text-ink hover:bg-sunken"
+      className="flex flex-col gap-1 break-words rounded-control border border-line p-3 text-small text-ink transition-colors hover:border-control hover:bg-hover"
     >
       {/* Looks like a link, though the whole card is the one link. */}
       <span className="font-medium text-accent underline">

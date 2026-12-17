@@ -166,10 +166,15 @@ export const Turn = memo(function Turn({
   return (
     // The margin leaves room below for the answer when the page scrolls to a new question.
     <article className="flex flex-col gap-3 max-lg:scroll-mb-[50dvh]">
-      <div>
-        <h3 className="text-body font-semibold text-ink">{turn.question}</h3>
+      {/* The question: a bubble on the right, with the view it was asked from under it. */}
+      <div className="flex flex-col items-end gap-1">
+        <div className="max-w-[85%] rounded-card bg-sunken px-3 py-2">
+          <h3 className="text-body font-semibold [overflow-wrap:anywhere] text-ink">
+            {turn.question}
+          </h3>
+        </div>
         {turn.context ? (
-          <p className="text-caption text-muted">
+          <p className="max-w-[85%] text-right text-caption [overflow-wrap:anywhere] text-muted">
             {`Asked about: ${viewContextLabel(dataset, turn.context)}`}
           </p>
         ) : null}
