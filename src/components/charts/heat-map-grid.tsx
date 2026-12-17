@@ -202,7 +202,8 @@ export const HeatMapGrid = memo(function HeatMapGrid({
   // Back to the cell in focus, if there is one.
   const onLeave = useCallback(() => onActive(focusedCell.current), [onActive]);
 
-  // A cell removed by a view change sends no blur or mouseleave. Keep only one that still has focus.
+  // A cell removed by a view change sends no blur or mouseleave. Keep only one that still has focus. Keyed on the cells shown, not their figures, so a live tick keeps a hovered cell.
+  const shown = `${rows.map((row) => row.id).join()} ${periods.join()}`;
   useEffect(() => {
     const active = document.activeElement;
     const cell = grid.current?.contains(active)
@@ -210,7 +211,7 @@ export const HeatMapGrid = memo(function HeatMapGrid({
       : null;
     focusedCell.current = cell;
     onActive(cell);
-  }, [model, onActive]);
+  }, [shown, onActive]);
 
   // Set scrollLeft rather than scrollIntoView, which would move the page too.
   useEffect(() => {
