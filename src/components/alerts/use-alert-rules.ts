@@ -1,5 +1,6 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useCallback } from "react";
+import { anySignal } from "@/lib/any-signal";
 import { breaches, type AlertFlags } from "@/lib/alerts";
 import { alertSettingsSchema, type AlertRule } from "@/lib/schemas/alerts";
 import type { Dataset } from "@/lib/schemas/dataset";
@@ -18,10 +19,7 @@ export function useAlertRules<T = AlertRule[]>(
     queryKey: ALERT_RULES_KEY,
     queryFn: async ({ signal }) => {
       const res = await fetch("/api/alerts", {
-        signal: AbortSignal.any([
-          signal,
-          AbortSignal.timeout(ALERTS_TIMEOUT_MS),
-        ]),
+        signal: anySignal([signal, AbortSignal.timeout(ALERTS_TIMEOUT_MS)]),
       });
       if (!res.ok) throw new Error(`Alert rules: ${res.status}`);
       return alertSettingsSchema(dataset).parse(await res.json()).rules;

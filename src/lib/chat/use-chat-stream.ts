@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useReducer, useRef } from "react";
+import { anySignal } from "@/lib/any-signal";
 import { reportError } from "@/lib/report-error";
 import type { ChatEvent, DoneEvent, ViewContext } from "@/lib/schemas/chat";
 import { parseSSE } from "./parse-sse";
@@ -114,7 +115,7 @@ async function* answerTo(
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ question, context }),
-      signal: AbortSignal.any([signal, idle.signal]),
+      signal: anySignal([signal, idle.signal]),
     });
     message = FAILED;
     // What is reported never holds the question.
