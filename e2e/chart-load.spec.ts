@@ -20,6 +20,9 @@ async function holdChartCode(
 
 const fail = async () => "fail" as const;
 
+// Other code can still be on its way when a test ends.
+test.afterEach(({ page }) => page.unrouteAll({ behavior: "ignoreErrors" }));
+
 test("when the revenue drawing can't be downloaded, only it fails: the legend and table still work", async ({
   page,
 }) => {
