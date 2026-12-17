@@ -1,22 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
+import { interceptChunk } from "./helpers";
 
-/**
- * Chunk names are hashed, so the drawings' code is found by what it holds: Recharts' own class name.
- * `hold` decides what happens to it; everything else is served as usual.
- */
-async function holdChartCode(
-  page: Page,
-  hold: () => Promise<"serve" | "fail">,
-) {
-  await page.route("**/_next/static/**/*.js", async (route) => {
-    const response = await route.fetch();
-    const body = await response.text();
-    if (!body.includes("recharts-wrapper"))
-      return route.fulfill({ response, body });
-    if ((await hold()) === "fail") return route.abort();
-    return route.fulfill({ response, body });
-  });
-}
+/** Recharts' own class name finds the drawings' code. */
+const holdChartCode = (page: Page, hold: () => Promise<"fail" | "load">) =>
+  interceptChunk(page, "recharts-wrapper", hold);
 
 const fail = async () => "fail" as const;
 
@@ -111,7 +98,7 @@ for (const { name, url, show, after, drawn } of [
     const held = new Promise<void>((resolve) => (release = resolve));
     await holdChartCode(page, async () => {
       await held;
-      return "serve";
+      return "load";
     });
     await page.goto(url);
     await show(page);

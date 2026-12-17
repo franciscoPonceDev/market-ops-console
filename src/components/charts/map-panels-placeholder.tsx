@@ -1,3 +1,4 @@
+import { ChartPlaceholder } from "./chart-placeholder";
 import {
   aspectOf,
   INSET_SIZE,
@@ -7,7 +8,6 @@ import {
 
 /** The panels' size, held while their code loads. It uses the same sizes and layout, so the page doesn't move. */
 export function MapPanelsPlaceholder({ inset }: { inset: boolean }) {
-  const block = "rounded-control bg-sunken motion-safe:animate-pulse";
   return (
     <div className="@container">
       <div className={inset ? PANELS_WITH_INSET : undefined}>
@@ -17,14 +17,7 @@ export function MapPanelsPlaceholder({ inset }: { inset: boolean }) {
               &nbsp;
             </p>
           ) : null}
-          <div
-            style={aspectOf(WORLD_SIZE)}
-            className="relative flex items-center justify-center text-body text-muted"
-          >
-            {/* Only the block pulses: fading text would drop below the contrast minimum. */}
-            <div aria-hidden="true" className={`${block} absolute inset-0`} />
-            <span className="relative">Loading map…</span>
-          </div>
+          <ChartPlaceholder style={aspectOf(WORLD_SIZE)} label="Loading map…" />
         </div>
         {inset ? (
           <div className="flex flex-col gap-1">
@@ -34,7 +27,7 @@ export function MapPanelsPlaceholder({ inset }: { inset: boolean }) {
             <div
               aria-hidden="true"
               style={aspectOf(INSET_SIZE)}
-              className={block}
+              className="rounded-control bg-sunken motion-safe:animate-pulse"
             />
           </div>
         ) : null}

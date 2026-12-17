@@ -1,6 +1,11 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { AXE_TAGS, dashboardHeading, openDashboard } from "./helpers";
+import {
+  AXE_TAGS,
+  dashboardHeading,
+  interceptChunk,
+  openDashboard,
+} from "./helpers";
 
 const palette = (page: Page) =>
   page.getByRole("dialog", { name: "Command palette" });
@@ -121,27 +126,12 @@ test("a follow-up question is in view on a narrow screen", async ({ page }) => {
   ).toBeInViewport();
 });
 
-/** Lets a test hold back or fail the palette's own chunk. */
-async function interceptPaletteChunk(
-  page: Page,
-  onChunk: () => Promise<"fail" | "load">,
-) {
-  await page.route("**/_next/static/chunks/*.js", async (route) => {
-    const response = await route.fetch();
-    if (!(await response.text()).includes("cmdk-input"))
-      return route.fulfill({ response });
-    return (await onChunk()) === "fail"
-      ? route.abort()
-      : route.fulfill({ response });
-  });
-}
-
 test("says so when the palette can't load, and opens only when asked again", async ({
   page,
 }) => {
   let outcome: "fail" | "load" = "fail";
   let loads = 0;
-  await interceptPaletteChunk(page, () => {
+  await interceptChunk(page, "cmdk-input", () => {
     if (outcome === "load") loads++;
     return Promise.resolve(outcome);
   });
@@ -165,7 +155,9 @@ test("says so when the palette can't load, and opens only when asked again", asy
 test("Escape cancels a palette that is still loading", async ({ page }) => {
   let release = () => {};
   const held = new Promise<void>((resolve) => (release = resolve));
-  await interceptPaletteChunk(page, () => held.then(() => "load" as const));
+  await interceptChunk(page, "cmdk-input", () =>
+    held.then(() => "load" as const),
+  );
   await openDashboard(page);
   await page.keyboard.press("Control+k");
   await page.keyboard.press("Escape");

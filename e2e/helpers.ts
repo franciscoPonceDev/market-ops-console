@@ -24,6 +24,24 @@ export async function drawEverything(page: Page) {
   }).toPass();
 }
 
+/**
+ * Lets a test hold back, fail or count the code that contains `marker`. Chunk names are hashed, so it is found by what it holds.
+ * Everything else is served as usual.
+ */
+export async function interceptChunk(
+  page: Page,
+  marker: string,
+  onChunk: () => Promise<"fail" | "load">,
+) {
+  await page.route("**/_next/static/**/*.js", async (route) => {
+    const response = await route.fetch();
+    const body = await response.text();
+    if (body.includes(marker) && (await onChunk()) === "fail")
+      return route.abort();
+    return route.fulfill({ response, body });
+  });
+}
+
 export const AXE_TAGS = [
   "wcag2a",
   "wcag2aa",

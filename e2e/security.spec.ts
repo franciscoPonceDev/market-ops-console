@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openDashboard } from "./helpers";
+import { interceptChunk, openDashboard } from "./helpers";
 
 for (const path of ["/", "/no-such-page", "/api/live?tick=1"]) {
   test(`${path} is sent with the security headers`, async ({ request }) => {
@@ -89,24 +89,16 @@ test("the policy blocks nothing the console does", async ({ page }) => {
 test("a late script from React is not reported as an error", async ({
   page,
 }) => {
-  const problems: string[] = [];
-  page.on("pageerror", (error) => problems.push(error.message));
-  page.on("console", (message) => {
-    if (message.type() === "error") problems.push(message.text());
-  });
+  const problems = await watch(page);
   page.on("request", (request) => {
     if (request.url().includes("/api/errors")) problems.push("reported");
   });
   // React's own small runtime is the one that reads the `data-rxi` marks in the page. Its name is hashed.
   let delayed = 0;
-  await page.route("**/_next/static/chunks/*.js", async (route) => {
-    const response = await route.fetch();
-    const body = await response.text();
-    if (body.includes("dataset.rxi")) {
-      delayed += 1;
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-    }
-    await route.fulfill({ response, body });
+  await interceptChunk(page, "dataset.rxi", async () => {
+    delayed += 1;
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    return "load";
   });
   // Without the error itself this test would prove nothing.
   await page.addInitScript(() => {

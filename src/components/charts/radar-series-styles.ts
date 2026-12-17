@@ -1,7 +1,7 @@
 export type Vertex = "circle" | "square" | "triangle" | "cross" | "ring";
 
 /** One per compared series, told apart by dash and vertex shape as well as colour. */
-export const SERIES_STYLES: readonly {
+const SERIES_STYLES: readonly {
   colour: string;
   dash: string;
   shape: Vertex;
@@ -12,3 +12,7 @@ export const SERIES_STYLES: readonly {
   { colour: "text-series-4", dash: "10 3 2 3", shape: "cross" },
   { colour: "text-series-5", dash: "16 4", shape: "ring" },
 ];
+
+/** The style of a series by its place in the comparison, the same in the legend and the drawing. */
+export const styleAt = (index: number) =>
+  SERIES_STYLES[index % SERIES_STYLES.length] ?? SERIES_STYLES[0]!;

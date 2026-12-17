@@ -23,7 +23,7 @@ import type { Dataset } from "@/lib/schemas/dataset";
 import type { Node } from "@/lib/selectors";
 import { CompareRadarTable } from "./compare-radar-table";
 import { radarModel, type AxisKey, type RadarModel } from "./radar-model";
-import { SERIES_STYLES } from "./radar-series-styles";
+import { styleAt } from "./radar-series-styles";
 import { radarHeight } from "./radar-sizes";
 import { RadarVertex } from "./radar-vertex";
 import { ChartPlaceholder } from "./chart-placeholder";
@@ -40,9 +40,6 @@ const LEVELS = [
 const CompareRadarPlot = dynamic(() => import("./compare-radar-plot"), {
   loading: ({ error }) => <ChartPlaceholder error={error} className="h-full" />,
 });
-
-const styleAt = (index: number) =>
-  SERIES_STYLES[index % SERIES_STYLES.length] ?? SERIES_STYLES[0]!;
 
 /** Shapes only: the radios, caption and table carry the information. */
 function Chart({ model }: { model: RadarModel }) {

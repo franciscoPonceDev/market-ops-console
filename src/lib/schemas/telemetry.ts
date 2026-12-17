@@ -20,10 +20,10 @@ export const errorReportSchema = z.strictObject({
 export type ErrorReport = z.infer<typeof errorReportSchema>;
 
 /** The metrics Next's useReportWebVitals reports. */
-export const VITAL_NAMES = ["CLS", "FCP", "INP", "LCP", "TTFB"] as const;
+const VITAL_NAMES = ["CLS", "FCP", "INP", "LCP", "TTFB"] as const;
 
 /** Every navigation type in Next's useReportWebVitals documentation. */
-export const NAVIGATION_TYPES = [
+const NAVIGATION_TYPES = [
   "navigate",
   "reload",
   "prerender",
@@ -42,5 +42,3 @@ export const vitalSchema = z.strictObject({
   navigationType: z.enum(NAVIGATION_TYPES),
   path: z.string().max(MAX_PATH),
 });
-
-export type Vital = z.infer<typeof vitalSchema>;
