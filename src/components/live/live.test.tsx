@@ -325,7 +325,7 @@ describe("Live mode", () => {
     await user.click(button("Go live"));
     const first = summariseLive(dataset, at(scaled(1, 0.97)), node, []);
     await waitFor(() => expect(liveStatus()).toHaveTextContent(first ?? ""));
-    expect(first).toMatch(/^Revenue is down/);
+    expect(first).toMatch(/^May 2026: Revenue is down/);
     // Bigger moves follow, but they wait for the 3 ticks to pass.
     for (const tick of [2, 3]) {
       api.answer({ body: scaled(tick, 0.9) });

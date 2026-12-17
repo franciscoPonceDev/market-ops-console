@@ -55,15 +55,15 @@ describe("summariseLive", () => {
     const before = data({ brazil: { actual: 99 }, japan: { actual: 101 } });
     const after = data({ brazil: { actual: 101 }, japan: { actual: 99 } });
     expect(summariseLive(before, after, everything, noRules)).toBe(
-      "Brazil is now above forecast. Japan is now below forecast.",
+      "May 2026: Brazil is now above forecast. Japan is now below forecast.",
     );
   });
 
   it.each([
     [101, 100, null],
-    [100, 99, "Brazil is now below forecast."],
-    [100, 101, "Brazil is now above forecast."],
-    [100, 98, "Brazil is now below forecast."],
+    [100, 99, "May 2026: Brazil is now below forecast."],
+    [100, 101, "May 2026: Brazil is now above forecast."],
+    [100, 98, "May 2026: Brazil is now below forecast."],
   ])("from %s to %s on forecast says %s", (was, now, said) => {
     // A large steady market keeps the view's revenue from moving.
     const at = (actual: number) =>
@@ -80,7 +80,7 @@ describe("summariseLive", () => {
     const above = data({ brazil: { actual: 100.06 } });
     expect(summariseLive(shown, alsoShown, everything, noRules)).toBeNull();
     expect(summariseLive(shown, above, everything, noRules)).toBe(
-      "Brazil is now above forecast.",
+      "May 2026: Brazil is now above forecast.",
     );
   });
 
@@ -88,7 +88,7 @@ describe("summariseLive", () => {
     const before = data({ brazil: { actual: 96 }, japan: { actual: 94 } });
     const after = data({ brazil: { actual: 94 }, japan: { actual: 96 } });
     expect(summariseLive(before, after, everything, [below95])).toBe(
-      "Brazil now breaches an alert rule. Japan no longer breaches an alert rule.",
+      "May 2026: Brazil now breaches an alert rule. Japan no longer breaches an alert rule.",
     );
   });
 
@@ -103,9 +103,9 @@ describe("summariseLive", () => {
       data({ brazil: { actual: amount }, japan: { actual: amount } });
     expect(
       summariseLive(at(1_000_000), at(1_010_000), everything, noRules),
-    ).toBe("Revenue is up 1.0% to $2.02M.");
+    ).toBe("May 2026: Revenue is up 1.0% to $2.02M.");
     expect(summariseLive(at(1_000_000), at(990_000), everything, noRules)).toBe(
-      "Revenue is down 1.0% to $1.98M.",
+      "May 2026: Revenue is down 1.0% to $1.98M.",
     );
     expect(
       summariseLive(at(1_000_000), at(1_009_000), everything, noRules),
@@ -125,7 +125,7 @@ describe("summariseLive", () => {
       ).toBeNull();
       expect(
         summariseLive(before, after, { regionId: "latam" }, noRules),
-      ).toContain("Brazil is now above forecast.");
+      ).toContain("May 2026: Brazil is now above forecast.");
     });
 
     it("respects the product", () => {
@@ -143,7 +143,7 @@ describe("summariseLive", () => {
       ).toBeNull();
       expect(
         summariseLive(was, now, { productId: "veltrix" }, noRules),
-      ).toContain("Brazil is now above forecast.");
+      ).toContain("May 2026: Brazil is now above forecast.");
     });
 
     it("names three at most, then how many more", () => {
@@ -151,7 +151,7 @@ describe("summariseLive", () => {
       const at = (actual: number) =>
         data(Object.fromEntries(ids.map((id) => [id, { actual }])));
       expect(summariseLive(at(99), at(101), everything, noRules)).toContain(
-        "Brazil, Chile, Mexico and 2 more are now above forecast.",
+        "May 2026: Brazil, Chile, Mexico and 2 more are now above forecast.",
       );
     });
   });

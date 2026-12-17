@@ -1,5 +1,10 @@
 import { breaches } from "@/lib/alerts";
-import { formatPercent, formatRevenue, roundPoints } from "@/lib/format";
+import {
+  formatPercent,
+  formatPeriod,
+  formatRevenue,
+  roundPoints,
+} from "@/lib/format";
 import type { AlertRule } from "@/lib/schemas/alerts";
 import type { Dataset } from "@/lib/schemas/dataset";
 import { changePct, marketsFor, totals, type Node } from "@/lib/selectors";
@@ -83,5 +88,8 @@ export function summariseLive(
     ),
     revenue,
   ].filter((part) => part !== null);
-  return parts.length ? parts.join(" ") : null;
+  // The latest month is the only one that moves, so the text says which it is.
+  return parts.length
+    ? `${formatPeriod(view.period)}: ${parts.join(" ")}`
+    : null;
 }
