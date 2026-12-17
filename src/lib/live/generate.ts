@@ -1,4 +1,5 @@
 import type { Dataset } from "@/lib/schemas/dataset";
+import type { LiveUpdate } from "@/lib/schemas/live";
 
 /** A number from 0 up to but not including 1, the same for the same text. */
 function unitHash(text: string): number {
@@ -16,7 +17,7 @@ function wave(key: string, tick: number): number {
   return Math.sin(phase + (tick * 2 * Math.PI) / length) - Math.sin(phase);
 }
 
-export function liveUpdate(dataset: Dataset, tick: number) {
+export function liveUpdate(dataset: Dataset, tick: number): LiveUpdate {
   const period = dataset.meta.latestPeriod;
   return {
     tick,
