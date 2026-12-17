@@ -74,6 +74,7 @@ flowchart LR
 | Region, market, product, period, compare, KPI, mode, heat metric | The URL, via nuqs                       |
 | Chat turns                                                       | A reducer in `useChatStream`            |
 | Saved conversations                                              | The browser (50 at most)                |
+| Theme choice                                                     | The browser, applied before first paint |
 | Live on/off/paused, table sort and columns                       | Local React state                       |
 
 ## Productionising
@@ -173,7 +174,7 @@ Target: WCAG 2.1 AA.
 - Screen readers: landmarks, `role="grid"` on the heat map, short status announcements for the chat rather than every token, spoken live-mode summaries.
 - Never colour alone: status icons and text, line styles, vertex shapes, `−−−` to `+++` marks and hatching on the heat map.
 - Every chart has a table alternative.
-- Contrast is checked on the tokens, light and dark follow the OS, and forced colours and reduced motion are handled.
+- Contrast is checked on the tokens, light and dark follow the OS or a toggle in the header, and forced colours and reduced motion are handled.
 - Automated: axe on stories and in Playwright, `jsx-a11y` strict lint rules.
 
 **Not done**
@@ -207,6 +208,7 @@ I put the time into behaviour, since a wrong number or a lost answer hurts more 
 - **Server components never read the URL.** Cache Components stays on; URL views are client components behind Suspense (Phase 1, Phase 5).
 - **The revenue chart has its own month buttons.** Recharts' dots can remount and lose focus (Phase 6).
 - **The radar isn't focusable.** Radios that show the real figures give keyboard access (Phase 6).
+- **The theme toggle loads a tiny script file before the page.** A saved theme shows with no flash, and the file isn't inline, so the security policy stays strict.
 - **The palette ranks its own results.** cmdk's sorting would put "Ask assistant" above real matches (Phase 9).
 - **One addition to the contract:** a question carries an optional `context` (the view). The streamed events are unchanged ([`docs/CONTRACT.md`](docs/CONTRACT.md)).
 
