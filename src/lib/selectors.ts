@@ -23,7 +23,7 @@ export type Sums = Pick<
   "actual" | "forecast" | "units" | "priorYear"
 >;
 
-function rowsFor(dataset: Dataset, node: Node): SeriesRow[] {
+export function rowsFor(dataset: Dataset, node: Node): SeriesRow[] {
   const marketIds = new Set(marketsFor(dataset, node).map((m) => m.id));
   return dataset.series.filter(
     (row) =>
@@ -58,10 +58,10 @@ export type Totals = Sums & {
   attainmentPct: number | null;
 };
 
-const ratioPct = (value: number, base: number | undefined) =>
+export const ratioPct = (value: number, base: number | undefined) =>
   base ? (value / base) * 100 : null;
 
-const changePct = (value: number, base: number | undefined) =>
+export const changePct = (value: number, base: number | undefined) =>
   base ? (value / base - 1) * 100 : null;
 
 // The schema guarantees a complete series, so a matching node has every period.
@@ -95,7 +95,10 @@ export function totals(
   );
 }
 
-function marketsFor(dataset: Dataset, { regionId, marketId }: Node): Market[] {
+export function marketsFor(
+  dataset: Dataset,
+  { regionId, marketId }: Node,
+): Market[] {
   return dataset.markets.filter(
     (m) =>
       (!regionId || m.regionId === regionId) &&
@@ -119,7 +122,8 @@ export function marketsByStatus(
   return groups;
 }
 
-export type Metric = "revenue" | "mom" | "yoy" | "attainment";
+export const METRICS = ["revenue", "mom", "yoy", "attainment"] as const;
+export type Metric = (typeof METRICS)[number];
 
 const METRIC_KEY = {
   revenue: "actual",
@@ -225,9 +229,10 @@ export function radarSeries(
       period,
     );
   const all = level === "market" ? dataset.markets : dataset.regions;
-  const peers = all.map(({ id }) => valuesOf(id));
+  const byId = new Map(all.map(({ id }) => [id, valuesOf(id)]));
+  const peers = [...byId.values()];
   return ids.map((id) => {
-    const own = valuesOf(id);
+    const own = byId.get(id) ?? valuesOf(id);
     const axis = (name: Axis) => ({
       raw: own[name],
       scaled: scale(

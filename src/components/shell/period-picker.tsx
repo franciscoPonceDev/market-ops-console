@@ -1,3 +1,4 @@
+import { FIELD_CONTROL } from "@/components/ui/field-control";
 import { formatPeriod } from "@/lib/format";
 
 /** Controlled when enabled (onChange required). A disabled picker needs no handler, so a server component can render it. */
@@ -23,7 +24,7 @@ export function PeriodPicker({
         onChange={
           onChange ? (event) => onChange(event.target.value) : undefined
         }
-        className="min-h-8 rounded-control border border-control bg-surface px-2 text-body text-ink disabled:cursor-not-allowed disabled:text-muted"
+        className={`${FIELD_CONTROL} disabled:cursor-not-allowed disabled:text-muted`}
       >
         {newestFirst.map((period) => (
           <option key={period} value={period}>

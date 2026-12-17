@@ -10,9 +10,10 @@ const dataset = DatasetSchema.parse(data);
 function renderOverview() {
   return render(
     <MarketsOverview
-      regions={dataset.regions}
-      markets={dataset.markets}
+      dataset={dataset}
       period={dataset.meta.latestPeriod}
+      node={{}}
+      hrefFor={() => ""}
     />,
   );
 }

@@ -12,7 +12,9 @@ function ChatPanelDemo({ initialCollapsed }: { initialCollapsed: boolean }) {
       collapsed={collapsed}
       onWidthChange={setWidth}
       onCollapsedChange={setCollapsed}
-    />
+    >
+      <p>Assistant body</p>
+    </ChatPanel>
   );
 }
 

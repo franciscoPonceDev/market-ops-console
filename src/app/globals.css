@@ -9,13 +9,39 @@
   color-scheme: light dark;
 
   /* Surfaces */
-  --canvas: light-dark(#eef1f2, #10191d);
-  --surface: light-dark(#ffffff, #18242a);
+  --canvas: light-dark(#f3f5f6, #0e161a);
+  --surface: light-dark(#ffffff, #162127);
+  --backdrop: light-dark(#18242a, #000000);
   --sunken: light-dark(#e3e8ea, #0b1215);
+  /* Pointer over a clickable thing or a table row. Never as dark as sunken, which marks what is selected; in dark it is lighter than the surface */
+  --hover: light-dark(#eef2f3, #202e35);
 
   /* Borders */
-  --line: light-dark(#cbd3d6, #31414a);
+  --line: light-dark(#dde3e5, #283740);
   --control: light-dark(#748187, #778991);
+
+  /* Header (petrol bar, same in both themes). The .chrome class points the tokens above at these. */
+  --chrome: light-dark(#123440, #123440);
+  --chrome-surface: light-dark(#1b4655, #1b4655);
+  --chrome-sunken: light-dark(#0d2832, #0d2832);
+  --chrome-hover: light-dark(#163b49, #163b49);
+  --chrome-line: light-dark(#2f5866, #2f5866);
+  --chrome-control: light-dark(#7fa3b0, #7fa3b0);
+  --chrome-ink: light-dark(#f1f6f8, #f1f6f8);
+  --chrome-muted: light-dark(#b8cdd5, #b8cdd5);
+  --chrome-accent: light-dark(#8fd3ea, #8fd3ea);
+  --chrome-accent-hover: light-dark(#75c3df, #75c3df);
+  --chrome-on-accent: light-dark(#0c2630, #0c2630);
+  --chrome-focus: light-dark(#8fd3ea, #8fd3ea);
+  --chrome-off-track-text: light-dark(#f7a79d, #f7a79d);
+  --chrome-segment: light-dark(#f1f6f8, #f1f6f8);
+  --chrome-on-segment: light-dark(#0c2630, #0c2630);
+  --chrome-segment-border: light-dark(#f1f6f8, #f1f6f8);
+
+  /* Selected segment of a segmented control: a sunken fill with a control-strength border */
+  --segment: light-dark(#e3e8ea, #0b1215);
+  --on-segment: light-dark(#17252b, #e8eef0);
+  --segment-border: light-dark(#748187, #778991);
 
   /* Text */
   --ink: light-dark(#17252b, #e8eef0);
@@ -23,6 +49,7 @@
 
   /* Accent: links, focus, selection */
   --accent: light-dark(#0b5a73, #74c0da);
+  --accent-hover: light-dark(#08485c, #5eaec9);
   --on-accent: light-dark(#ffffff, #10191d);
   --focus: light-dark(#0b5a73, #74c0da);
 
@@ -72,10 +99,33 @@
   /* Outline for data cells (same values as control) */
   --data-outline: light-dark(#748187, #778991);
 
-  /* Motion: only in response to an action */
+  /* Compared series (radar); each also has its own dash and vertex shape */
+  --series-1: light-dark(#0b5a73, #74c0da);
+  --series-2: light-dark(#c2571a, #e8894a);
+  --series-3: light-dark(#7a3fb5, #b48cf0);
+  --series-4: light-dark(#17252b, #e8eef0);
+  --series-5: light-dark(#7d878c, #7f8f97);
+
+  /* Motion: only in response to an action. The exception is live mode, where a tick tints the figures it changed. */
   --motion-fast: 120ms;
   --motion-base: 200ms;
+  --motion-slow: 1200ms;
   --motion-ease: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Left and right padding inside cards; headings and bodies share it so they keep one edge. */
+  --card-inset: 0.75rem;
+
+  /* Outer padding of a tight table in its own box; one that sits straight in a card sets it to the card inset. */
+  --cell-edge: 0.75rem;
+
+  /* Sticky header on lg; the assistant panel sits right below it */
+  --header-h: 3.5rem;
+}
+
+@media (min-width: 64rem) {
+  :root {
+    --card-inset: 1rem;
+  }
 }
 
 :root[data-theme="light"] {
@@ -90,21 +140,49 @@
   :root {
     --motion-fast: 0s;
     --motion-base: 0s;
+    --motion-slow: 0s;
   }
+}
+
+/* The header. A literal light-dark() here would be read as the root token, so every value is a var(). color-scheme only styles native controls (the select); it does not flip the tokens. */
+.chrome {
+  color-scheme: dark;
+  --ink: var(--chrome-ink);
+  --muted: var(--chrome-muted);
+  --surface: var(--chrome-surface);
+  --sunken: var(--chrome-sunken);
+  --hover: var(--chrome-hover);
+  --line: var(--chrome-line);
+  --control: var(--chrome-control);
+  --accent: var(--chrome-accent);
+  --accent-hover: var(--chrome-accent-hover);
+  --on-accent: var(--chrome-on-accent);
+  --focus: var(--chrome-focus);
+  --off-track-text: var(--chrome-off-track-text);
+  --segment: var(--chrome-segment);
+  --on-segment: var(--chrome-on-segment);
+  --segment-border: var(--chrome-segment-border);
 }
 
 @theme inline {
   --color-*: initial;
+  --color-chrome: var(--chrome);
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
+  --color-backdrop: var(--backdrop);
   --color-sunken: var(--sunken);
+  --color-hover: var(--hover);
   --color-line: var(--line);
   --color-control: var(--control);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
   --color-on-accent: var(--on-accent);
   --color-focus: var(--focus);
+  --color-segment: var(--segment);
+  --color-on-segment: var(--on-segment);
+  --color-segment-border: var(--segment-border);
   --color-on-track-text: var(--on-track-text);
   --color-on-track-mark: var(--on-track-mark);
   --color-at-risk-text: var(--at-risk-text);
@@ -141,8 +219,13 @@
   --color-div-6-text: var(--div-6-text);
   --color-div-7-text: var(--div-7-text);
   --color-data-outline: var(--data-outline);
+  --color-series-1: var(--series-1);
+  --color-series-2: var(--series-2);
+  --color-series-3: var(--series-3);
+  --color-series-4: var(--series-4);
+  --color-series-5: var(--series-5);
 
-  /* Type scale (rem): 12, 13, 14 body, 16, 20, 28 KPI */
+  /* Type scale (rem): 12, 13, 14 body, 16, 20, 26 view title, 32 KPI (28 in narrow containers) */
   --text-*: initial;
   --text-caption: 0.75rem;
   --text-caption--line-height: 1rem;
@@ -154,14 +237,19 @@
   --text-lead--line-height: 1.5rem;
   --text-title: 1.25rem;
   --text-title--line-height: 1.75rem;
-  --text-kpi: 1.75rem;
-  --text-kpi--line-height: 2rem;
+  --text-view: 1.625rem;
+  --text-view--line-height: 2rem;
+  --text-kpi: 2rem;
+  --text-kpi--line-height: 2.25rem;
+  --text-kpi-compact: 1.75rem;
+  --text-kpi-compact--line-height: 2rem;
 
   --font-sans: var(--font-atkinson), ui-sans-serif, system-ui, sans-serif;
 
   --radius-*: initial;
-  --radius-control: 0.25rem;
-  --radius-card: 0.375rem;
+  --radius-mark: 0.25rem;
+  --radius-control: 0.5rem;
+  --radius-card: 0.625rem;
   --radius-pill: 9999px;
 
   --shadow-*: initial;
@@ -172,6 +260,12 @@
 }
 
 @layer base {
+  @media (min-width: 64rem) {
+    html {
+      scroll-padding-top: var(--header-h);
+    }
+  }
+
   :focus-visible {
     outline: 2px solid var(--focus);
     outline-offset: 2px;
@@ -180,4 +274,29 @@
 
 body {
   @apply bg-canvas font-sans text-body text-ink tabular-nums;
+  /* Without this, Chrome on Linux rounds each letter's width up and the narrow tables overflow. */
+  text-rendering: geometricPrecision;
+}
+
+/* Browsers reset it on form controls, such as the sort buttons in a table's header. */
+button,
+input,
+select,
+textarea {
+  text-rendering: inherit;
+}
+
+/* A live tick tints a figure that changed, then fades. It sits behind the text, and at its strongest still keeps the text's contrast. */
+@keyframes live-tint {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.live-tint {
+  background-color: color-mix(in srgb, var(--accent) 18%, transparent);
+  animation: live-tint var(--motion-slow) var(--motion-ease) forwards;
 }

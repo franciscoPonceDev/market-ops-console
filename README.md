@@ -34,3 +34,18 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Lighthouse
+
+Run on the Vercel preview of `5fce79f`, one run each, 17 December 2026.
+
+|                | Mobile | Desktop |
+| -------------- | -----: | ------: |
+| Performance    |     91 |     100 |
+| Accessibility  |    100 |     100 |
+| Best practices |     92 |      92 |
+| SEO            |     60 |      60 |
+
+- **SEO:** the only failed check is `noindex`, which Vercel adds to every preview so it stays out of search. Production doesn't send it.
+- **Best practices:** the only error is Vercel's preview toolbar, which the content security policy blocks on purpose.
+- **Performance:** Next renders the page on request for Lighthouse instead of serving the prerendered one, so real visits may be faster.

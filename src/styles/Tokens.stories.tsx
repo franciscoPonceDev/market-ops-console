@@ -10,6 +10,8 @@ const SURFACES: Token[] = [
   { name: "canvas", className: "bg-canvas" },
   { name: "surface", className: "bg-surface" },
   { name: "sunken", className: "bg-sunken" },
+  { name: "hover", className: "bg-hover" },
+  { name: "accent-hover", className: "bg-accent-hover" },
 ];
 
 const BORDERS: Token[] = [
@@ -131,6 +133,34 @@ function TokenSheet() {
         </ul>
       </Section>
 
+      <Section title="Selected segment">
+        <div className="flex flex-wrap gap-3">
+          <span className="rounded-control border border-segment-border bg-segment px-3 py-1 text-body font-medium text-on-segment">
+            Selected (segment, on-segment, segment-border)
+          </span>
+          <span className="chrome rounded-control border border-segment-border bg-segment px-3 py-1 text-body font-medium text-on-segment">
+            Selected on the header
+          </span>
+        </div>
+      </Section>
+
+      <Section title="Header (chrome)">
+        <div className="chrome flex flex-wrap items-center gap-3 bg-chrome p-4">
+          <span className="text-body text-ink">Ink on chrome</span>
+          <span className="text-body text-muted">Muted on chrome</span>
+          <span className="rounded-control bg-accent px-3 py-1 text-body text-on-accent">
+            Accent, on-accent
+          </span>
+          <span className="rounded-control border border-control bg-surface px-3 py-1 text-body text-ink">
+            Control on surface
+          </span>
+          <span className="text-body text-off-track-text">Off track text</span>
+          <span className="rounded-control p-2 text-body text-ink outline-2 outline-offset-2 outline-focus">
+            Focus ring
+          </span>
+        </div>
+      </Section>
+
       <Section title="Borders">
         <ul className="flex flex-col gap-2">
           {BORDERS.map((token) => (
@@ -229,19 +259,27 @@ function TokenSheet() {
           <li className="text-body">body (0.875rem): Body sample</li>
           <li className="text-lead">lead (1rem): Lead sample</li>
           <li className="text-title">title (1.25rem): Title sample</li>
-          <li className="text-kpi">kpi (1.75rem): KPI sample</li>
+          <li className="text-view">view (1.625rem): View title sample</li>
+          <li className="text-kpi">kpi (2rem): KPI sample</li>
+          <li className="text-kpi-compact">
+            kpi-compact (1.75rem): KPI sample in narrow containers
+          </li>
         </ul>
       </Section>
 
       <Section title="Radii">
         <ul className="flex flex-wrap gap-4">
           <li className="flex flex-col items-start gap-1 text-body text-ink">
+            <span className="h-12 w-24 rounded-mark border border-line bg-surface" />
+            mark (0.25rem), swatches and small labels
+          </li>
+          <li className="flex flex-col items-start gap-1 text-body text-ink">
             <span className="h-12 w-24 rounded-control border border-line bg-surface" />
-            control (0.25rem)
+            control (0.5rem)
           </li>
           <li className="flex flex-col items-start gap-1 text-body text-ink">
             <span className="h-12 w-24 rounded-card border border-line bg-surface" />
-            card (0.375rem)
+            card (0.625rem)
           </li>
           <li className="flex flex-col items-start gap-1 text-body text-ink">
             <span className="h-12 w-24 rounded-pill border border-line bg-surface" />
@@ -274,7 +312,7 @@ export const Light = meta.story({
   globals: { theme: "light" },
   play: async () => {
     await expect(getComputedStyle(document.body).backgroundColor).toBe(
-      "rgb(238, 241, 242)",
+      "rgb(243, 245, 246)",
     );
   },
 });
@@ -283,7 +321,7 @@ export const Dark = meta.story({
   globals: { theme: "dark" },
   play: async () => {
     await expect(getComputedStyle(document.body).backgroundColor).toBe(
-      "rgb(16, 25, 29)",
+      "rgb(14, 22, 26)",
     );
   },
 });

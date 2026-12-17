@@ -4,6 +4,14 @@ import { KpiTile } from "./kpi-tile";
 const meta = preview.meta({
   title: "UI/KPI tile",
   component: KpiTile,
+  // Tiles live in a strip: the container sizes the figure, and the strip draws the border.
+  decorators: [
+    (Story) => (
+      <div className="@container w-72 overflow-hidden rounded-card border border-line">
+        <Story />
+      </div>
+    ),
+  ],
 });
 
 export const Germany = meta.story({

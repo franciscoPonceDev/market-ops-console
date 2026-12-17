@@ -1,0 +1,119 @@
+import { expect, test, type Page } from "@playwright/test";
+
+/**
+ * Chunk names are hashed, so the drawings' code is found by what it holds: Recharts' own class name.
+ * `hold` decides what happens to it; everything else is served as usual.
+ */
+async function holdChartCode(
+  page: Page,
+  hold: () => Promise<"serve" | "fail">,
+) {
+  await page.route("**/_next/static/**/*.js", async (route) => {
+    const response = await route.fetch();
+    const body = await response.text();
+    if (!body.includes("recharts-wrapper"))
+      return route.fulfill({ response, body });
+    if ((await hold()) === "fail") return route.abort();
+    return route.fulfill({ response, body });
+  });
+}
+
+const fail = async () => "fail" as const;
+
+/** The radar's drawing loads only near the screen. */
+const showCompare = (page: Page) =>
+  page
+    .getByRole("heading", { level: 3, name: "Compare" })
+    .scrollIntoViewIfNeeded();
+
+// Other code can still be on its way when a test ends.
+test.afterEach(({ page }) => page.unrouteAll({ behavior: "ignoreErrors" }));
+
+test("when the revenue drawing can't be downloaded, only it fails: the legend and table still work", async ({
+  page,
+}) => {
+  await holdChartCode(page, fail);
+  await page.goto("/?market=de");
+
+  await expect(
+    page
+      .getByRole("alert")
+      .filter({ hasText: "Couldn't show the revenue chart." }),
+  ).toBeVisible();
+  await expect(
+    page
+      .getByRole("group", { name: /^Revenue, Germany/ })
+      .getByRole("button", { name: "Reload page" }),
+  ).toBeVisible();
+  await expect(page.getByRole("list", { name: "Legend" })).toBeVisible();
+  await expect(page.getByTestId("chart-caption")).toBeVisible();
+  await page.getByRole("button", { name: "View as table" }).click();
+  await expect(page.getByRole("table", { name: /Revenue/ })).toBeVisible();
+  // The rest of the page is still there.
+  await expect(
+    page.getByRole("heading", { level: 3, name: "Alerts" }),
+  ).toBeVisible();
+});
+
+test("when the radar drawing can't be downloaded, only it fails: the controls and table still work", async ({
+  page,
+}) => {
+  await holdChartCode(page, fail);
+  await page.goto("/?compare=de,gb");
+  await showCompare(page);
+
+  await expect(
+    page
+      .getByRole("alert")
+      .filter({ hasText: "Couldn't show the radar chart." }),
+  ).toBeVisible();
+  await page
+    .getByRole("group", { name: "Show figures for" })
+    .getByRole("radio", { name: "Share" })
+    .check();
+  await expect(page.getByTestId("radar-caption")).toContainText("Share");
+  await page.getByRole("button", { name: "View comparison as table" }).click();
+  await expect(
+    page.getByRole("table", { name: /Markets compared/ }),
+  ).toBeVisible();
+});
+
+/** Where `locator` sits on the page, so a shift shows up as a change. */
+const top = async (locator: ReturnType<Page["locator"]>) =>
+  (await locator.boundingBox())?.y;
+
+for (const { name, url, after, drawn } of [
+  {
+    name: "revenue",
+    url: "/?market=de",
+    after: (page: Page) => page.getByTestId("chart-caption"),
+    drawn: (page: Page) => page.getByRole("button", { name: /^May 2026:/ }),
+  },
+  {
+    name: "radar",
+    url: "/?compare=de,gb",
+    after: (page: Page) =>
+      page.getByRole("button", { name: "View comparison as table" }),
+    drawn: (page: Page) => page.locator(".recharts-wrapper"),
+  },
+]) {
+  test(`the ${name} drawing arriving moves nothing below it`, async ({
+    page,
+  }) => {
+    let release: () => void = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await holdChartCode(page, async () => {
+      await held;
+      return "serve";
+    });
+    await page.goto(url);
+    await showCompare(page);
+    await expect(page.getByText("Loading chart…").first()).toBeVisible();
+    const before = await top(after(page));
+
+    release();
+    await expect(drawn(page).first()).toBeVisible();
+    await expect(page.getByText("Loading chart…")).toHaveCount(0);
+    expect(await top(after(page))).toBe(before);
+  });
+}

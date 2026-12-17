@@ -69,6 +69,16 @@ const textPairs: [string, string][] = [
   ["accent", "canvas"],
   ["accent", "surface"],
   ["on-accent", "accent"],
+  ["on-accent", "accent-hover"],
+  ...[
+    "ink",
+    "muted",
+    "accent",
+    "on-track-text",
+    "at-risk-text",
+    "off-track-text",
+  ].map((fg): [string, string] => [fg, "hover"]),
+  ["on-segment", "segment"],
   ["on-track-text", "surface"],
   ["at-risk-text", "at-risk-tint"],
   ["at-risk-text", "surface"],
@@ -96,6 +106,8 @@ const graphicPairs: [string, string][] = [
   ["at-risk-mark", "surface"],
   ["off-track-mark", "surface"],
   ["off-track-mark", "off-track-tint"],
+  ["segment-border", "canvas"],
+  ["segment-border", "surface"],
   ["focus", "canvas"],
   ["focus", "surface"],
   ["data-outline", "canvas"],
@@ -107,6 +119,30 @@ describe("non-text contrast (3:1)", () => {
     it.each(graphicPairs)(`${theme}: %s on %s`, (fg, bg) => {
       expect(ratio(fg, bg, theme)).toBeGreaterThanOrEqual(3);
     });
+  }
+});
+
+const series = ["series-1", "series-2", "series-3", "series-4", "series-5"];
+
+describe("chart series colours", () => {
+  for (const theme of themes) {
+    it.each(series)(`${theme}: %s is 3:1 on surface`, (name) => {
+      expect(ratio(name, "surface", theme)).toBeGreaterThanOrEqual(3);
+    });
+
+    it.each(["protanopia", "deuteranopia"] as const)(
+      `${theme}, %s: every series differs from the others`,
+      (deficiency) => {
+        for (const [i, a] of series.entries()) {
+          for (const b of series.slice(i + 1)) {
+            expect(
+              cvdDistance(token(a, theme), token(b, theme), deficiency),
+              `${a} vs ${b}`,
+            ).toBeGreaterThanOrEqual(15);
+          }
+        }
+      },
+    );
   }
 });
 
@@ -180,4 +216,73 @@ describe("colour-vision-deficiency distinctness (CIE76 distance >= 15)", () => {
       });
     }
   }
+});
+
+/** Inside the header every token is remapped to a --chrome-* pair; these are the pairs the header actually draws. */
+const chromeTextPairs: [string, string][] = [
+  ["chrome-ink", "chrome"],
+  ["chrome-muted", "chrome"],
+  ["chrome-ink", "chrome-surface"],
+  ["chrome-muted", "chrome-surface"],
+  ["chrome-ink", "chrome-sunken"],
+  ["chrome-muted", "chrome-sunken"],
+  ["chrome-accent", "chrome"],
+  ["chrome-on-accent", "chrome-accent"],
+  ["chrome-on-accent", "chrome-accent-hover"],
+  ["chrome-ink", "chrome-hover"],
+  ["chrome-muted", "chrome-hover"],
+  ["chrome-accent", "chrome-hover"],
+  ["chrome-off-track-text", "chrome-hover"],
+  ["chrome-off-track-text", "chrome"],
+  ["chrome-off-track-text", "chrome-surface"],
+  ["chrome-on-segment", "chrome-segment"],
+];
+
+const chromeGraphicPairs: [string, string][] = [
+  ["chrome-control", "chrome"],
+  ["chrome-control", "chrome-surface"],
+  ["chrome-focus", "chrome"],
+  ["chrome-focus", "chrome-surface"],
+  ["chrome-accent", "chrome"],
+  ["chrome-segment-border", "chrome"],
+  ["chrome-segment", "chrome"],
+];
+
+describe("header colours (--chrome-*)", () => {
+  for (const theme of themes) {
+    it.each(chromeTextPairs)(`${theme}: text %s on %s is 4.5:1`, (fg, bg) => {
+      expect(ratio(fg, bg, theme)).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it.each(chromeGraphicPairs)(
+      `${theme}: control %s on %s is 3:1`,
+      (fg, bg) => {
+        expect(ratio(fg, bg, theme)).toBeGreaterThanOrEqual(3);
+      },
+    );
+  }
+
+  it("the .chrome class points every token at a --chrome-* pair", () => {
+    const block = /\.chrome\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+    for (const name of [
+      "ink",
+      "muted",
+      "surface",
+      "sunken",
+      "hover",
+      "line",
+      "control",
+      "accent",
+      "accent-hover",
+      "on-accent",
+      "focus",
+      "off-track-text",
+      "segment",
+      "on-segment",
+      "segment-border",
+    ]) {
+      expect(block).toContain(`--${name}: var(--chrome-${name});`);
+    }
+    expect(block).not.toContain("light-dark(");
+  });
 });

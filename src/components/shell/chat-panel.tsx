@@ -1,4 +1,9 @@
-import { useRef, type KeyboardEvent, type PointerEvent } from "react";
+import {
+  useRef,
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactNode,
+} from "react";
 import { ChevronsLeft, ChevronsRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
@@ -14,6 +19,7 @@ export type ChatPanelProps = {
   collapsed: boolean;
   onWidthChange: (width: number) => void;
   onCollapsedChange: (collapsed: boolean) => void;
+  children: ReactNode;
 };
 
 export function ChatPanel({
@@ -21,6 +27,7 @@ export function ChatPanel({
   collapsed,
   onWidthChange,
   onCollapsedChange,
+  children,
 }: ChatPanelProps) {
   const dragStart = useRef<{ x: number; width: number } | null>(null);
 
@@ -58,7 +65,7 @@ export function ChatPanel({
       aria-label="Assistant"
       style={{ "--panel-w": `${width}px` }}
       className={cn(
-        "relative flex shrink-0 flex-col gap-3 border-t border-line bg-surface p-4 outline-none lg:border-t-0",
+        "relative flex shrink-0 flex-col gap-3 border-t border-line bg-surface p-4 outline-none lg:sticky lg:top-(--header-h) lg:h-[calc(100dvh-var(--header-h))] lg:self-start lg:border-t-0",
         collapsed
           ? "lg:w-14 lg:items-center lg:border-l lg:px-2"
           : "lg:w-(--panel-w)",
@@ -82,9 +89,13 @@ export function ChatPanel({
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onLostPointerCapture={onLostPointerCapture}
-          className="absolute inset-y-0 left-0 hidden w-6 -translate-x-1/2 cursor-col-resize touch-none justify-center outline-offset-0 lg:flex"
+          className="group absolute inset-y-0 left-0 hidden w-6 -translate-x-1/2 cursor-col-resize touch-none justify-center outline-offset-0 lg:flex"
         >
-          <span className="h-full w-0.5 bg-control" aria-hidden="true" />
+          <span className="h-full w-px bg-line" aria-hidden="true" />
+          <span
+            className="absolute top-1/2 h-8 w-1 -translate-y-1/2 rounded-pill bg-control transition-colors group-hover:bg-accent"
+            aria-hidden="true"
+          />
         </div>
       )}
       <div className="flex items-center justify-between gap-2">
@@ -100,6 +111,7 @@ export function ChatPanel({
           variant="ghost"
           aria-expanded={!collapsed}
           aria-controls="assistant-body"
+          title={collapsed ? "Expand assistant" : "Collapse assistant"}
           onClick={() => onCollapsedChange(!collapsed)}
         >
           {collapsed ? (
@@ -107,7 +119,7 @@ export function ChatPanel({
           ) : (
             <ChevronsRight aria-hidden="true" className="size-4" />
           )}
-          <span className={cn(collapsed && "lg:sr-only")}>
+          <span className="lg:sr-only">
             {collapsed ? "Expand assistant" : "Collapse assistant"}
           </span>
         </Button>
@@ -115,9 +127,9 @@ export function ChatPanel({
       <div
         id="assistant-body"
         hidden={collapsed}
-        className="text-body text-muted"
+        className="flex min-h-0 flex-1 flex-col"
       >
-        <p>Answers to your questions will appear here.</p>
+        {children}
       </div>
     </aside>
   );

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ChatEventSchema } from "./chat";
+import { ChatEventSchema, ChatRequestSchema } from "./chat";
 
 describe("ChatEventSchema", () => {
   it.each([
@@ -31,8 +31,34 @@ describe("ChatEventSchema", () => {
     ["unknown kind", { ...done, kind: "maybe" }],
     ["unknown confidence", { ...done, confidence: "certain" }],
     ["non-string citation id", { ...done, citations: [{ marketId: 1 }] }],
-    ["malformed citation period", { ...done, citations: [{ period: "May" }] }],
   ])("rejects: %s", (_name, event) => {
     expect(ChatEventSchema.safeParse(event).success).toBe(false);
+  });
+
+  // One bad reference must not cost the whole answer; the UI shows it as unmatched.
+  it("accepts a malformed citation period", () => {
+    const event = { ...done, citations: [{ period: "May" }] };
+    expect(ChatEventSchema.parse(event)).toEqual(event);
+  });
+});
+
+describe("ChatRequestSchema", () => {
+  it("accepts a bare question, as the contract has it", () => {
+    expect(ChatRequestSchema.parse({ question: "Why?" })).toEqual({
+      question: "Why?",
+    });
+  });
+
+  it("keeps the view context when sent", () => {
+    const body = {
+      question: "Why?",
+      context: { period: "2026-03", marketId: "de", productId: "veltrix" },
+    };
+    expect(ChatRequestSchema.parse(body)).toEqual(body);
+  });
+
+  it("rejects a context without a month", () => {
+    const body = { context: { marketId: "de" } };
+    expect(ChatRequestSchema.safeParse(body).success).toBe(false);
   });
 });

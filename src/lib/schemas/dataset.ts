@@ -1,3 +1,4 @@
+import "@/lib/zod-without-eval";
 import { z } from "zod";
 import { PERIOD_PATTERN } from "@/lib/period";
 import { STATUSES } from "@/lib/status";
