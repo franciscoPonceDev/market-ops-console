@@ -20,6 +20,28 @@ function isErrorLike(value: unknown): value is Error {
   );
 }
 
+// Only loaded when there is a DSN, so visitors otherwise download nothing extra.
+let sentry: Promise<typeof import("@sentry/browser")> | undefined;
+
+function sendToSentry(what: string, error: unknown) {
+  // Written out in full, so the build can put the value in.
+  const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN;
+  if (!dsn) return;
+  sentry ??= import("@sentry/browser").then((Sentry) => {
+    Sentry.init({
+      dsn,
+      // Uncaught errors reach reportError through instrumentation-client, so Sentry's own handlers would send them twice.
+      integrations: (defaults) =>
+        defaults.filter(({ name }) => name !== "GlobalHandlers"),
+    });
+    return Sentry;
+  });
+  sentry
+    .then((Sentry) => Sentry.captureException(error, { tags: { what } }))
+    // Reporting must never break the page, and a failed download isn't worth another report.
+    .catch(() => {});
+}
+
 const cut = (text: string, max: number) => text.slice(0, max);
 
 /** Says what failed, wherever it is caught. The console gets every one; the server gets each distinct error once per page load. */
@@ -45,4 +67,5 @@ export function reportError(
   if (reported.has(key)) return;
   reported.add(key);
   sendBeacon("/api/errors", report);
+  sendToSentry(report.what, error);
 }
