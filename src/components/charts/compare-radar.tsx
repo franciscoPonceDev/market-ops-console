@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import dynamic from "next/dynamic";
 import { cn } from "@/lib/cn";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
@@ -60,7 +60,16 @@ function Chart({ model }: { model: RadarModel }) {
 }
 
 /** One KPI's real figures. `shown` names what is compared and when. Holds its own choice, so changing it doesn't redraw the chart. */
-function Figures({ model, shown }: { model: RadarModel; shown: string }) {
+function Figures({
+  model,
+  shown,
+  chosenHereRef,
+}: {
+  model: RadarModel;
+  shown: string;
+  /** Set when the reader used a control in this card, so a change that follows is theirs. */
+  chosenHereRef: RefObject<boolean>;
+}) {
   const [chosen, setChosen] = useState<AxisKey>("revenue");
   const axis = model.axes.find((a) => a.key === chosen) ?? model.axes[0];
   const caption = axis
@@ -71,13 +80,15 @@ function Figures({ model, shown }: { model: RadarModel; shown: string }) {
   const choice = `${axis?.key} ${shown}`;
   const announcement = useRef<HTMLParagraphElement>(null);
   const announced = useRef(choice);
-  // Say the figures when the reader's choice changes. When only the figures change, as on a live tick, empty it so old ones aren't left behind.
+  // Say the figures when the reader's choice here changes. Otherwise, as on a live tick or a change from elsewhere on the page, empty it so old ones aren't left behind.
   useEffect(() => {
+    const changed = announced.current !== choice;
     if (announcement.current)
       announcement.current.textContent =
-        announced.current === choice ? "" : caption;
+        changed && chosenHereRef.current ? caption : "";
+    if (changed) chosenHereRef.current = false;
     announced.current = choice;
-  }, [choice, caption]);
+  }, [choice, caption, chosenHereRef]);
   if (!axis) return null;
   return (
     <>
@@ -91,7 +102,10 @@ function Figures({ model, shown }: { model: RadarModel; shown: string }) {
           label: a.label,
         }))}
         value={axis.key}
-        onChange={setChosen}
+        onChange={(next) => {
+          chosenHereRef.current = true;
+          setChosen(next);
+        }}
       />
       <p data-testid="radar-caption" className="text-small text-ink">
         {caption}
@@ -189,6 +203,7 @@ export function CompareRadar({
   const { productId } = node;
   const model = radarModel(dataset, { level, ids, productId, period });
   const limitId = useId();
+  const chosenHereRef = useRef(false);
   const nameHeading = level === "market" ? "Market" : "Region";
   const title = `${nameHeading}s compared, ${formatPeriod(period)}`;
 
@@ -202,7 +217,10 @@ export function CompareRadar({
               node={node}
               compare={compare}
               limitId={limitId}
-              onCompare={onCompare}
+              onCompare={(next) => {
+                chosenHereRef.current = true;
+                onCompare(next);
+              }}
             />
             <p id={limitId} className="text-small text-muted">
               Pick 1 to {MAX_COMPARED}.
@@ -268,6 +286,7 @@ export function CompareRadar({
               </p>
             ) : null}
             <Figures
+              chosenHereRef={chosenHereRef}
               model={model}
               shown={[level, ...ids, period, productId].join(" ")}
             />

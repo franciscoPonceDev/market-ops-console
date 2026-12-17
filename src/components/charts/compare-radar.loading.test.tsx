@@ -4,6 +4,8 @@ import { describe, expect, it, vi } from "vitest";
 import data from "@/data/data.json";
 import { DatasetSchema } from "@/lib/schemas/dataset";
 import { CompareRadar } from "./compare-radar";
+// Loaded up front, so the gated import doesn’t also spend the first wait on Recharts.
+import "recharts";
 
 // The drawing's code is held back until the test lets it through.
 const gate = vi.hoisted(() => {

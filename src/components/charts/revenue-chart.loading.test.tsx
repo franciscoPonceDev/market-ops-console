@@ -1,6 +1,8 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { RevenueChart } from "./revenue-chart";
+// Loaded up front, so the gated import doesn’t also spend the first wait on Recharts.
+import "recharts";
 
 // The drawing's code is held back until the test lets it through.
 const gate = vi.hoisted(() => {

@@ -9,6 +9,8 @@ import { RevenueChart } from "./revenue-chart";
 const dataset = DatasetSchema.parse(data);
 const germany = { marketId: "de" };
 
+const MONTH = /^[A-Z][a-z]{2} \d{4}: actual/;
+
 const meta = preview.meta({
   title: "Charts/Revenue",
   component: RevenueChart,
@@ -18,6 +20,10 @@ const meta = preview.meta({
     anomalies: anomaliesFor(dataset, {}),
     selected: dataset.meta.latestPeriod,
     onSelect: () => {},
+  },
+  // The drawing loads on its own, so wait for its month buttons before the axe check.
+  play: async ({ canvas }) => {
+    await canvas.findAllByRole("button", { name: MONTH }, { timeout: 10_000 });
   },
 });
 
@@ -36,6 +42,7 @@ export const NoAnomalies = meta.story({ args: { anomalies: [] } });
 
 export const TableOpen = meta.story({
   play: async ({ canvas }) => {
+    await canvas.findAllByRole("button", { name: MONTH }, { timeout: 10_000 });
     await userEvent.click(
       canvas.getByRole("button", { name: "View as table" }),
     );
