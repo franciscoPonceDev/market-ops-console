@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import { VercelSpeedInsights } from "@/components/vercel-speed-insights";
 import { WebVitals } from "@/components/web-vitals";
+import { APP_NAME } from "@/lib/view-heading";
 import { atkinson } from "./fonts";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Market Operations Console",
+  title: APP_NAME,
   description: "Market performance dashboard with a citing assistant",
 };
 

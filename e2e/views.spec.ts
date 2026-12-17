@@ -112,3 +112,8 @@ test("at 320px the widest products table scrolls inside its card, by keyboard to
   const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
   expect(results.violations).toEqual([]);
 });
+
+test("the 404 page has its own title", async ({ page }) => {
+  await page.goto("/no-such-page");
+  await expect(page).toHaveTitle("Page not found · Market Operations Console");
+});
