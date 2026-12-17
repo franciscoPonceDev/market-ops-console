@@ -95,7 +95,7 @@ export function FactTable({
     useFlushSync: false,
   });
 
-  // To the selected month on arrival and when the view or month changes, not on a re-sort.
+  // To the selected month on arrival and when the view or month changes, not on a re-sort or when live figures change a row's values.
   const rowsRef = useRef(rows);
   rowsRef.current = rows;
   useEffect(() => {
@@ -104,7 +104,7 @@ export function FactTable({
       period,
     );
     if (index >= 0) virtualizer.scrollToIndex(index, { align: "start" });
-  }, [virtualizer, data, period]);
+  }, [virtualizer, regionId, marketId, productId, period]);
 
   const [columnsOpen, setColumnsOpen] = useState(false);
   const columnsId = useId();
