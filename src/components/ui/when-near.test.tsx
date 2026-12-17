@@ -75,6 +75,22 @@ describe("WhenNear", () => {
     expect(screen.getByText("Drawing")).toBeInTheDocument();
   });
 
+  it("shows the content on a wide screen once the page is idle, because printing can't wait for a download", async () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    draw();
+    expect(screen.getByText("Waiting")).toBeInTheDocument();
+    expect(await screen.findByText("Drawing")).toBeInTheDocument();
+  });
+
+  it("keeps waiting on a narrow screen, however idle", async () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+    vi.useFakeTimers();
+    draw();
+    act(() => vi.advanceTimersByTime(60_000));
+    vi.useRealTimers();
+    expect(screen.getByText("Waiting")).toBeInTheDocument();
+  });
+
   it("shows the content at once where the browser can't watch for it", () => {
     vi.unstubAllGlobals();
     draw();

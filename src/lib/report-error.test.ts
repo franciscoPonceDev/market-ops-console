@@ -33,8 +33,8 @@ afterEach(() => {
 describe("reportError", () => {
   it("logs what and the error, and beacons the details to /api/errors", async () => {
     const reportError = await load();
-    const error = new TypeError("boom");
-    reportError("Card failed", error, { digest: "abc123" });
+    const error = Object.assign(new TypeError("boom"), { digest: "abc123" });
+    reportError("Card failed", error);
     expect(logged).toHaveBeenCalledWith("Card failed", error);
     expect(sendBeacon).toHaveBeenCalledWith("/api/errors", expect.anything());
     expect(lastSent()).toEqual({
@@ -75,9 +75,11 @@ describe("reportError", () => {
   it("always sends something the server accepts, however long the name or path", async () => {
     window.history.replaceState(null, "", "/" + "p".repeat(500));
     const reportError = await load();
-    const error = new Error("boom");
+    const error = Object.assign(new Error("boom"), {
+      digest: "d".repeat(500),
+    });
     error.name = "N".repeat(500);
-    reportError("w".repeat(500), error, { digest: "d".repeat(500) });
+    reportError("w".repeat(500), error);
     expect(errorReportSchema.safeParse(lastSent()).success).toBe(true);
   });
 
@@ -112,5 +114,33 @@ describe("reportError", () => {
     const reportError = await load();
     reportError("Chat answer failed", new DOMException("slow", "TimeoutError"));
     expect(lastSent().name).toBe("TimeoutError");
+  });
+
+  it("finds the digest on the error itself, so no caller can forget it", async () => {
+    const reportError = await load();
+    reportError(
+      "Uncaught error",
+      Object.assign(new Error("generic"), { digest: "abc123" }),
+    );
+    expect(lastSent().digest).toBe("abc123");
+  });
+
+  it("beacons two server failures that differ only in their digest", async () => {
+    const reportError = await load();
+    for (const digest of ["one", "two", "two"])
+      reportError(
+        "Uncaught error",
+        Object.assign(new Error("generic"), { digest }),
+      );
+    expect(sendBeacon).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    ["an object that can't become text", Object.create(null)],
+    ["a stack that isn't text", { name: "E", message: "m", stack: 42 }],
+  ])("never throws, and still sends: %s", async (_name, thrown: unknown) => {
+    const reportError = await load();
+    expect(() => reportError("Card failed", thrown)).not.toThrow();
+    expect(errorReportSchema.safeParse(lastSent()).success).toBe(true);
   });
 });

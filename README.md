@@ -37,7 +37,9 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 
 ## Lighthouse
 
-Run on the Vercel preview of `5fce79f`, one run each, 17 December 2026.
+**On production, desktop scores 100 in all four. Mobile scores 100 in three, and its performance varied between 81 and 89 over four local runs (17 December 2026).**
+
+The table is from the Vercel preview of `5fce79f`, one run each, 17 December 2026.
 
 |                | Mobile | Desktop |
 | -------------- | -----: | ------: |

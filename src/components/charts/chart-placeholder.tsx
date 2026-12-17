@@ -5,11 +5,13 @@ export function ChartPlaceholder({
   className,
   style,
   error,
+  label = "Loading chart…",
 }: {
   className?: string;
   style?: CSSProperties;
   /** What next/dynamic hands over when the code failed to download. It is thrown, so the card's error boundary shows it. */
   error?: Error | null;
+  label?: string;
 }) {
   if (error) throw error;
   return (
@@ -22,7 +24,7 @@ export function ChartPlaceholder({
         aria-hidden="true"
         className="absolute inset-0 rounded-control bg-sunken motion-safe:animate-pulse"
       />
-      <span className="relative">Loading chart…</span>
+      <span className="relative">{label}</span>
     </div>
   );
 }

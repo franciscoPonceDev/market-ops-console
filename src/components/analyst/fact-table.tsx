@@ -267,6 +267,7 @@ export function FactTable({
                                   row.original.productId,
                                   row.original.period,
                                 )}
+                                ownPeriod
                                 aria-label={`${row.original.market}, ${row.original.product}, ${formatPeriod(row.original.period)}`}
                                 className={TEXT_LINK}
                                 onFocus={() => setFocusedId(row.id)}

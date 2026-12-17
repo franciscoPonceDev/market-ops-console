@@ -25,10 +25,14 @@ describe("securityHeaders", () => {
       "connect-src": ["'self'"],
       "font-src": ["'self'"],
       "object-src": ["'none'"],
-      "base-uri": ["'self'"],
-      "form-action": ["'self'"],
+      "base-uri": ["'none'"],
+      "form-action": ["'none'"],
       "frame-ancestors": ["'none'"],
     });
+  });
+
+  it("only shows images from this site", () => {
+    expect(policy()["img-src"]).toEqual(["'self'"]);
   });
 
   it("also allows what the dev server needs, only in development", () => {

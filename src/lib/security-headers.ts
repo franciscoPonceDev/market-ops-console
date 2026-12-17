@@ -15,12 +15,13 @@ export function securityHeaders({
     "script-src": ["'self'", ...scripts],
     // The panel's width is a style attribute, and an open dialog adds a style element to lock scrolling.
     "style-src": ["'self'", "'unsafe-inline'"],
-    "img-src": ["'self'", "data:"],
+    "img-src": ["'self'"],
     "font-src": ["'self'"],
     "connect-src": ["'self'", ...connections],
     "object-src": ["'none'"],
-    "base-uri": ["'self'"],
-    "form-action": ["'self'"],
+    // The app has no <base>, and its forms are sent by its own code, never by the browser.
+    "base-uri": ["'none'"],
+    "form-action": ["'none'"],
     "frame-ancestors": ["'none'"],
   };
   return [

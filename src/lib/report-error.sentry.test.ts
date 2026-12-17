@@ -74,4 +74,31 @@ describe("reportError with Sentry", () => {
     });
     await expect(report(new Error("boom"))).resolves.toBeUndefined();
   });
+
+  it("tags the error with what failed", async () => {
+    vi.stubEnv(
+      "NEXT_PUBLIC_SENTRY_DSN",
+      "https://key@example.ingest.sentry.io/1",
+    );
+    await report(new Error("boom"));
+    expect(captureException).toHaveBeenCalledWith(expect.anything(), {
+      tags: { what: "Card failed" },
+    });
+  });
+
+  it("tries again for the next error, after a start that failed", async () => {
+    vi.stubEnv(
+      "NEXT_PUBLIC_SENTRY_DSN",
+      "https://key@example.ingest.sentry.io/1",
+    );
+    // A failed start is handled like a failed download, and can be made to fail just once.
+    init.mockImplementationOnce(() => {
+      throw new Error("offline");
+    });
+    await report(new Error("first"));
+    expect(captureException).not.toHaveBeenCalled();
+    const second = new Error("second");
+    await report(second);
+    expect(captureException).toHaveBeenCalledWith(second, expect.anything());
+  });
 });

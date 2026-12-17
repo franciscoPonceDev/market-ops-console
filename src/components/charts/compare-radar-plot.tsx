@@ -10,14 +10,11 @@ import {
 import { cn } from "@/lib/cn";
 import { type RadarModel } from "./radar-model";
 import { radarHeight } from "./radar-sizes";
-import { SERIES_STYLES } from "./radar-series-styles";
+import { styleAt } from "./radar-series-styles";
 import { RadarVertex } from "./radar-vertex";
 
 // Recharts sets the label colour inline, so a class can't change it.
 const TICK = { fill: "var(--muted)" };
-
-const styleAt = (index: number) =>
-  SERIES_STYLES[index % SERIES_STYLES.length] ?? SERIES_STYLES[0]!;
 
 /** The shapes. Apart from the rest of the card, because Recharts is most of its code. */
 export default function CompareRadarPlot({ model }: { model: RadarModel }) {

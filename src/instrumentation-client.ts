@@ -1,3 +1,4 @@
+import { digestOf } from "@/lib/digest-of";
 import { reportError } from "@/lib/report-error";
 
 /** The dashboard is left for the browser to draw, because it reads the URL. When React's runtime file arrives late, React calls that an error (#419). A real server failure has a digest. */
@@ -7,7 +8,7 @@ function isPlannedHandoff(error: unknown) {
     /React error #419|could not finish this Suspense boundary/.test(
       error.message,
     ) &&
-    !("digest" in error && error.digest)
+    !digestOf(error)
   );
 }
 

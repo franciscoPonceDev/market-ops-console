@@ -14,14 +14,15 @@ describe("ErrorBoundary reporting", () => {
   it("reports a failed card once, and not again when it redraws", () => {
     // React logs caught errors; they are expected here.
     vi.spyOn(console, "error").mockImplementation(() => {});
-    const page = (
+    // A new element each time, so React really redraws the boundary.
+    const page = () => (
       <ErrorBoundary title="Alerts">
         <Fragile />
       </ErrorBoundary>
     );
-    const { rerender } = render(page);
-    rerender(page);
-    rerender(page);
+    const { rerender } = render(page());
+    rerender(page());
+    rerender(page());
     expect(reportError).toHaveBeenCalledOnce();
     expect(reportError).toHaveBeenCalledWith("Card failed: Alerts", broken);
   });

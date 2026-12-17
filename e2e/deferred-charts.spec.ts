@@ -34,13 +34,14 @@ test("a phone downloads the charts and the map only on the way to them, and noth
   await expect(
     page.getByRole("button", { name: /^May 2026: actual/ }),
   ).toBeVisible();
+  await expect.poll(() => loaded.charts).toBeGreaterThan(0);
   expect(loaded.map).toBe(0);
 
   await page
     .getByRole("heading", { name: "Markets map" })
     .scrollIntoViewIfNeeded();
   await expect(page.locator("svg[data-panel]")).toHaveCount(2);
-  expect(loaded.map).toBeGreaterThan(0);
+  await expect.poll(() => loaded.map).toBeGreaterThan(0);
   expect(await height()).toBe(before);
 });
 

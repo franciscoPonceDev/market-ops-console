@@ -1,22 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
+import { interceptChunk } from "./helpers";
 
-/**
- * Chunk names are hashed, so the drawings' code is found by what it holds: Recharts' own class name.
- * `hold` decides what happens to it; everything else is served as usual.
- */
-async function holdChartCode(
-  page: Page,
-  hold: () => Promise<"serve" | "fail">,
-) {
-  await page.route("**/_next/static/**/*.js", async (route) => {
-    const response = await route.fetch();
-    const body = await response.text();
-    if (!body.includes("recharts-wrapper"))
-      return route.fulfill({ response, body });
-    if ((await hold()) === "fail") return route.abort();
-    return route.fulfill({ response, body });
-  });
-}
+/** Recharts' own class name finds the drawings' code. */
+const holdChartCode = (page: Page, hold: () => Promise<"fail" | "load">) =>
+  interceptChunk(page, "recharts-wrapper", hold);
 
 const fail = async () => "fail" as const;
 
@@ -33,6 +20,7 @@ test("when the revenue drawing can't be downloaded, only it fails: the legend an
   page,
 }) => {
   await holdChartCode(page, fail);
+  const reported = page.waitForResponse("**/api/errors");
   await page.goto("/?market=de");
 
   await expect(
@@ -49,6 +37,7 @@ test("when the revenue drawing can't be downloaded, only it fails: the legend an
   await expect(page.getByTestId("chart-caption")).toBeVisible();
   await page.getByRole("button", { name: "View as table" }).click();
   await expect(page.getByRole("table", { name: /Revenue/ })).toBeVisible();
+  expect((await reported).status()).toBe(204);
   // The rest of the page is still there.
   await expect(
     page.getByRole("heading", { level: 3, name: "Alerts" }),
@@ -79,19 +68,24 @@ test("when the radar drawing can't be downloaded, only it fails: the controls an
 });
 
 /** Where `locator` sits on the page, so a shift shows up as a change. */
-const top = async (locator: ReturnType<Page["locator"]>) =>
-  (await locator.boundingBox())?.y;
+const top = (locator: ReturnType<Page["locator"]>) =>
+  // With the scroll added: the browser scrolls by itself to hide a shift above the screen.
+  locator.evaluate(
+    (element) => element.getBoundingClientRect().top + window.scrollY,
+  );
 
-for (const { name, url, after, drawn } of [
+for (const { name, url, show, after, drawn } of [
   {
     name: "revenue",
     url: "/?market=de",
+    show: async () => {},
     after: (page: Page) => page.getByTestId("chart-caption"),
     drawn: (page: Page) => page.getByRole("button", { name: /^May 2026:/ }),
   },
   {
     name: "radar",
     url: "/?compare=de,gb",
+    show: showCompare,
     after: (page: Page) =>
       page.getByRole("button", { name: "View comparison as table" }),
     drawn: (page: Page) => page.locator(".recharts-wrapper"),
@@ -104,10 +98,10 @@ for (const { name, url, after, drawn } of [
     const held = new Promise<void>((resolve) => (release = resolve));
     await holdChartCode(page, async () => {
       await held;
-      return "serve";
+      return "load";
     });
     await page.goto(url);
-    await showCompare(page);
+    await show(page);
     await expect(page.getByText("Loading chart…").first()).toBeVisible();
     const before = await top(after(page));
 

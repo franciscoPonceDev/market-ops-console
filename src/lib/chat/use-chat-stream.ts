@@ -118,12 +118,12 @@ async function* answerTo(
     });
     message = FAILED;
     // What is reported never holds the question.
-    if (!response.ok || !response.body)
+    if (!response.ok || !response.body) {
       reportError(
         "Chat answer rejected",
         new Error(response.ok ? "No body" : `HTTP ${response.status}`),
       );
-    if (response.ok && response.body) {
+    } else {
       message = CUT_SHORT;
       restart();
       for await (const event of parseSSE(response.body)) {

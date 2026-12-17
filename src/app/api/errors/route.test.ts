@@ -1,5 +1,11 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  MAX_MESSAGE,
+  MAX_PATH,
+  MAX_STACK,
+  MAX_WHAT,
+} from "@/lib/schemas/telemetry";
 import * as route from "./route";
 import { POST } from "./route";
 
@@ -45,6 +51,23 @@ describe("POST /api/errors", () => {
     const line = log.mock.calls[0]?.[0] as string;
     expect(JSON.parse(line)).toEqual({ type: "client-error", ...report });
     expect(line).not.toContain("\n");
+  });
+
+  it("takes a report at every limit, in three-byte characters", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    // The euro sign is three bytes, so the body is far past the limits counted in characters.
+    const full = (max: number) => "€".repeat(max);
+    const biggest = {
+      what: full(MAX_WHAT),
+      name: full(MAX_WHAT),
+      message: full(MAX_MESSAGE),
+      stack: full(MAX_STACK),
+      digest: full(MAX_WHAT),
+      path: full(MAX_PATH),
+    };
+    const body = JSON.stringify(biggest);
+    expect(new TextEncoder().encode(body).byteLength).toBeGreaterThan(5_000);
+    expect((await post(body)).status).toBe(204);
   });
 
   it("accepts a report with no digest", async () => {

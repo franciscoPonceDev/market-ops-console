@@ -9,6 +9,7 @@ import {
   useEffect,
   useMemo,
   useRef,
+  type ReactNode,
 } from "react";
 import { AlertFlag } from "@/components/alerts/alert-flag";
 import { AlertPanel } from "@/components/alerts/alert-panel";
@@ -25,14 +26,18 @@ import { MarketsOverview } from "@/components/markets/markets-overview";
 import { ProductsTable } from "@/components/markets/products-table";
 import { DrillBreadcrumb } from "@/components/shell/drill-breadcrumb";
 import { formatPeriod } from "@/lib/format";
-import { LatestParamsProvider } from "@/lib/latest-params";
+import { AtClickProvider, LatestParamsProvider } from "@/lib/latest-params";
 import { nodeName, resolveCompare, resolveView } from "@/lib/resolve-view";
 import type { Dataset } from "@/lib/schemas/dataset";
 import { searchParams } from "@/lib/search-params";
 import { selectionHref } from "@/lib/selection";
 import type { Node } from "@/lib/selectors";
 import { useStableCallback } from "@/lib/use-stable-callback";
-import { useRawDisplayParams, useViewParams } from "@/lib/use-view-params";
+import {
+  loadViewParams,
+  useRawDisplayParams,
+  useViewParams,
+} from "@/lib/use-view-params";
 import { focusLost, VIEW_HEADING_ID } from "@/lib/view-heading";
 import { breadcrumbItems } from "./breadcrumb-items";
 import { SectionsSkeleton } from "./dashboard-skeleton";
@@ -97,12 +102,48 @@ function DashboardFromUrl({ published }: { published: Dataset }) {
       [dataset, params, raw, tintKey],
     ),
   );
+  const periodAtClick = useStableCallback((drawn: string) =>
+    params.period && params.period !== shown.params.period
+      ? params.period
+      : drawn,
+  );
+  const hrefAtClick = useStableCallback((drawn: string, ownPeriod = false) => {
+    if (params === shown.params) return drawn;
+    const to = loadViewParams(drawn);
+    const period = to.period ?? "";
+    return selectionHref(
+      {
+        regionId: to.region ?? undefined,
+        marketId: to.market ?? undefined,
+        productId: to.product ?? undefined,
+        period: ownPeriod ? period : periodAtClick(period),
+      },
+      serialize(params),
+    );
+  });
+  const atClick = useMemo(
+    () => ({ href: hrefAtClick, period: periodAtClick }),
+    [hrefAtClick, periodAtClick],
+  );
   return (
-    <LatestParamsProvider value={params}>
-      <LatestLiveProvider value={live}>
-        <DashboardView {...shown} published={published} setParams={set} />
-      </LatestLiveProvider>
-    </LatestParamsProvider>
+    <AtClickProvider value={atClick}>
+      <LatestParamsProvider value={params}>
+        <LatestLiveProvider value={live}>
+          <DashboardView {...shown} published={published} setParams={set} />
+        </LatestLiveProvider>
+      </LatestParamsProvider>
+    </AtClickProvider>
+  );
+}
+
+/** The first draw stops at the alerts, so the title and figures don't wait for the sections below. On its own, so that when they follow, only they are drawn. */
+function AfterFirstDraw({ children }: { children: ReactNode }) {
+  return useDeferredValue(true, false) ? (
+    children
+  ) : (
+    <div className="@container">
+      <SectionsSkeleton />
+    </div>
   );
 }
 
@@ -121,8 +162,6 @@ const DashboardView = memo(function DashboardView({
   tintKey: number | undefined;
   setParams: SetParams;
 }) {
-  // The first draw stops at the alerts, so the title and figures don't wait for the sections below.
-  const drawSections = useDeferredValue(true, false);
   const view = resolveView(dataset, {
     region,
     market,
@@ -263,12 +302,8 @@ const DashboardView = memo(function DashboardView({
             </ErrorBoundary>
             {radar}
           </>
-        ) : !drawSections ? (
-          <div className="@container">
-            <SectionsSkeleton />
-          </div>
         ) : (
-          <>
+          <AfterFirstDraw>
             <ErrorBoundary title="Markets map">
               <MarketMap
                 dataset={dataset}
@@ -300,7 +335,7 @@ const DashboardView = memo(function DashboardView({
                 flags={flags}
               />
             </ErrorBoundary>
-          </>
+          </AfterFirstDraw>
         )}
         {mode === "analyst" ? (
           <ErrorBoundary title="Figures by month">

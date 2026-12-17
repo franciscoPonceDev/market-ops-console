@@ -2,6 +2,15 @@ import { ChatEventSchema, type ChatEvent } from "@/lib/schemas/chat";
 
 const IGNORED_LINE = /^(:|(event|id|retry)(:|$)|$)/;
 
+/** JSON.parse's own error quotes the text, and errors are sent to the logs. */
+function parseData(data: string): unknown {
+  try {
+    return JSON.parse(data);
+  } catch {
+    throw new Error("Malformed stream data");
+  }
+}
+
 /** The event in one block of lines, or null if the block carries no data. */
 function parseBlock(block: string): ChatEvent | null {
   const data: string[] = [];
@@ -11,7 +20,7 @@ function parseBlock(block: string): ChatEvent | null {
     else if (!IGNORED_LINE.test(line)) throw new Error("Malformed stream line");
   }
   if (data.length === 0) return null;
-  return ChatEventSchema.parse(JSON.parse(data.join("\n")));
+  return ChatEventSchema.parse(parseData(data.join("\n")));
 }
 
 /**
