@@ -31,6 +31,10 @@ describe("securityHeaders", () => {
     });
   });
 
+  it("only shows images from this site", () => {
+    expect(policy()["img-src"]).toEqual(["'self'"]);
+  });
+
   it("also allows what the dev server needs, only in development", () => {
     const dev = policy({ dev: true });
     expect(dev["script-src"]).toEqual([
