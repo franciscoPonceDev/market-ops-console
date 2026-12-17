@@ -1,3 +1,5 @@
+import { formatPeriod } from "@/lib/format";
+
 export type RevenuePoint = {
   period: string;
   actual: number;
@@ -29,3 +31,16 @@ export const SERIES = [
     colour: "text-muted",
   },
 ] as const;
+
+/** The size before the chart is measured; the style then fills the card. */
+export const REVENUE_CHART_SIZE = { width: 640, height: 240 };
+
+export type FormatAmount = (amount: number) => string;
+
+/** A month's figures in words. */
+export function describeMonth(
+  point: RevenuePoint,
+  format: FormatAmount,
+): string {
+  return `${formatPeriod(point.period)}: actual ${format(point.actual)}, forecast ${format(point.forecast)}, prior year ${format(point.priorYear)}.`;
+}
