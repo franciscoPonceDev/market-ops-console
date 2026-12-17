@@ -1,4 +1,5 @@
 import { RevenueChart } from "@/components/charts/revenue-chart";
+import { cn } from "@/lib/cn";
 import { KpiTile } from "@/components/ui/kpi-tile";
 import { anomaliesFor } from "@/lib/anomalies";
 import {
@@ -52,40 +53,52 @@ export function HealthHeader({
     !node.marketId && showStatus ? marketsByStatus(dataset, node) : null;
   const analyst = mode === "analyst";
 
+  // The strip draws its dividers as 1px gaps over the line colour, so every row must fill its columns.
+  const headline = 2 + (groups ? 1 : 0);
+  const oddThird = headline === 3 ? "col-span-2 @min-[36rem]:col-span-1" : "";
+
   return (
     <div className="@container flex flex-col gap-4">
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-3">
-        <KpiTile
-          tintKey={tintKey}
-          label="Revenue"
-          value={at ? formatRevenue(at.actual) : "–"}
-          change={`YoY ${formatChange(at?.yoyPct ?? null)}`}
-          status={showStatus ? market?.kpis.status : undefined}
-        />
-        <KpiTile
-          tintKey={tintKey}
-          label="Vs forecast"
-          value={
-            at?.attainmentPct == null ? "–" : formatPercent(at.attainmentPct)
-          }
-        />
-        {groups ? (
+      <div className="flex flex-col gap-px overflow-hidden rounded-card border border-line bg-line">
+        <div
+          className={cn(
+            "grid grid-cols-2 gap-px",
+            headline === 3 && "@min-[36rem]:grid-cols-3",
+          )}
+        >
           <KpiTile
             tintKey={tintKey}
-            label="Markets needing attention"
-            value={`${groups.at_risk.length + groups.off_track.length} of ${
-              groups.on_track.length +
-              groups.at_risk.length +
-              groups.off_track.length
-            }`}
-            change={attentionDetail(
-              groups.at_risk.length,
-              groups.off_track.length,
-            )}
+            label="Revenue"
+            value={at ? formatRevenue(at.actual) : "–"}
+            change={`YoY ${formatChange(at?.yoyPct ?? null)}`}
+            status={showStatus ? market?.kpis.status : undefined}
           />
-        ) : null}
+          <KpiTile
+            tintKey={tintKey}
+            label="Vs forecast"
+            value={
+              at?.attainmentPct == null ? "–" : formatPercent(at.attainmentPct)
+            }
+          />
+          {groups ? (
+            <KpiTile
+              className={oddThird}
+              tintKey={tintKey}
+              label="Markets needing attention"
+              value={`${groups.at_risk.length + groups.off_track.length} of ${
+                groups.on_track.length +
+                groups.at_risk.length +
+                groups.off_track.length
+              }`}
+              change={attentionDetail(
+                groups.at_risk.length,
+                groups.off_track.length,
+              )}
+            />
+          ) : null}
+        </div>
         {analyst ? (
-          <>
+          <div className="grid grid-cols-2 gap-px @min-[44rem]:grid-cols-4">
             <KpiTile
               tintKey={tintKey}
               label="MoM"
@@ -106,10 +119,10 @@ export function HealthHeader({
               label="Prior year"
               value={at ? formatRevenue(at.priorYear) : "–"}
             />
-          </>
+          </div>
         ) : null}
       </div>
-      <div className="rounded-card border border-line bg-surface p-4">
+      <div className="rounded-card border border-line bg-surface px-(--card-inset) py-4">
         <RevenueChart
           label={`Revenue, ${nodeName(dataset, node)}`}
           points={trend(dataset, node)}
