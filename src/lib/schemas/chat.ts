@@ -54,7 +54,7 @@ export const FixturesSchema = z.object({
 export type Fixture = z.infer<typeof Fixture>;
 
 /** What the dashboard showed when the question was asked. */
-const ViewContextSchema = z.object({
+export const ViewContextSchema = z.object({
   period: z.string(),
   regionId: z.string().optional(),
   marketId: z.string().optional(),

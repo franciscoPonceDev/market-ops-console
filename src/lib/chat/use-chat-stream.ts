@@ -30,7 +30,8 @@ type Action =
       replacesLast: boolean;
     }
   | { type: "received"; id: number; event: ChatEvent }
-  | { type: "stopped" };
+  | { type: "stopped" }
+  | { type: "replaced"; turns: Turn[] };
 
 const UNREACHABLE = "The assistant couldn't be reached. Please try again.";
 const FAILED = "The assistant ran into a problem. Please try again.";
@@ -82,6 +83,8 @@ function reducer(turns: Turn[], action: Action): Turn[] {
           ? receive(turn, action.event)
           : turn,
       );
+    case "replaced":
+      return action.turns;
     case "stopped":
       return turns.map((turn) =>
         isInProgress(turn) ? { ...turn, status: "aborted" } : turn,
@@ -174,6 +177,17 @@ export function useChatStream({ idleMs = IDLE_MS }: { idleMs?: number } = {}) {
     dispatch({ type: "stopped" });
   }, []);
 
+  /** Shows another conversation, or none. A running answer is stopped first, so it can't write into it. */
+  const replace = (next: Turn[]) => {
+    active.current?.abort();
+    active.current = null;
+    nextId.current = Math.max(
+      nextId.current,
+      ...next.map((turn) => turn.id + 1),
+    );
+    dispatch({ type: "replaced", turns: next });
+  };
+
   const last = turns.at(-1);
   const retry = () => {
     if (last?.status === "error") void run(last.question, last.context, true);
@@ -184,5 +198,5 @@ export function useChatStream({ idleMs = IDLE_MS }: { idleMs?: number } = {}) {
 
   const status: ChatStatus = last?.status ?? "idle";
   const busy = last !== undefined && isInProgress(last);
-  return { turns, status, busy, ask, stop, retry };
+  return { turns, status, busy, ask, stop, retry, replace };
 }
