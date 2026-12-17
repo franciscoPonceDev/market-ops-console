@@ -39,13 +39,13 @@ export function TopRisks({
               : "No market is behind forecast or down year on year."}
           </p>
         ) : (
-          <ul aria-labelledby="top-risks" className="flex flex-col">
+          <ul aria-labelledby="top-risks" className="@container flex flex-col">
             {risks.map((risk) => (
               <li
                 key={risk.market.id}
                 className="border-b border-line py-2 last:border-b-0"
               >
-                <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-body text-ink">
+                <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-body text-ink @min-[40rem]:grid @min-[40rem]:grid-cols-[12rem_7rem_1fr]">
                   <InPlaceLink
                     href={hrefFor({
                       marketId: risk.market.id,
@@ -56,7 +56,7 @@ export function TopRisks({
                     {risk.market.name}
                   </InPlaceLink>
                   {risk.status ? <StatusPill status={risk.status} /> : null}
-                  <span>
+                  <span className="@min-[40rem]:col-start-3">
                     {risk.attainmentPct === null
                       ? "–"
                       : formatPercent(risk.attainmentPct)}{" "}
