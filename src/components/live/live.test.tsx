@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { withNuqsTestingAdapter } from "nuqs/adapters/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -12,6 +12,7 @@ import type { AlertRule } from "@/lib/schemas/alerts";
 import { breaches } from "@/lib/alerts";
 import { formatRevenue } from "@/lib/format";
 import { useViewParams } from "@/lib/use-view-params";
+import { topMovers } from "@/lib/selectors";
 import { summariseLive } from "@/lib/live/summary";
 import { liveUpdate } from "@/lib/live/generate";
 import { overlayLive } from "@/lib/live/overlay";
@@ -363,5 +364,86 @@ describe("Live mode", () => {
     await wait(LIVE_INTERVAL_MS);
     expect(api.ticks).toEqual([1, 2, 3, 4]);
     expect(liveStatus()).toBeEmptyDOMElement();
+  });
+
+  describe("focus", () => {
+    const latest = dataset.meta.latestPeriod;
+    const third = topMovers(dataset, {
+      period: latest,
+      metric: "mom",
+      count: 3,
+    }).gainers[2]?.market;
+
+    /** The published figures, except one market's revenue is halved, so it falls out of the top three. */
+    function withoutThird(tick: number) {
+      const update = liveUpdate(dataset, 0);
+      return {
+        ...update,
+        tick,
+        rows: update.rows.map((row) =>
+          row.marketId === third?.id
+            ? { ...row, actual: Math.round(row.actual / 2) }
+            : row,
+        ),
+      };
+    }
+
+    const riser = () =>
+      within(
+        screen.getByRole("heading", { name: "Biggest risers" }).parentElement ??
+          document.body,
+      ).queryByRole("link", { name: third?.name ?? "" });
+
+    async function goLiveThenDrop() {
+      const ctx = setup("");
+      ctx.api.answer({ body: liveUpdate(dataset, 0) });
+      await ctx.user.click(button("Go live"));
+      await waitFor(() => expect(ctx.api.ticks).toEqual([1]));
+      expect(riser()).not.toBeNull();
+      return ctx;
+    }
+
+    it("moves focus to the view heading, without scrolling, when a tick removes the focused link", async () => {
+      const { api } = await goLiveThenDrop();
+      act(() => riser()?.focus());
+      expect(riser()).toHaveFocus();
+      const focus = vi.spyOn(HTMLElement.prototype, "focus");
+      api.answer({ body: withoutThird(2) });
+      await wait(LIVE_INTERVAL_MS);
+      expect(riser()).toBeNull();
+      expect(
+        screen.getByRole("heading", { level: 2, name: /^Portfolio/ }),
+      ).toHaveFocus();
+      expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+      focus.mockRestore();
+    });
+
+    it("takes no focus when only the Pause button had it", async () => {
+      const { api } = await goLiveThenDrop();
+      api.answer({ body: withoutThird(2) });
+      await wait(LIVE_INTERVAL_MS);
+      expect(riser()).toBeNull();
+      expect(button("Pause")).toHaveFocus();
+    });
+
+    it("takes no focus when nothing was focused", async () => {
+      const { api } = await goLiveThenDrop();
+      act(() => button("Pause").blur());
+      api.answer({ body: withoutThird(2) });
+      await wait(LIVE_INTERVAL_MS);
+      expect(riser()).toBeNull();
+      expect(document.body).toHaveFocus();
+    });
+
+    it("takes no focus from elsewhere, even after a link there was focused first", async () => {
+      const { api } = await goLiveThenDrop();
+      act(() => riser()?.focus());
+      const elsewhere = button("Drill in");
+      act(() => elsewhere.focus());
+      api.answer({ body: withoutThird(2) });
+      await wait(LIVE_INTERVAL_MS);
+      expect(riser()).toBeNull();
+      expect(elsewhere).toHaveFocus();
+    });
   });
 });

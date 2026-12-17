@@ -14,6 +14,7 @@ import { CompareRadar } from "@/components/charts/compare-radar";
 import { HeatMap } from "@/components/charts/heat-map";
 import { MarketMap } from "@/components/charts/market-map";
 import { LiveBar } from "@/components/live/live-bar";
+import { useKeepFocus } from "@/components/live/use-keep-focus";
 import { useAnnouncement } from "@/components/live/use-announcement";
 import { useLive } from "@/components/live/use-live";
 import { MarketsOverview } from "@/components/markets/markets-overview";
@@ -119,6 +120,8 @@ function DashboardView({ dataset: published }: { dataset: Dataset }) {
   const title = `${nodeName(dataset, view.node)}, ${formatPeriod(view.period)}`;
 
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  useKeepFocus(rootRef, headingRef, dataset);
   const statusRef = useRef<HTMLParagraphElement>(null);
   const shownView = useRef<string | null>(null);
   // Keyed on the URL, not the resolved view: a link that spells out the same view still scrolls, so focus may be lost.
@@ -134,7 +137,7 @@ function DashboardView({ dataset: published }: { dataset: Dataset }) {
   }, [viewKey, title]);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div ref={rootRef} className="flex flex-col gap-4">
       <h2
         ref={headingRef}
         id={VIEW_HEADING_ID}
