@@ -120,7 +120,7 @@ const Row = memo(function Row({
               onMouseEnter={() => onEnter(at)}
               onMouseLeave={onLeave}
               // The outlines go on ::after, so the hatch can't cover them.
-              className={`relative flex h-full min-h-6 min-w-7 items-center justify-center text-small font-medium whitespace-nowrap forced-color-adjust-none outline-none after:absolute after:inset-0 hover:after:outline-2 hover:after:-outline-offset-2 hover:after:outline-ink focus-visible:after:ring-4 focus-visible:after:ring-surface focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus focus-visible:after:ring-inset ${
+              className={`relative flex h-full min-h-6 min-w-7 items-center justify-center transition-colors duration-(--motion-base) text-small font-medium whitespace-nowrap forced-color-adjust-none outline-none after:absolute after:inset-0 hover:after:outline-2 hover:after:-outline-offset-2 hover:after:outline-ink focus-visible:after:ring-4 focus-visible:after:ring-surface focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus focus-visible:after:ring-inset ${
                 cell.step === null
                   ? "text-ink"
                   : `${swatchClass(ramp, cell.step)} ${textClass(ramp, cell.step)}`

@@ -134,7 +134,7 @@ function MapPanel({
                 fill={row.step === null ? `url(#${hatch})` : undefined}
                 strokeWidth={1}
                 vectorEffect="non-scaling-stroke"
-                className={`stroke-data-outline ${row.step === null ? "" : fillClass(nav.scale.ramp, row.step)}`}
+                className={`stroke-data-outline transition-colors duration-(--motion-base) ${row.step === null ? "" : fillClass(nav.scale.ramp, row.step)}`}
               />
             </InPlaceLink>
           );
