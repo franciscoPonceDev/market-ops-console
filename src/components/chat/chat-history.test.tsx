@@ -2,7 +2,12 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { AssistantBridge, useAsker } from "@/components/shell/assistant-bridge";
-import { deleteChat, HISTORY_KEY, readChats } from "@/lib/chat/chat-history";
+import {
+  deleteChat,
+  HISTORY_KEY,
+  readChats,
+  saveChat,
+} from "@/lib/chat/chat-history";
 import { Chat } from "./chat";
 import {
   ask,
@@ -406,5 +411,124 @@ describe("when saving fails", () => {
     expect(status()).toBeVisible();
     expect(screen.getAllByRole("status")).toHaveLength(1);
     vi.restoreAllMocks();
+  });
+});
+
+describe("the open chat in the history", () => {
+  it("is returned to with its answer still running", async () => {
+    const { user } = setup();
+    await ask(user, "Running");
+    const server = await exchange();
+    server.send(token("Half "));
+    await screen.findByText("Half");
+
+    await user.click(historyButton());
+    await user.click(
+      within(rows()[0]!).getByRole("button", { name: /^Running/ }),
+    );
+    expect(screen.getByText("Half")).toBeVisible();
+    expect(screen.getByRole("region", { name: "Conversation" })).toHaveFocus();
+
+    server.send(token("and half."), done());
+    expect(await screen.findByText("Half and half.")).toBeVisible();
+    expect(screen.queryByText("Stopped")).toBeNull();
+  });
+
+  it("comes back from Undo with the text that had arrived", async () => {
+    const { user } = setup();
+    await ask(user, "Running");
+    (await exchange()).send(token("Half an answer"));
+    await screen.findByText("Half an answer");
+
+    await user.click(historyButton());
+    await user.click(
+      screen.getByRole("button", { name: "Delete chat: Running" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    expect(readChats(localStorage)[0]?.turns[0]).toMatchObject({
+      status: "aborted",
+      text: "Half an answer",
+    });
+  });
+});
+
+describe("the same chat open in two tabs", () => {
+  it("keeps what the other tab added, and saves this tab's version as its own chat", async () => {
+    const { user } = setup();
+    await answered(user, "Shared", 0);
+    const shared = readChats(localStorage)[0]!;
+    const theirs = { ...shared.turns[0]!, id: 1, question: "From the other" };
+    saveChat(localStorage, {
+      ...shared,
+      updatedAt: shared.updatedAt + 1,
+      turns: [...shared.turns, theirs],
+    });
+
+    await answered(user, "From this one", 1);
+    const questions = readChats(localStorage).map((chat) =>
+      chat.turns.map((turn) => turn.question),
+    );
+    expect(questions).toEqual([
+      ["Shared", "From this one"],
+      ["Shared", "From the other"],
+    ]);
+
+    // It carries on in its own chat, not another new one.
+    await answered(user, "And again", 2);
+    expect(readChats(localStorage)).toHaveLength(2);
+  });
+});
+
+describe("when storage refuses a change", () => {
+  const blocked = () => {
+    throw new DOMException("blocked", "SecurityError");
+  };
+
+  it("keeps focus and the question when deleting all fails", async () => {
+    const { user } = setup();
+    await answered(user, "A", 0);
+    await user.click(historyButton());
+    await user.click(screen.getByRole("button", { name: "Delete all" }));
+    const removeItem = vi
+      .spyOn(Storage.prototype, "removeItem")
+      .mockImplementation(blocked);
+    const yes = screen.getByRole("button", { name: "Yes, delete all" });
+    await user.click(yes);
+    removeItem.mockRestore();
+    expect(status()).toHaveTextContent("Couldn't update the saved chats.");
+    expect(yes).toHaveFocus();
+  });
+
+  it("lets a failed Undo be tried again", async () => {
+    const { user } = setup();
+    await answered(user, "A", 0);
+    await user.click(historyButton());
+    await user.click(screen.getByRole("button", { name: "Delete chat: A" }));
+    const setItem = vi
+      .spyOn(Storage.prototype, "setItem")
+      .mockImplementation(blocked);
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    setItem.mockRestore();
+    expect(status()).toHaveTextContent("Couldn't update the saved chats.");
+    expect(screen.getByRole("button", { name: "Undo" })).toHaveFocus();
+
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    expect(status()).toHaveTextContent("Chat restored.");
+    expect(rows()).toHaveLength(1);
+  });
+});
+
+describe("while an answer streams", () => {
+  it("doesn't read the saved chats again for each word", async () => {
+    const { user } = setup();
+    await ask(user, "Q");
+    const server = await exchange();
+    server.send(token("One "));
+    await screen.findByText("One");
+    const getItem = vi.spyOn(Storage.prototype, "getItem");
+    server.send(token("two "));
+    await screen.findByText("One two");
+    expect(getItem).not.toHaveBeenCalled();
+    getItem.mockRestore();
   });
 });

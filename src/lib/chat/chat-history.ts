@@ -51,14 +51,21 @@ const newestFirst = (chats: SavedChat[]) =>
 export const readChats = (storage: Storage | null) =>
   parseChats(readRaw(storage));
 
-/** Says whether it worked. When storage is full, the oldest chats go first, but never the one being saved. */
+/** The chats without their oldest, but never without `keep`. The same list when there is nothing to drop. */
+function dropOldest(chats: SavedChat[], keep?: string): SavedChat[] {
+  const oldest = chats.findLast((chat) => chat.id !== keep);
+  return oldest ? chats.filter((chat) => chat !== oldest) : chats;
+}
+
+/** Says whether it worked. Over the limit or when storage is full, the oldest chats go first, but never the one being saved. */
 function write(
   storage: Storage | null,
   chats: SavedChat[],
   keep?: string,
 ): boolean {
   if (!storage) return false;
-  let rest = newestFirst(chats).slice(0, CHAT_LIMIT);
+  let rest = newestFirst(chats);
+  while (rest.length > CHAT_LIMIT) rest = dropOldest(rest, keep);
   for (;;) {
     try {
       storage.setItem(HISTORY_KEY, JSON.stringify(rest));
@@ -68,9 +75,9 @@ function write(
       // A blocked storage fails the same way however little is written.
       if (!(error instanceof DOMException) || error.name === "SecurityError")
         return false;
-      const oldest = rest.findLast((chat) => chat.id !== keep);
-      if (!oldest) return false;
-      rest = rest.filter((chat) => chat !== oldest);
+      const fewer = dropOldest(rest, keep);
+      if (fewer === rest) return false;
+      rest = fewer;
     }
   }
 }

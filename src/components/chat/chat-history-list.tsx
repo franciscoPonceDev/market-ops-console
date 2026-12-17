@@ -132,8 +132,10 @@ export function ChatHistoryList({
               <Button
                 variant="primary"
                 onClick={() => {
+                  // If it failed, the question and its focused button stay.
+                  if (!onDeleteAll()) return;
                   setConfirming(false);
-                  if (onDeleteAll()) landOn.current = 0;
+                  landOn.current = 0;
                 }}
               >
                 Yes, delete all

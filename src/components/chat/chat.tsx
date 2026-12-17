@@ -8,6 +8,7 @@ import {
   useId,
   useRef,
   useState,
+  type ComponentProps,
   type ReactNode,
 } from "react";
 import { flushSync } from "react-dom";
@@ -19,6 +20,7 @@ import {
   browserStorage,
   deleteAllChats,
   deleteChat,
+  readChats,
   saveChat,
   toSavedChat,
   toTurns,
@@ -38,11 +40,13 @@ import { Turn } from "./turn";
 import { useFollowBottom } from "./use-follow-bottom";
 
 type Notice =
-  | { kind: "deleted"; chat: SavedChat }
+  // These two hold the only copy of the chat, for Undo.
+  | { kind: "deleted" | "not-restored"; chat: SavedChat }
   | { kind: "restored" | "all-deleted" | "unsaved" | "failed" };
 
 const NOTICES: Record<Notice["kind"], string> = {
   deleted: "Chat deleted.",
+  "not-restored": "Couldn't update the saved chats.",
   restored: "Chat restored.",
   "all-deleted": "All chats deleted.",
   unsaved: "This chat couldn't be saved in this browser.",
@@ -62,6 +66,13 @@ const settledKey = (id: string, turns: TurnData[]) =>
     )
     .join(",")}`;
 
+/** Listens to the saved chats only while they are shown: each render reads all of them from storage, and an answer renders per word. */
+function SavedChats(
+  props: Omit<ComponentProps<typeof ChatHistoryList>, "chats">,
+) {
+  return <ChatHistoryList chats={useChatHistory()} {...props} />;
+}
+
 export function Chat({
   dataset,
   contextChip,
@@ -75,7 +86,6 @@ export function Chat({
 }) {
   const contextId = useId();
   const { turns, busy, ask, stop, retry, replace } = useChatStream();
-  const chats = useChatHistory();
   // Made with the first question, not while rendering, which would differ between the prerender and the browser.
   const [chatId, setChatId] = useState("");
   const [view, setView] = useState<"chat" | "history">("chat");
@@ -83,6 +93,8 @@ export function Chat({
   // Turns up to this id came from a saved chat, so nothing about them is announced.
   const [loadedUpTo, setLoadedUpTo] = useState(-1);
   const deleted = useRef(new Set<string>());
+  // The date of this chat's copy in storage, as this tab last wrote or opened it.
+  const knownCopy = useRef<number | null>(null);
   const savedKey = useRef(settledKey(chatId, turns));
   const historyHeading = useRef<HTMLHeadingElement>(null);
   const historyButton = useRef<HTMLButtonElement>(null);
@@ -109,9 +121,21 @@ export function Chat({
   /** Saves the conversation as it is now. A turn still in progress is saved as stopped. */
   const persist = (id: string, current: TurnData[]) => {
     if (deleted.current.has(id)) return;
-    const chat = toSavedChat(id, current, now());
-    if (chat && !saveChat(browserStorage(), chat))
+    const storage = browserStorage();
+    const stored = readChats(storage).find((chat) => chat.id === id);
+    // Another tab has added to this chat. Both versions are kept: this one carries on as a chat of its own.
+    const forked = stored && stored.updatedAt !== knownCopy.current;
+    const chat = toSavedChat(forked ? newId() : id, current, now());
+    if (!chat) return;
+    if (!saveChat(storage, chat)) {
       setNotice({ kind: "unsaved" });
+      return;
+    }
+    knownCopy.current = chat.updatedAt;
+    if (forked) {
+      savedKey.current = settledKey(chat.id, current);
+      setChatId(chat.id);
+    }
   };
 
   // When a question is asked and when its turn settles, never per word.
@@ -150,6 +174,7 @@ export function Chat({
     replace([]);
     const id = newId();
     savedKey.current = settledKey(id, []);
+    knownCopy.current = null;
     setChatId(id);
     setLoadedUpTo(-1);
     if (!keepNotice) setNotice(null);
@@ -162,9 +187,17 @@ export function Chat({
     composerInput.current?.focus();
   };
   const openChat = (chat: SavedChat) => {
+    // Already open, perhaps with an answer running, which loading the saved copy would cut off.
+    if (chat.id === chatId && chat.updatedAt === knownCopy.current) {
+      setNotice(null);
+      showChat();
+      focusConversation();
+      return;
+    }
     leave();
     const opened = toTurns(chat);
     savedKey.current = settledKey(chat.id, opened);
+    knownCopy.current = chat.updatedAt;
     replace(opened);
     setChatId(chat.id);
     setLoadedUpTo(Math.max(-1, ...opened.map((turn) => turn.id)));
@@ -178,8 +211,11 @@ export function Chat({
       return false;
     }
     deleted.current.add(chat.id);
+    // The saved copy of a running answer has none of its text yet, so Undo gets what is on screen.
+    const running = busy && chat.id === chatId;
+    const latest = running ? toSavedChat(chat.id, turns, now()) : null;
     if (chat.id === chatId) startNew(true);
-    setNotice({ kind: "deleted", chat });
+    setNotice({ kind: "deleted", chat: latest ?? chat });
     return true;
   };
   const removeAll = () => {
@@ -187,19 +223,18 @@ export function Chat({
       setNotice({ kind: "failed" });
       return false;
     }
-    for (const chat of chats) deleted.current.add(chat.id);
     deleted.current.add(chatId);
     startNew(true);
     setNotice({ kind: "all-deleted" });
     return true;
   };
   const undo = (chat: SavedChat) => {
+    if (!saveChat(browserStorage(), chat)) {
+      setNotice({ kind: "not-restored", chat });
+      return;
+    }
     deleted.current.delete(chat.id);
-    setNotice(
-      saveChat(browserStorage(), chat)
-        ? { kind: "restored" }
-        : { kind: "failed" },
-    );
+    setNotice({ kind: "restored" });
     // The button that was pressed is gone.
     (view === "history" ? historyHeading.current : region.current)?.focus({
       preventScroll: true,
@@ -207,7 +242,7 @@ export function Chat({
   };
   const showHistory = () => {
     setView("history");
-    setNotice((current) => (current?.kind === "deleted" ? current : null));
+    setNotice((current) => (current && "chat" in current ? current : null));
   };
   // Focus follows the view: the heading on arrival.
   useEffect(() => {
@@ -308,8 +343,7 @@ export function Chat({
         </Button>
       </div>
       {view === "history" ? (
-        <ChatHistoryList
-          chats={chats}
+        <SavedChats
           headingRef={historyHeading}
           onOpen={openChat}
           onDelete={removeChat}
@@ -393,7 +427,7 @@ export function Chat({
           <span className="sr-only">{announcement(announced)}</span>
           {notice ? NOTICES[notice.kind] : null}
         </p>
-        {notice?.kind === "deleted" ? (
+        {notice && "chat" in notice ? (
           <Button onClick={() => undo(notice.chat)}>Undo</Button>
         ) : null}
       </div>

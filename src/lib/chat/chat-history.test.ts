@@ -98,6 +98,15 @@ describe("saved chats", () => {
     expect(chats.at(-1)?.id).toBe("c5");
   });
 
+  it("keep the chat being saved even when it is older than 50 others", () => {
+    for (let i = 1; i <= CHAT_LIMIT; i++) saveChat(storage, chat(`c${i}`, i));
+    expect(saveChat(storage, chat("restored", 0))).toBe(true);
+    const ids = readChats(storage).map((c) => c.id);
+    expect(ids).toHaveLength(CHAT_LIMIT);
+    expect(ids).toContain("restored");
+    expect(ids).not.toContain("c1");
+  });
+
   it("don't lose a chat another tab saved meanwhile", () => {
     saveChat(storage, chat("mine", 1));
     // Another tab writes straight to storage.
