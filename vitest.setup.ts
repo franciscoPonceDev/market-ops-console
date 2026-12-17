@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll } from "vitest";
 import { server } from "@/mocks/server";
 
@@ -14,10 +14,15 @@ globalThis.ResizeObserver ??= class {
 if (typeof Element !== "undefined")
   Element.prototype.scrollIntoView ??= function scrollIntoView() {};
 
+// Lazy-loaded code can take over the default second when every file runs at once.
+configure({ asyncUtilTimeout: 5_000 });
+
 beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 afterEach(() => {
   cleanup();
   server.resetHandlers();
+  // Saved chats must not leak into the next test.
+  if (typeof window !== "undefined") window.localStorage.clear();
 });
 afterAll(() => server.close());
 
