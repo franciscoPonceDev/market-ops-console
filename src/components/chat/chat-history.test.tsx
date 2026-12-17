@@ -531,4 +531,22 @@ describe("while an answer streams", () => {
     expect(getItem).not.toHaveBeenCalled();
     getItem.mockRestore();
   });
+
+  it("leaves the open history alone, and its buttons still act on the latest text", async () => {
+    const { user } = setup();
+    await ask(user, "Q");
+    const server = await exchange();
+    server.send(token("One "));
+    await screen.findByText("One");
+    await user.click(historyButton());
+    const getItem = vi.spyOn(Storage.prototype, "getItem");
+    server.send(token("two"));
+    await screen.findByText("One two");
+    expect(getItem).not.toHaveBeenCalled();
+    getItem.mockRestore();
+
+    await user.click(screen.getByRole("button", { name: "Delete chat: Q" }));
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    expect(readChats(localStorage)[0]?.turns[0]?.text).toBe("One two");
+  });
 });

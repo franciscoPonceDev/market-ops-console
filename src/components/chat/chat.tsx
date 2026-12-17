@@ -2,6 +2,7 @@
 
 import { ArrowLeft, History, SquarePen } from "lucide-react";
 import {
+  memo,
   useCallback,
   useEffect,
   useEffectEvent,
@@ -16,23 +17,11 @@ import { useAssistant } from "@/components/shell/assistant-bridge";
 import { Button } from "@/components/ui/button";
 import type { Dataset } from "@/lib/schemas/dataset";
 import { isDemoSuggestion, SUGGESTIONS } from "@/lib/chat/suggestions";
-import {
-  browserStorage,
-  deleteAllChats,
-  deleteChat,
-  readChats,
-  saveChat,
-  toSavedChat,
-  toTurns,
-} from "@/lib/chat/chat-history";
 import { useChatHistory } from "@/lib/chat/use-chat-history";
-import {
-  isInProgress,
-  useChatStream,
-  type Turn as TurnData,
-} from "@/lib/chat/use-chat-stream";
+import { useSavedConversation } from "@/lib/chat/use-saved-conversation";
 import type { SavedChat } from "@/lib/schemas/chat-history";
 import { toViewContext } from "@/lib/chat/view-context";
+import { useStableCallback } from "@/lib/use-stable-callback";
 import { readViewParams } from "@/lib/use-view-params";
 import { announcement } from "./announcement";
 import { ChatHistoryList } from "./chat-history-list";
@@ -54,21 +43,15 @@ const NOTICES: Record<Notice["kind"], string> = {
   failed: "Couldn't update the saved chats.",
 };
 
-const newId = () =>
-  `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
-
-/** What changes a saved chat: a turn appearing or settling, not each word. */
-const settledKey = (id: string, turns: TurnData[]) =>
-  `${id}|${turns
-    .map((turn) => `${turn.id}:${isInProgress(turn) ? "open" : turn.status}`)
-    .join(",")}`;
-
-/** Listens to the saved chats only while they are shown: each render reads all of them from storage, and an answer renders per word. */
-function SavedChats(
+/**
+ * Listens to the saved chats only while they are shown: each render reads all of them from storage.
+ * Memoised, because the chat around it renders for every word of a running answer.
+ */
+const SavedChats = memo(function SavedChats(
   props: Omit<ComponentProps<typeof ChatHistoryList>, "chats">,
 ) {
   return <ChatHistoryList chats={useChatHistory()} {...props} />;
-}
+});
 
 export function Chat({
   dataset,
@@ -82,17 +65,24 @@ export function Chat({
   now?: () => number;
 }) {
   const contextId = useId();
-  const { turns, busy, ask, stop, retry, replace } = useChatStream();
-  // Made with the first question, not while rendering, which would differ between the prerender and the browser.
-  const [chatId, setChatId] = useState("");
   const [view, setView] = useState<"chat" | "history">("chat");
   const [notice, setNotice] = useState<Notice | null>(null);
-  // Turns up to this id came from a saved chat, so nothing about them is announced.
-  const [loadedUpTo, setLoadedUpTo] = useState(-1);
-  const deleted = useRef(new Set<string>());
-  // The date of this chat's copy in storage, as this tab last wrote or opened it.
-  const knownCopy = useRef<number | null>(null);
-  const savedKey = useRef(settledKey(chatId, turns));
+  const {
+    turns,
+    busy,
+    loadedUpTo,
+    ask,
+    stop,
+    retry,
+    startNew,
+    open,
+    remove,
+    removeAll,
+    restore,
+  } = useSavedConversation({
+    now,
+    onUnsaved: () => setNotice({ kind: "unsaved" }),
+  });
   const historyHeading = useRef<HTMLHeadingElement>(null);
   const historyButton = useRef<HTMLButtonElement>(null);
   const composerInput = useRef<HTMLTextAreaElement>(null);
@@ -115,121 +105,38 @@ export function Chat({
     focusConversation();
   };
 
-  /** Saves the conversation as it is now. A turn still in progress is saved as stopped. */
-  const persist = (id: string, current: TurnData[]) => {
-    if (deleted.current.has(id)) return;
-    const storage = browserStorage();
-    const stored = readChats(storage);
-    const copy = stored.find((chat) => chat.id === id);
-    // Another tab has added to this chat. Both versions are kept: this one carries on as a chat of its own.
-    const forked = copy && copy.updatedAt !== knownCopy.current;
-    const chat = toSavedChat(forked ? newId() : id, current, now());
-    if (!chat) return;
-    if (!saveChat(storage, chat, stored)) {
-      setNotice({ kind: "unsaved" });
-      return;
-    }
-    knownCopy.current = chat.updatedAt;
-    if (forked) {
-      savedKey.current = settledKey(chat.id, current);
-      setChatId(chat.id);
-    }
-  };
-
-  // When a question is asked and when its turn settles, never per word.
-  const key = settledKey(chatId, turns);
-  const saveSettled = useEffectEvent(() => persist(chatId, turns));
-  useEffect(() => {
-    if (key === savedKey.current) return;
-    savedKey.current = key;
-    saveSettled();
-  }, [key]);
-
-  // A page that is hidden or closing, or a chat that unmounts, keeps a running answer as stopped.
-  // A finished chat is already saved, and saving it again would change its date.
-  const saveNow = useEffectEvent(() => {
-    if (busy) persist(chatId, turns);
-  });
-  useEffect(() => {
-    const onHide = () => {
-      if (document.visibilityState === "hidden") saveNow();
-    };
-    window.addEventListener("pagehide", saveNow);
-    document.addEventListener("visibilitychange", onHide);
-    return () => {
-      window.removeEventListener("pagehide", saveNow);
-      document.removeEventListener("visibilitychange", onHide);
-      saveNow();
-    };
-  }, []);
-
   const showChat = () => flushSync(() => setView("chat"));
-  /** Leaves this conversation. What an answer in progress had so far is saved first. */
-  const leave = () => {
-    if (busy) persist(chatId, turns);
-  };
-  /** Shows a conversation as already saved, with `date` as its copy's date, or null if it has none. */
-  const load = (id: string, loaded: TurnData[], date: number | null) => {
-    replace(loaded);
-    savedKey.current = settledKey(id, loaded);
-    knownCopy.current = date;
-    setChatId(id);
-    setLoadedUpTo(Math.max(-1, ...loaded.map((turn) => turn.id)));
-  };
-  const startNew = (keepNotice = false) => {
-    load(newId(), [], null);
-    if (!keepNotice) setNotice(null);
-  };
   const newChat = () => {
     if (view === "chat" && turns.length === 0) return;
-    leave();
     startNew();
+    setNotice(null);
     showChat();
     composerInput.current?.focus();
   };
-  const openChat = (chat: SavedChat) => {
-    // Already open, perhaps with an answer running, which loading the saved copy would cut off.
-    if (chat.id === chatId && chat.updatedAt === knownCopy.current) {
-      setNotice(null);
-      showChat();
-      focusConversation();
-      return;
-    }
-    leave();
-    load(chat.id, toTurns(chat), chat.updatedAt);
+  // Stable, so the list doesn't render again with each word.
+  const openChat = useStableCallback((chat: SavedChat) => {
+    open(chat);
     setNotice(null);
     showChat();
     focusConversation();
-  };
-  const removeChat = (chat: SavedChat) => {
-    if (!deleteChat(browserStorage(), chat.id)) {
-      setNotice({ kind: "failed" });
-      return false;
-    }
-    deleted.current.add(chat.id);
-    // The saved copy of a running answer has none of its text yet, so Undo gets what is on screen.
-    const running = busy && chat.id === chatId;
-    const latest = running ? toSavedChat(chat.id, turns, now()) : null;
-    if (chat.id === chatId) startNew(true);
-    setNotice({ kind: "deleted", chat: latest ?? chat });
-    return true;
-  };
-  const removeAll = () => {
-    if (!deleteAllChats(browserStorage())) {
-      setNotice({ kind: "failed" });
-      return false;
-    }
-    deleted.current.add(chatId);
-    startNew(true);
-    setNotice({ kind: "all-deleted" });
-    return true;
-  };
+  });
+  const removeChat = useStableCallback((chat: SavedChat) => {
+    const removed = remove(chat);
+    setNotice(
+      removed ? { kind: "deleted", chat: removed } : { kind: "failed" },
+    );
+    return removed !== null;
+  });
+  const removeEvery = useStableCallback(() => {
+    const worked = removeAll();
+    setNotice({ kind: worked ? "all-deleted" : "failed" });
+    return worked;
+  });
   const undo = (chat: SavedChat) => {
-    if (!saveChat(browserStorage(), chat)) {
+    if (!restore(chat)) {
       setNotice({ kind: "not-restored", chat });
       return;
     }
-    deleted.current.delete(chat.id);
     setNotice({ kind: "restored" });
     // The button that was pressed is gone.
     (view === "history" ? historyHeading.current : region.current)?.focus({
@@ -254,7 +161,6 @@ export function Chat({
   const askAndFollow = (question: string) => {
     follow();
     setNotice(null);
-    if (!chatId) setChatId(newId());
     ask(question, toViewContext(dataset, readViewParams()));
   };
   // A question asked from elsewhere on the page brings the conversation along.
@@ -281,6 +187,7 @@ export function Chat({
   };
 
   const last = turns.at(-1);
+  // Nothing is announced about what came from a saved chat.
   const announced = last && last.id > loadedUpTo ? last : undefined;
   const title = turns[0]?.question ?? "";
   const notYetAsked = view === "chat" && turns.length === 0;
@@ -343,7 +250,7 @@ export function Chat({
           headingRef={historyHeading}
           onOpen={openChat}
           onDelete={removeChat}
-          onDeleteAll={removeAll}
+          onDeleteAll={removeEvery}
         />
       ) : null}
       <div
