@@ -38,6 +38,12 @@ export function useLive(published: Dataset) {
     dataset,
     start: () => setState("live"),
     resume: () => setState("live"),
+    // Removing the query too means the next Go live starts clean, with no old figures or error.
+    turnOff: () => {
+      setState("off");
+      void client.cancelQueries({ queryKey: LIVE_KEY });
+      client.removeQueries({ queryKey: LIVE_KEY });
+    },
     pause: () => {
       setState("paused");
       void client.cancelQueries({ queryKey: LIVE_KEY });

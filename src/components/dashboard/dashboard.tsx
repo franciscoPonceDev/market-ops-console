@@ -136,6 +136,7 @@ function DashboardView({ dataset: published }: { dataset: Dataset }) {
         onStart={live.start}
         onPause={live.pause}
         onResume={live.resume}
+        onTurnOff={live.turnOff}
       />
       {ignored.length > 0 ? (
         <p className="text-body text-muted">

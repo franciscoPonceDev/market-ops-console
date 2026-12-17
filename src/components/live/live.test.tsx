@@ -143,4 +143,21 @@ describe("Live mode", () => {
     expect(revenue()).toBe(revenueAt(1));
     expect(api.ticks).toEqual([1, 2]);
   });
+
+  it("brings back the published figures on Turn off live, focuses Go live, and starts again at tick 1", async () => {
+    const { api, user } = setup();
+    await user.click(button("Go live"));
+    await waitFor(() => expect(revenue()).toBe(revenueAt(1)));
+    await wait(LIVE_INTERVAL_MS);
+    expect(api.ticks).toEqual([1, 2]);
+    await user.click(button("Turn off live"));
+    expect(revenue()).toBe(revenueAt());
+    expect(button("Go live")).toHaveFocus();
+    expect(screen.queryByRole("button", { name: "Turn off live" })).toBeNull();
+    await wait(LIVE_INTERVAL_MS * 2);
+    expect(api.ticks).toEqual([1, 2]);
+    await user.click(button("Go live"));
+    await waitFor(() => expect(api.ticks).toEqual([1, 2, 1]));
+    await waitFor(() => expect(revenue()).toBe(revenueAt(1)));
+  });
 });
