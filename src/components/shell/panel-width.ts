@@ -27,3 +27,11 @@ export function widthAfterKey(width: number, key: string): number | null {
       return null;
   }
 }
+
+/** The width a click on the handle gives: the next preset above `width`, or the minimum after the maximum. */
+export function widthAfterClick(width: number): number {
+  return (
+    [PANEL_MIN, PANEL_DEFAULT, PANEL_MAX].find((preset) => preset > width) ??
+    PANEL_MIN
+  );
+}

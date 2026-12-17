@@ -133,11 +133,11 @@ test.describe("resizing", () => {
     const y = box.y + box.height / 2;
     await page.mouse.move(x, y);
     await page.mouse.down();
-    await page.mouse.move(x - 1, y);
+    await page.mouse.move(x - 10, y);
     await page.mouse.up();
-    await expect(handle).toHaveAttribute("aria-valuenow", "361");
+    await expect(handle).toHaveAttribute("aria-valuenow", "370");
     await page.mouse.move(x - 50, y);
-    await expect(handle).toHaveAttribute("aria-valuenow", "361");
+    await expect(handle).toHaveAttribute("aria-valuenow", "370");
   });
 
   for (const button of ["right", "middle"] as const) {

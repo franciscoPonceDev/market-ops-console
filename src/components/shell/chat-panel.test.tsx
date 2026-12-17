@@ -100,3 +100,68 @@ describe("ChatPanel resize handle", () => {
     expect(screen.queryByRole("separator")).not.toBeInTheDocument();
   });
 });
+
+describe("ChatPanel resize handle clicks", () => {
+  const widthOf = () =>
+    screen
+      .getByRole("separator", { name: "Resize assistant" })
+      .getAttribute("aria-valuenow");
+
+  it("steps through the presets on a click without a drag", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    const handle = screen.getByRole("separator", { name: "Resize assistant" });
+    await user.click(handle);
+    expect(widthOf()).toBe(String(PANEL_MAX));
+    await user.click(handle);
+    expect(widthOf()).toBe(String(PANEL_MIN));
+    await user.click(handle);
+    expect(widthOf()).toBe(String(PANEL_DEFAULT));
+  });
+
+  it("says in its title that it can be dragged or clicked", () => {
+    render(<Harness />);
+    expect(
+      screen.getByRole("separator", { name: "Resize assistant" }),
+    ).toHaveAttribute("title", expect.stringMatching(/drag.*click/i));
+  });
+
+  it("doesn't step after a real drag", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    const handle = screen.getByRole("separator", { name: "Resize assistant" });
+    await user.pointer([
+      { keys: "[MouseLeft>]", target: handle, coords: { clientX: 100 } },
+      { coords: { clientX: 60 } },
+      { keys: "[/MouseLeft]" },
+    ]);
+    expect(widthOf()).toBe(String(PANEL_DEFAULT + 40));
+  });
+});
+
+describe("ChatPanel resize handle tremor", () => {
+  it("steps on a click whose pointer moved less than the drag threshold, and leaves the width alone while it does", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    const handle = screen.getByRole("separator", { name: "Resize assistant" });
+    await user.pointer([
+      { keys: "[MouseLeft>]", target: handle, coords: { clientX: 100 } },
+      { coords: { clientX: 98 } },
+      { keys: "[/MouseLeft]" },
+    ]);
+    expect(handle).toHaveAttribute("aria-valuenow", String(PANEL_MAX));
+  });
+
+  it("follows the pointer once it is past the threshold, from where it started", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    const handle = screen.getByRole("separator", { name: "Resize assistant" });
+    await user.pointer([
+      { keys: "[MouseLeft>]", target: handle, coords: { clientX: 100 } },
+      { coords: { clientX: 99 } },
+      { coords: { clientX: 60 } },
+      { keys: "[/MouseLeft]" },
+    ]);
+    expect(handle).toHaveAttribute("aria-valuenow", String(PANEL_DEFAULT + 40));
+  });
+});
