@@ -31,6 +31,7 @@ export function HealthHeader({
   mode,
   hrefFor,
   onSelectPeriod,
+  tintKey,
 }: {
   dataset: Dataset;
   node: Node;
@@ -38,6 +39,8 @@ export function HealthHeader({
   mode: Mode;
   hrefFor: (node: Node) => string;
   onSelectPeriod: (period: string) => void;
+  /** Tints a tile whose value changed along with this; see KpiTile. */
+  tintKey?: number;
 }) {
   const at = totals(dataset, node, period);
   const showStatus = statusApplies(dataset, {
@@ -53,12 +56,14 @@ export function HealthHeader({
     <div className="@container flex flex-col gap-4">
       <div className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-3">
         <KpiTile
+          tintKey={tintKey}
           label="Revenue"
           value={at ? formatRevenue(at.actual) : "–"}
           change={`YoY ${formatChange(at?.yoyPct ?? null)}`}
           status={showStatus ? market?.kpis.status : undefined}
         />
         <KpiTile
+          tintKey={tintKey}
           label="Vs forecast"
           value={
             at?.attainmentPct == null ? "–" : formatPercent(at.attainmentPct)
@@ -66,6 +71,7 @@ export function HealthHeader({
         />
         {groups ? (
           <KpiTile
+            tintKey={tintKey}
             label="Markets needing attention"
             value={`${groups.at_risk.length + groups.off_track.length} of ${
               groups.on_track.length +
@@ -80,13 +86,23 @@ export function HealthHeader({
         ) : null}
         {analyst ? (
           <>
-            <KpiTile label="MoM" value={formatChange(at?.momPct ?? null)} />
-            <KpiTile label="Units" value={at ? formatCompact(at.units) : "–"} />
             <KpiTile
+              tintKey={tintKey}
+              label="MoM"
+              value={formatChange(at?.momPct ?? null)}
+            />
+            <KpiTile
+              tintKey={tintKey}
+              label="Units"
+              value={at ? formatCompact(at.units) : "–"}
+            />
+            <KpiTile
+              tintKey={tintKey}
               label="Forecast"
               value={at ? formatRevenue(at.forecast) : "–"}
             />
             <KpiTile
+              tintKey={tintKey}
               label="Prior year"
               value={at ? formatRevenue(at.priorYear) : "–"}
             />

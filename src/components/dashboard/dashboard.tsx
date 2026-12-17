@@ -175,6 +175,7 @@ function DashboardView({ dataset: published }: { dataset: Dataset }) {
         mode={mode}
         hrefFor={hrefFor}
         onSelectPeriod={(next) => void setParams({ period: next })}
+        tintKey={live.state === "off" ? undefined : live.tick}
       />
       {mode === "executive" ? (
         <TopRisks

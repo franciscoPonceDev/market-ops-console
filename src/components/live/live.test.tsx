@@ -56,7 +56,13 @@ const button = (name: string) => screen.getByRole("button", { name });
 
 function Drill() {
   const [, set] = useViewParams();
-  return <button onClick={() => void set({ market: MARKET })}>Drill in</button>;
+  return (
+    <>
+      <button onClick={() => void set({ market: MARKET })}>Drill in</button>
+      <button onClick={() => void set({ period: "2026-03" })}>March</button>
+      <button onClick={() => void set({ mode: "analyst" })}>Analyst</button>
+    </>
+  );
 }
 
 function setup(search = `?market=${MARKET}`, rules: AlertRule[] = []) {
@@ -444,6 +450,52 @@ describe("Live mode", () => {
       await wait(LIVE_INTERVAL_MS);
       expect(riser()).toBeNull();
       expect(elsewhere).toHaveFocus();
+    });
+  });
+
+  describe("tint", () => {
+    const tile = () =>
+      screen.getByText("Revenue", { selector: "p.text-small" }).parentElement;
+    const tint = () => tile()?.querySelector("[data-tint]") ?? null;
+
+    it("tints a tile whose live value changed, not on first render", async () => {
+      const { user } = setup();
+      expect(tint()).toBeNull();
+      await user.click(button("Go live"));
+      await waitFor(() => expect(revenue()).toBe(revenueAt(1)));
+      expect(tint()).toHaveAttribute("aria-hidden", "true");
+    });
+
+    it("does not tint when the shown value is the same", async () => {
+      const { api, user } = setup();
+      api.answer({ body: liveUpdate(dataset, 0) });
+      await user.click(button("Go live"));
+      await waitFor(() => expect(api.ticks).toEqual([1]));
+      await wait(LIVE_INTERVAL_MS);
+      expect(tint()).toBeNull();
+    });
+
+    it.each(["Drill in", "March", "Analyst"])(
+      "does not tint when the view, month or mode changes (%s)",
+      async (control) => {
+        const { api, user } = setup("");
+        api.answer({ body: liveUpdate(dataset, 0) });
+        await user.click(button("Go live"));
+        await waitFor(() => expect(api.ticks).toEqual([1]));
+        await user.click(button(control));
+        await wait(LIVE_INTERVAL_MS);
+        expect(tint()).toBeNull();
+      },
+    );
+
+    it("does not tint on Turn off", async () => {
+      const { user } = setup();
+      await user.click(button("Go live"));
+      await waitFor(() => expect(revenue()).toBe(revenueAt(1)));
+      const before = tint();
+      await user.click(button("Turn off live"));
+      expect(revenue()).toBe(revenueAt());
+      expect(tint()).toBe(before);
     });
   });
 });
