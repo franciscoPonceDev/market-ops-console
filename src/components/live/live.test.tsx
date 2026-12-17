@@ -12,6 +12,7 @@ import type { AlertRule } from "@/lib/schemas/alerts";
 import { breaches } from "@/lib/alerts";
 import { formatRevenue } from "@/lib/format";
 import { useViewParams } from "@/lib/use-view-params";
+import { summariseLive } from "@/lib/live/summary";
 import { liveUpdate } from "@/lib/live/generate";
 import { overlayLive } from "@/lib/live/overlay";
 import { totals } from "@/lib/selectors";
@@ -77,6 +78,19 @@ function setup(search = `?market=${MARKET}`, rules: AlertRule[] = []) {
     },
   );
   return { api, user, urls, ...view };
+}
+
+/** The published figures with every number in the latest month scaled, as the given tick. */
+function scaled(tick: number, factor: number) {
+  const update = liveUpdate(dataset, 0);
+  return {
+    ...update,
+    tick,
+    rows: update.rows.map((row) => ({
+      ...row,
+      actual: Math.round(row.actual * factor),
+    })),
+  };
 }
 
 const wait = (ms: number) =>
@@ -300,5 +314,54 @@ describe("Live mode", () => {
       await screen.findByText("Breaches an alert rule."),
     ).toBeInTheDocument();
     expect(pills()).toEqual(published);
+  });
+
+  it("announces a meaningful change, at most once every 3 ticks", async () => {
+    const { api, user } = setup();
+    const node = { marketId: MARKET };
+    const at = (update: ReturnType<typeof scaled>) =>
+      overlayLive(dataset, update);
+    api.answer({ body: scaled(1, 0.97) });
+    await user.click(button("Go live"));
+    const first = summariseLive(dataset, at(scaled(1, 0.97)), node, []);
+    await waitFor(() => expect(liveStatus()).toHaveTextContent(first ?? ""));
+    expect(first).toMatch(/^Revenue is down/);
+    // Bigger moves follow, but they wait for the 3 ticks to pass.
+    for (const tick of [2, 3]) {
+      api.answer({ body: scaled(tick, 0.9) });
+      await wait(LIVE_INTERVAL_MS);
+      expect(liveStatus()).toHaveTextContent(first ?? "");
+    }
+    api.answer({ body: scaled(4, 0.9) });
+    await wait(LIVE_INTERVAL_MS);
+    const later = summariseLive(
+      at(scaled(1, 0.97)),
+      at(scaled(4, 0.9)),
+      node,
+      [],
+    );
+    expect(later).not.toBe(first);
+    expect(liveStatus()).toHaveTextContent(later ?? "");
+  });
+
+  it("starts a new comparison, silently, when the view changes", async () => {
+    const { api, user } = setup("");
+    api.answer({ body: scaled(1, 0.97) });
+    await user.click(button("Go live"));
+    await waitFor(() =>
+      expect(liveStatus()).toHaveTextContent(/Revenue is down/),
+    );
+    for (const tick of [2, 3]) {
+      api.answer({ body: scaled(tick, 0.9) });
+      await wait(LIVE_INTERVAL_MS);
+    }
+    await user.click(button("Drill in"));
+    await screen.findByRole("heading", { level: 2, name: /^Germany/ });
+    expect(liveStatus()).toBeEmptyDOMElement();
+    // Without the new comparison, this tick would say Germany's revenue fell since the portfolio was announced.
+    api.answer({ body: scaled(4, 0.9) });
+    await wait(LIVE_INTERVAL_MS);
+    expect(api.ticks).toEqual([1, 2, 3, 4]);
+    expect(liveStatus()).toBeEmptyDOMElement();
   });
 });
