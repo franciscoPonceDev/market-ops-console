@@ -550,3 +550,163 @@ describe("while an answer streams", () => {
     expect(readChats(localStorage)[0]?.turns[0]?.text).toBe("One two");
   });
 });
+
+describe("a chat deleted in another tab", () => {
+  it("isn't saved back when the reader asks again, and the reader is told once", async () => {
+    const { user } = setup();
+    await answered(user, "Shared", 0);
+    const id = readChats(localStorage)[0]!.id;
+    deleteChat(localStorage, id);
+
+    await ask(user, "More");
+    await waitFor(() =>
+      expect(status()).toHaveTextContent("deleted in another tab"),
+    );
+    expect(readChats(localStorage)).toEqual([]);
+
+    // The conversation stays, and its next turns aren't saved either.
+    const server = await exchange(1);
+    server.send(token("Still here"), done());
+    expect(await screen.findByText("Still here")).toBeVisible();
+    // Asking again clears the notice, and it doesn't come back.
+    await ask(user, "Third");
+    (await exchange(2)).send(token("Again"), done());
+    await screen.findByText("Again");
+    expect(readChats(localStorage)).toEqual([]);
+    expect(status()).not.toHaveTextContent("deleted in another tab");
+  });
+
+  it("isn't saved back when Delete all was done in another tab", async () => {
+    const { user } = setup();
+    await answered(user, "Shared", 0);
+    localStorage.removeItem(HISTORY_KEY);
+    await ask(user, "More");
+    await waitFor(() =>
+      expect(status()).toHaveTextContent("deleted in another tab"),
+    );
+    expect(readChats(localStorage)).toEqual([]);
+  });
+});
+
+describe("the open history list", () => {
+  it("follows a chat saved by another tab", async () => {
+    const { user } = setup();
+    await user.click(historyButton());
+    expect(screen.queryByRole("list", { name: "Saved chats" })).toBeNull();
+
+    const other = {
+      id: "other-tab",
+      updatedAt: Date.UTC(2026, 11, 17, 15),
+      turns: [
+        {
+          id: 0,
+          question: "Asked elsewhere",
+          text: "",
+          status: "aborted" as const,
+        },
+      ],
+    };
+    act(() => {
+      localStorage.setItem(HISTORY_KEY, JSON.stringify([other]));
+      window.dispatchEvent(new StorageEvent("storage", { key: HISTORY_KEY }));
+    });
+    expect(
+      await screen.findByRole("button", { name: /^Asked elsewhere/ }),
+    ).toBeVisible();
+  });
+});
+
+describe("the status message and notices", () => {
+  it("holds only the notice while one shows, not the last answer too", async () => {
+    const { user } = setup();
+    await answered(user, "Open", 0);
+    saveChat(localStorage, {
+      id: "other",
+      updatedAt: 1,
+      turns: [{ id: 0, question: "Other", text: "", status: "aborted" }],
+    });
+    expect(status()).toHaveTextContent("Answer ready");
+    await user.click(historyButton());
+    await user.click(
+      screen.getByRole("button", { name: "Delete chat: Other" }),
+    );
+    expect(status()).toHaveTextContent("Chat deleted.");
+    expect(status().textContent).not.toContain("Answer ready");
+  });
+
+  it("changes the text for a second identical notice, so it is announced again", async () => {
+    const { user } = setup();
+    await answered(user, "One", 0);
+    await user.click(newChatButton());
+    await answered(user, "Two", 1);
+    await user.click(historyButton());
+    await user.click(screen.getByRole("button", { name: "Delete chat: Two" }));
+    const first = status().textContent;
+    await user.click(screen.getByRole("button", { name: "Delete chat: One" }));
+    expect(status()).toHaveTextContent("Chat deleted.");
+    expect(status().textContent).not.toBe(first);
+  });
+
+  it("doesn't announce the old answer again when a notice goes away", async () => {
+    const { user } = setup();
+    await answered(user, "Open", 0);
+    saveChat(localStorage, {
+      id: "other",
+      updatedAt: 1,
+      turns: [{ id: 0, question: "Other", text: "", status: "aborted" }],
+    });
+    await user.click(historyButton());
+    await user.click(
+      screen.getByRole("button", { name: "Delete chat: Other" }),
+    );
+    expect(status()).toHaveTextContent("Chat deleted.");
+    // Back clears the notice.
+    await user.click(screen.getByRole("button", { name: "Back" }));
+    expect(status().textContent).toBe("");
+  });
+});
+
+describe("notices from the app don't silence the status", () => {
+  it("announces the answer next to 'couldn't be saved' when storage refuses writes", async () => {
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    const { user } = setup();
+    await ask(user, "Q");
+    (await exchange()).send(token("Fine"), done());
+    await waitFor(() => expect(status()).toHaveTextContent("Answer ready"));
+    expect(status()).toHaveTextContent("couldn't be saved");
+    vi.restoreAllMocks();
+  });
+
+  it("announces the answer next to a chat deleted in another tab", async () => {
+    const { user } = setup();
+    await answered(user, "Shared", 0);
+    deleteChat(localStorage, readChats(localStorage)[0]!.id);
+    await ask(user, "More");
+    (await exchange(1)).send(token("Later"), done());
+    await screen.findByText("Later");
+    await waitFor(() => expect(status()).toHaveTextContent("Answer ready"));
+    expect(status()).toHaveTextContent("deleted in another tab");
+  });
+
+  it("announces an answer that settles while 'Chat deleted.' shows", async () => {
+    const { user } = setup();
+    await ask(user, "Running");
+    const server = await exchange();
+    saveChat(localStorage, {
+      id: "other",
+      updatedAt: 1,
+      turns: [{ id: 0, question: "Other", text: "", status: "aborted" }],
+    });
+    await user.click(historyButton());
+    await user.click(
+      screen.getByRole("button", { name: "Delete chat: Other" }),
+    );
+    expect(status()).toHaveTextContent("Chat deleted.");
+    expect(status()).not.toHaveTextContent("Working on it");
+    server.send(token("Done"), done());
+    await waitFor(() => expect(status()).toHaveTextContent("Answer ready"));
+    expect(status()).toHaveTextContent("Chat deleted.");
+  });
+});

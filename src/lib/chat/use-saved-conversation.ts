@@ -28,8 +28,8 @@ export function useSavedConversation({
 }: {
   /** The clock that dates saved chats. */
   now: () => number;
-  /** The conversation couldn't be saved. It carries on regardless. */
-  onUnsaved: () => void;
+  /** The conversation isn't being saved: storage failed, or the chat was deleted elsewhere. It carries on regardless. */
+  onUnsaved: (why: "failed" | "gone") => void;
 }) {
   const { turns, busy, ask: send, stop, retry, replace } = useChatStream();
   // Made with the first question, not while rendering, which would differ between the prerender and the browser.
@@ -47,12 +47,19 @@ export function useSavedConversation({
     const storage = browserStorage();
     const stored = readChats(storage);
     const copy = stored.find((chat) => chat.id === chatId);
+    // This tab knew a stored copy and it is gone: another tab deleted the chat (or the 50-chat limit dropped it, which looks the same).
+    // Either way it is treated as deleted: saving it back would bring the earlier turns back too.
+    if (!copy && knownCopy.current !== null) {
+      deleted.current.add(chatId);
+      onUnsaved("gone");
+      return;
+    }
     // Another tab has added to this chat. Both versions are kept: this one carries on as a chat of its own.
     const forked = copy && copy.updatedAt !== knownCopy.current;
     const chat = toSavedChat(forked ? newId() : chatId, turns, now());
     if (!chat) return;
     if (!saveChat(storage, chat, stored)) {
-      onUnsaved();
+      onUnsaved("failed");
       return;
     }
     knownCopy.current = chat.updatedAt;
