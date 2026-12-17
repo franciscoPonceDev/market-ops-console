@@ -7,3 +7,7 @@ export const SUGGESTIONS = [
   "Will sales grow next year?",
   "Force error (demo)",
 ] as const;
+
+/** The suggestion that exists to show the error state, so it can look quieter than the real questions. */
+export const isDemoSuggestion = (suggestion: string): boolean =>
+  suggestion === "Force error (demo)";

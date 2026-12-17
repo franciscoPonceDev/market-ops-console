@@ -23,7 +23,8 @@ function Source({ source }: { source: ResolvedCitation }) {
       hrefAt={() => selectionHref(selection, window.location.search)}
       className="flex flex-col gap-1 break-words rounded-control border border-line p-3 text-small text-ink hover:bg-sunken"
     >
-      <span className="font-medium">
+      {/* Looks like a link, though the whole card is the one link. */}
+      <span className="font-medium text-accent underline">
         {name} · {formatPeriod(period)}
       </span>
       <span className="text-muted">

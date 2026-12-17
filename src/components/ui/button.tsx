@@ -15,6 +15,8 @@ const buttonVariants = cva(
         quiet:
           "border border-line bg-surface font-normal text-ink hover:bg-sunken disabled:bg-sunken aria-disabled:bg-sunken",
         ghost: "font-medium text-ink hover:bg-sunken",
+        // Quieter than ghost, for an action that should not look like a main one.
+        subtle: "font-normal text-muted hover:bg-sunken",
       },
     },
     defaultVariants: { variant: "secondary" },

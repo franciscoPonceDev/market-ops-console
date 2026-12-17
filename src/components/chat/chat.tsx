@@ -12,7 +12,7 @@ import { flushSync } from "react-dom";
 import { useAssistant } from "@/components/shell/assistant-bridge";
 import { Button } from "@/components/ui/button";
 import type { Dataset } from "@/lib/schemas/dataset";
-import { SUGGESTIONS } from "@/lib/chat/suggestions";
+import { isDemoSuggestion, SUGGESTIONS } from "@/lib/chat/suggestions";
 import { useChatStream } from "@/lib/chat/use-chat-stream";
 import { toViewContext } from "@/lib/chat/view-context";
 import { readViewParams } from "@/lib/use-view-params";
@@ -100,7 +100,9 @@ export function Chat({
                 {SUGGESTIONS.map((suggestion) => (
                   <li key={suggestion}>
                     <Button
-                      variant="quiet"
+                      variant={
+                        isDemoSuggestion(suggestion) ? "subtle" : "quiet"
+                      }
                       className="h-auto w-full py-2"
                       onClick={() => {
                         askAndFollow(suggestion);
