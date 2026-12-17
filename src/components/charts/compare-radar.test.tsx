@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import data from "@/data/data.json";
@@ -33,6 +33,11 @@ function setup(props: Partial<Props> = {}) {
 const shapes = (container: HTMLElement) => [
   ...container.querySelectorAll(".recharts-radar-polygon path"),
 ];
+// The drawing's code loads on demand.
+const drawn = (container: HTMLElement) =>
+  waitFor(() =>
+    expect(container.querySelector(".recharts-wrapper")).not.toBeNull(),
+  );
 const caption = () => screen.getByTestId("radar-caption");
 const legend = () => screen.getByRole("list", { name: "Compared" });
 
@@ -54,10 +59,11 @@ describe("CompareRadar legend", () => {
 });
 
 describe("CompareRadar chart", () => {
-  it("draws a shape per series, each with its own dash and vertices", () => {
+  it("draws a shape per series, each with its own dash and vertices", async () => {
     const { container } = setup({
       compare: { level: "market", ids: ["de", "gb", "fr"] },
     });
+    await drawn(container);
     expect(shapes(container)).toHaveLength(3);
     const dashes = shapes(container).map((p) =>
       p.getAttribute("stroke-dasharray"),
@@ -70,8 +76,9 @@ describe("CompareRadar chart", () => {
     expect(new Set(["de", "gb", "fr"].map(vertex)).size).toBe(3);
   });
 
-  it("colours each series' vertices like its line", () => {
+  it("colours each series' vertices like its line", async () => {
     const { container } = setup();
+    await drawn(container);
     for (const [id, colour] of [
       ["de", "text-series-1"],
       ["gb", "text-series-2"],
@@ -82,8 +89,9 @@ describe("CompareRadar chart", () => {
     }
   });
 
-  it("is hidden from screen readers and takes no focus", () => {
+  it("is hidden from screen readers and takes no focus", async () => {
     const { container } = setup();
+    await drawn(container);
     const chart = container.querySelector(".recharts-wrapper");
     expect(chart?.closest("[aria-hidden='true']")).not.toBeNull();
     expect(

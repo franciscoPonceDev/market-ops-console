@@ -4,16 +4,12 @@ import type { CSSProperties } from "react";
 export function ChartPlaceholder({
   className,
   style,
-  hidden = false,
 }: {
   className?: string;
   style?: CSSProperties;
-  /** For a drawing that is hidden from assistive technology, so its placeholder is too. */
-  hidden?: boolean;
 }) {
   return (
     <div
-      aria-hidden={hidden || undefined}
       style={style}
       className={`relative flex items-center justify-center text-body text-muted ${className ?? ""}`}
     >
