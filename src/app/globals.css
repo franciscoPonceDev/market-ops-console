@@ -80,9 +80,10 @@
   --series-4: light-dark(#17252b, #e8eef0);
   --series-5: light-dark(#7d878c, #7f8f97);
 
-  /* Motion: only in response to an action */
+  /* Motion: only in response to an action. The exception is live mode, where a tick tints the figures it changed. */
   --motion-fast: 120ms;
   --motion-base: 200ms;
+  --motion-slow: 1200ms;
   --motion-ease: cubic-bezier(0.2, 0, 0, 1);
 
   /* Sticky header on lg; the assistant panel sits right below it */
@@ -101,6 +102,7 @@
   :root {
     --motion-fast: 0s;
     --motion-base: 0s;
+    --motion-slow: 0s;
   }
 }
 
@@ -203,4 +205,19 @@
 
 body {
   @apply bg-canvas font-sans text-body text-ink tabular-nums;
+}
+
+/* A live tick tints a figure that changed, then fades. It sits behind the text, and at its strongest still keeps the text's contrast. */
+@keyframes live-tint {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.live-tint {
+  background-color: color-mix(in srgb, var(--accent) 18%, transparent);
+  animation: live-tint var(--motion-slow) var(--motion-ease) forwards;
 }
