@@ -33,7 +33,7 @@ const LEVELS = [
 // Recharts is most of the card's code, so the drawing loads apart from the rest.
 // A loading option rather than a Suspense of our own: the tests' next/dynamic only shows that one.
 const CompareRadarPlot = dynamic(() => import("./compare-radar-plot"), {
-  loading: () => <ChartPlaceholder className="h-full" />,
+  loading: ({ error }) => <ChartPlaceholder error={error} className="h-full" />,
 });
 
 const styleAt = (index: number) =>

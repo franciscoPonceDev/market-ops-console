@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { type Anomaly } from "@/lib/anomalies";
 import { formatPeriod, revenueFormatFor } from "@/lib/format";
+import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { ChartPlaceholder } from "./chart-placeholder";
 import { RevenueTable } from "./revenue-chart-table";
 import {
@@ -18,8 +19,11 @@ export type { RevenuePoint };
 // Recharts is most of the chart's code, so the drawing loads apart from the rest.
 // A loading option rather than a Suspense of our own: the tests' next/dynamic only shows that one.
 const RevenueChartPlot = dynamic(() => import("./revenue-chart-plot"), {
-  loading: () => (
-    <ChartPlaceholder style={{ height: REVENUE_CHART_SIZE.height }} />
+  loading: ({ error }) => (
+    <ChartPlaceholder
+      error={error}
+      style={{ height: REVENUE_CHART_SIZE.height }}
+    />
   ),
 });
 
@@ -89,13 +93,19 @@ export function RevenueChart({
         aria-label={summarize(label, points, format)}
         className="text-caption [&_.recharts-cartesian-axis-line]:stroke-transparent [&_.recharts-cartesian-axis-tick-line]:stroke-transparent [&_.recharts-cartesian-grid_line]:stroke-line"
       >
-        <RevenueChartPlot
-          points={points}
-          anomalies={anomalies}
-          selected={selected}
-          format={format}
-          onSelect={select}
-        />
+        {/* Around the drawing only, so a failed download leaves the legend and table working. */}
+        <ErrorBoundary
+          variant="inline"
+          message="Couldn't show the revenue chart."
+        >
+          <RevenueChartPlot
+            points={points}
+            anomalies={anomalies}
+            selected={selected}
+            format={format}
+            onSelect={select}
+          />
+        </ErrorBoundary>
       </div>
       {current ? (
         <p data-testid="chart-caption" className="text-small text-ink">

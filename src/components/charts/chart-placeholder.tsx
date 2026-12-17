@@ -4,10 +4,14 @@ import type { CSSProperties } from "react";
 export function ChartPlaceholder({
   className,
   style,
+  error,
 }: {
   className?: string;
   style?: CSSProperties;
+  /** What next/dynamic hands over when the code failed to download. It is thrown, so the card's error boundary shows it. */
+  error?: Error | null;
 }) {
+  if (error) throw error;
   return (
     <div
       style={style}
