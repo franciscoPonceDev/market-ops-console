@@ -1,7 +1,15 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { withNuqsTestingAdapter } from "nuqs/adapters/testing";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest";
 import {
   rule,
   useAlertsApi as registerAlerts,
@@ -200,6 +208,54 @@ describe("Live mode", () => {
     await wait(LIVE_INTERVAL_MS * 2);
     expect(revenue()).toBe(revenueAt(1));
     expect(api.ticks).toEqual([1, 2]);
+  });
+
+  it("says no live figures arrived when paused before the first ones, not that they are shown", async () => {
+    const { api, user } = setup();
+    api.answer("fail");
+    await user.click(button("Go live"));
+    await waitFor(() => expect(liveStatus()).toHaveTextContent(FAILED));
+    await user.click(button("Pause"));
+    expect(
+      screen.getByText(
+        "Paused before any live figures arrived. All figures are as published.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("gives up on an answer that never comes, says so, and asks for the same tick again", async () => {
+    // Fake timers don't move AbortSignal.timeout, so it runs on a faked setTimeout here.
+    const timeout = vi
+      .spyOn(AbortSignal, "timeout")
+      .mockImplementation((ms) => {
+        const controller = new AbortController();
+        setTimeout(
+          () => controller.abort(new DOMException("slow", "TimeoutError")),
+          ms,
+        );
+        return controller.signal;
+      });
+    onTestFinished(() => timeout.mockRestore());
+    const { api, user } = setup();
+    await user.click(button("Go live"));
+    await waitFor(() => expect(revenue()).toBe(revenueAt(1)));
+    const release = api.hold();
+    await wait(LIVE_INTERVAL_MS);
+    expect(api.ticks).toEqual([1, 2]);
+    await wait(LIVE_INTERVAL_MS * 3);
+    expect(liveStatus()).toHaveTextContent(FAILED);
+    expect(api.ticks.slice(0, 3)).toEqual([1, 2, 2]);
+    release();
+  });
+
+  it("keeps the radar caption quiet while figures poll, and lets it speak again when paused", async () => {
+    const { user } = setup();
+    const caption = () => screen.getByTestId("radar-caption");
+    expect(caption()).toHaveAttribute("aria-live", "polite");
+    await user.click(button("Go live"));
+    expect(caption()).toHaveAttribute("aria-live", "off");
+    await user.click(button("Pause"));
+    expect(caption()).toHaveAttribute("aria-live", "polite");
   });
 
   it("brings back the published figures on Turn off live, focuses Go live, and starts again at tick 1", async () => {

@@ -103,7 +103,7 @@ function Chart({ model }: { model: RadarModel }) {
 }
 
 /** One KPI's real figures. Holds its own choice, so changing it doesn't redraw the chart. */
-function Figures({ model }: { model: RadarModel }) {
+function Figures({ model, quiet }: { model: RadarModel; quiet: boolean }) {
   const [chosen, setChosen] = useState<AxisKey>("revenue");
   const axis = model.axes.find((a) => a.key === chosen) ?? model.axes[0];
   if (!axis) return null;
@@ -123,7 +123,7 @@ function Figures({ model }: { model: RadarModel }) {
       />
       <p
         data-testid="radar-caption"
-        aria-live="polite"
+        aria-live={quiet ? "off" : "polite"}
         aria-atomic="true"
         className="text-small text-ink"
       >
@@ -147,6 +147,7 @@ export function CompareRadar({
   compare,
   hrefFor,
   onCompare,
+  quiet = false,
 }: {
   dataset: Dataset;
   node: Node;
@@ -154,6 +155,8 @@ export function CompareRadar({
   compare: { level: CompareLevel; ids: string[] };
   hrefFor: (node: Node) => string;
   onCompare: (ids: string[]) => void;
+  /** Stops the caption announcing itself, for when the figures change on their own. */
+  quiet?: boolean;
 }) {
   const { level, ids } = compare;
   const { productId } = node;
@@ -258,7 +261,7 @@ export function CompareRadar({
             {formatPeriod(dataset.meta.latestPeriod)}.
           </p>
         ) : null}
-        <Figures model={model} />
+        <Figures model={model} quiet={quiet} />
         <TableDisclosure label="View comparison as table">
           {(tableId) => (
             <CompareRadarTable

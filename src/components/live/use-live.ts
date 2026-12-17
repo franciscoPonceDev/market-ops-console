@@ -5,9 +5,13 @@ import type { Dataset } from "@/lib/schemas/dataset";
 import { liveUpdateSchema, type LiveUpdate } from "@/lib/schemas/live";
 
 export const LIVE_INTERVAL_MS = 5000;
+/** An answer slower than this counts as failed. Without it a stuck request would block every later poll. */
+const LIVE_TIMEOUT_MS = LIVE_INTERVAL_MS * 2;
 export const LIVE_KEY = ["live"];
 
 export type LiveState = "off" | "live" | "paused";
+
+export type Live = ReturnType<typeof useLive>;
 
 export function useLive(published: Dataset) {
   const client = useQueryClient();
@@ -16,7 +20,9 @@ export function useLive(published: Dataset) {
     queryKey: LIVE_KEY,
     queryFn: async ({ client, signal }) => {
       const last = client.getQueryData<LiveUpdate>(LIVE_KEY)?.tick ?? 0;
-      const res = await fetch(`/api/live?tick=${last + 1}`, { signal });
+      const res = await fetch(`/api/live?tick=${last + 1}`, {
+        signal: AbortSignal.any([signal, AbortSignal.timeout(LIVE_TIMEOUT_MS)]),
+      });
       if (!res.ok) throw new Error(`Live figures: ${res.status}`);
       return liveUpdateSchema(published).parse(await res.json());
     },
@@ -37,6 +43,7 @@ export function useLive(published: Dataset) {
     state,
     dataset,
     tick: update?.tick ?? 0,
+    hasFigures: update !== undefined,
     // Still failing until a response gets through; a retry doesn't clear it.
     failing: state === "live" && query.errorUpdatedAt > query.dataUpdatedAt,
     goLive: () => setState("live"),

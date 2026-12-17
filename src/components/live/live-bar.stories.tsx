@@ -21,6 +21,10 @@ export const Live = meta.story({ args: { state: "live" } });
 
 export const Paused = meta.story({ args: { state: "paused" } });
 
+export const PausedBeforeFigures = meta.story({
+  args: { state: "paused", hasFigures: false },
+});
+
 export const WithChange = meta.story({
   args: {
     state: "live",

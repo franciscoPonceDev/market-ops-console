@@ -5,6 +5,7 @@ import type { LiveState } from "./use-live";
 
 export function LiveBar({
   state,
+  hasFigures = true,
   latestPeriod,
   message,
   onGoLive,
@@ -12,6 +13,8 @@ export function LiveBar({
   onTurnOff,
 }: {
   state: LiveState;
+  /** False until the first update arrives: the page still shows the published figures. */
+  hasFigures?: boolean;
   latestPeriod: string;
   message: string;
   onGoLive: () => void;
@@ -45,8 +48,9 @@ export function LiveBar({
       ) : null}
       {state === "paused" ? (
         <p className="text-body text-muted">
-          Paused. Live, simulated figures for {month}. Status, share and notes
-          stay as published.
+          {hasFigures
+            ? `Paused. Live, simulated figures for ${month}. Status, share and notes stay as published.`
+            : "Paused before any live figures arrived. All figures are as published."}
         </p>
       ) : null}
       {state !== "off" ? (
