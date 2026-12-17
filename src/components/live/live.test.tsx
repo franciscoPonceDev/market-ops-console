@@ -210,4 +210,22 @@ describe("Live mode", () => {
     expect(liveStatus()).not.toHaveTextContent(FAILED);
     expect(liveStatus()).not.toHaveTextContent(BACK);
   });
+
+  it("says once that the figures are back", async () => {
+    const { api, user } = setup();
+    await user.click(button("Go live"));
+    await waitFor(() => expect(revenue()).toBe(revenueAt(1)));
+    api.answer("fail");
+    await wait(LIVE_INTERVAL_MS);
+    expect(liveStatus()).toHaveTextContent(FAILED);
+    // The same update every time, so nothing else is worth saying.
+    api.answer({ body: liveUpdate(dataset, 2) });
+    await wait(LIVE_INTERVAL_MS);
+    expect(liveStatus()).toHaveTextContent(BACK);
+    const changes = countChanges(liveStatus());
+    await wait(LIVE_INTERVAL_MS * 2);
+    expect(api.ticks).toEqual([1, 2, 2, 3, 3]);
+    expect(liveStatus()).toHaveTextContent(BACK);
+    expect(changes()).toBe(0);
+  });
 });
