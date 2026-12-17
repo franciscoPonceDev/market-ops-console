@@ -13,6 +13,8 @@
   --surface: light-dark(#ffffff, #162127);
   --backdrop: light-dark(#18242a, #000000);
   --sunken: light-dark(#e3e8ea, #0b1215);
+  /* Pointer over a clickable thing or a table row: between surface and sunken, so it never reads as the selected (sunken) state */
+  --hover: light-dark(#eef2f3, #121d23);
 
   /* Borders */
   --line: light-dark(#dde3e5, #283740);
@@ -22,11 +24,13 @@
   --chrome: light-dark(#123440, #123440);
   --chrome-surface: light-dark(#1b4655, #1b4655);
   --chrome-sunken: light-dark(#0d2832, #0d2832);
+  --chrome-hover: light-dark(#163b49, #163b49);
   --chrome-line: light-dark(#2f5866, #2f5866);
   --chrome-control: light-dark(#7fa3b0, #7fa3b0);
   --chrome-ink: light-dark(#f1f6f8, #f1f6f8);
   --chrome-muted: light-dark(#b8cdd5, #b8cdd5);
   --chrome-accent: light-dark(#8fd3ea, #8fd3ea);
+  --chrome-accent-hover: light-dark(#75c3df, #75c3df);
   --chrome-on-accent: light-dark(#0c2630, #0c2630);
   --chrome-focus: light-dark(#8fd3ea, #8fd3ea);
   --chrome-off-track-text: light-dark(#f7a79d, #f7a79d);
@@ -45,6 +49,7 @@
 
   /* Accent: links, focus, selection */
   --accent: light-dark(#0b5a73, #74c0da);
+  --accent-hover: light-dark(#08485c, #5eaec9);
   --on-accent: light-dark(#ffffff, #10191d);
   --focus: light-dark(#0b5a73, #74c0da);
 
@@ -143,9 +148,11 @@
   --muted: var(--chrome-muted);
   --surface: var(--chrome-surface);
   --sunken: var(--chrome-sunken);
+  --hover: var(--chrome-hover);
   --line: var(--chrome-line);
   --control: var(--chrome-control);
   --accent: var(--chrome-accent);
+  --accent-hover: var(--chrome-accent-hover);
   --on-accent: var(--chrome-on-accent);
   --focus: var(--chrome-focus);
   --off-track-text: var(--chrome-off-track-text);
@@ -161,11 +168,13 @@
   --color-surface: var(--surface);
   --color-backdrop: var(--backdrop);
   --color-sunken: var(--sunken);
+  --color-hover: var(--hover);
   --color-line: var(--line);
   --color-control: var(--control);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
   --color-on-accent: var(--on-accent);
   --color-focus: var(--focus);
   --color-segment: var(--segment);

@@ -10,6 +10,8 @@ const SURFACES: Token[] = [
   { name: "canvas", className: "bg-canvas" },
   { name: "surface", className: "bg-surface" },
   { name: "sunken", className: "bg-sunken" },
+  { name: "hover", className: "bg-hover" },
+  { name: "accent-hover", className: "bg-accent-hover" },
 ];
 
 const BORDERS: Token[] = [
