@@ -75,11 +75,12 @@ export function AlertPanel({
         </p>
       );
     return (
-      <ul aria-labelledby="alerts" className="flex w-full flex-col">
+      <ul aria-labelledby="alerts" className="@container flex w-full flex-col">
         {breaching.map((market) => (
           <li
             key={market.id}
-            className="border-b border-line py-2 last:border-b-0"
+            // From 40rem the name and its breaches share a row, with the same columns as Top risks so the two cards match.
+            className="border-b border-line py-2 last:border-b-0 @min-[40rem]:grid @min-[40rem]:grid-cols-[12rem_1fr] @min-[40rem]:items-center @min-[40rem]:gap-x-3"
           >
             <InPlaceLink
               href={hrefFor({ marketId: market.id, productId })}
@@ -90,7 +91,7 @@ export function AlertPanel({
             {found.get(market.id)?.map((breach, index) => (
               <p
                 key={index}
-                className="flex items-center gap-2 text-body text-ink"
+                className="flex items-center gap-2 text-body text-ink @min-[40rem]:col-start-2"
               >
                 <AlertFlag severity={breach.rule.severity} />
                 {describeBreach(breach)}
