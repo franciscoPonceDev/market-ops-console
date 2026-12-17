@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type KeyboardEvent } from "react";
+import { memo, useRef, useState, type KeyboardEvent } from "react";
 import {
   CartesianGrid,
   Line,
@@ -159,7 +159,7 @@ function MonthPoints({
 }
 
 /** The lines and the month buttons. Apart from the rest of the chart, because Recharts is most of its code. */
-export default function RevenueChartPlot({
+function RevenueChartPlot({
   points,
   anomalies,
   selected,
@@ -220,3 +220,6 @@ export default function RevenueChartPlot({
     </LineChart>
   );
 }
+
+// Memoised: the card around it redraws as focus moves between months, for its caption.
+export default memo(RevenueChartPlot);

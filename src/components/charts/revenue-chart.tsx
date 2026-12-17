@@ -1,10 +1,11 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useId, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { type Anomaly } from "@/lib/anomalies";
 import { formatPeriod, revenueFormatFor } from "@/lib/format";
 import { useAtClick } from "@/lib/latest-params";
+import { useStableCallback } from "@/lib/use-stable-callback";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { WhenNear } from "@/components/ui/when-near";
 import { ChartPlaceholder } from "./chart-placeholder";
@@ -71,11 +72,15 @@ export function RevenueChart({
   const current = points.find((point) => point.period === selected);
   const captioned = points.find((point) => point.period === focused) ?? current;
   // Choosing the selected month again would only repeat the URL.
-  const select = (period: string) => {
+  const select = useStableCallback((period: string) => {
     if (period !== atClick.period(selected)) onSelect(period);
-  };
-  const format = revenueFormatFor(
-    points.flatMap((p) => [p.actual, p.forecast, p.priorYear]),
+  });
+  const format = useMemo(
+    () =>
+      revenueFormatFor(
+        points.flatMap((p) => [p.actual, p.forecast, p.priorYear]),
+      ),
+    [points],
   );
   return (
     <div className="flex flex-col gap-2">

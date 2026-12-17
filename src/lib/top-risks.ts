@@ -8,7 +8,7 @@ import {
 } from "@/lib/selectors";
 import { statusApplies, type Status } from "@/lib/status";
 
-export type Risk = {
+type Risk = {
   market: Market;
   status?: Status;
   attainmentPct: number | null;

@@ -21,7 +21,7 @@ export type Turn = {
   | { status: "error"; message: string }
 );
 
-export type ChatStatus = "idle" | Turn["status"];
+type ChatStatus = "idle" | Turn["status"];
 
 type Action =
   | {
@@ -42,7 +42,7 @@ const CUT_SHORT = "The answer was cut short. Please try again.";
 const STALLED = "The assistant stopped responding. Please try again.";
 
 /** How long the server may stay silent, before the first event and between events. */
-export const IDLE_MS = 20_000;
+const IDLE_MS = 20_000;
 
 export const isInProgress = ({ status }: Turn) =>
   status === "connecting" || status === "streaming";

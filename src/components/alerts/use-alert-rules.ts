@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useCallback } from "react";
+import { useCallback, useRef, useState } from "react";
 import { anySignal } from "@/lib/any-signal";
 import { breaches, type AlertFlags } from "@/lib/alerts";
 import { alertSettingsSchema, type AlertRule } from "@/lib/schemas/alerts";
@@ -30,17 +30,13 @@ export function useAlertRules<T = AlertRule[]>(
   });
 }
 
+type Submit = { rules: AlertRule[]; fail: boolean };
+
 /** Saves the list, showing it at once and putting the old one back if the server refuses. */
 export function useSaveAlertRules() {
   return useMutation({
     mutationKey: ["save-alert-rules"],
-    mutationFn: async ({
-      rules,
-      fail,
-    }: {
-      rules: AlertRule[];
-      fail: boolean;
-    }) => {
+    mutationFn: async ({ rules, fail }: Submit) => {
       const res = await fetch(fail ? "/api/alerts?fail=1" : "/api/alerts", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
@@ -63,6 +59,46 @@ export function useSaveAlertRules() {
       void client.invalidateQueries({ queryKey: ALERT_RULES_KEY });
     },
   });
+}
+
+/**
+ * Saves one list at a time. A submit during a save waits for it, and only the newest waiting one is sent.
+ * Not the mutation's own `scope`: it would remember the rules to roll back to while an earlier save could still fail.
+ */
+export function useAlertRulesSaver() {
+  const { mutate, status, reset } = useSaveAlertRules();
+  const waiting = useRef<Submit | null>(null);
+  // The last submit not settled yet, as text. Null when nothing is being saved.
+  const newest = useRef<string | null>(null);
+  const [isWaiting, setIsWaiting] = useState(false);
+
+  const run = (next: Submit) =>
+    mutate(next, {
+      onSettled: () => {
+        const following = waiting.current;
+        waiting.current = null;
+        if (following) run(following);
+        else {
+          newest.current = null;
+          setIsWaiting(false);
+        }
+      },
+    });
+
+  const submit = (next: Submit) => {
+    const key = JSON.stringify(next);
+    // The same rules again, as with a double click, change nothing.
+    if (key === newest.current) return;
+    const saving = newest.current !== null;
+    newest.current = key;
+    if (saving) {
+      waiting.current = next;
+      setIsWaiting(true);
+    } else run(next);
+  };
+
+  // Pending until the last submit settles, so an earlier one never says "saved" for it.
+  return { submit, reset, status: isWaiting ? "pending" : status };
 }
 
 /** The markets breaching a saved rule; undefined while loading or when there are none. Its reader redraws only when the flags change. */

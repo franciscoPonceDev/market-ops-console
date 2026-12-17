@@ -26,7 +26,7 @@ export type Ramp = "seq" | "div";
 
 /** Position in the colour ramp, from the lightest or most negative (1). */
 export type StepIndex = 1 | 2 | 3 | 4 | 5 | 6 | 7;
-export type Step = { index: StepIndex; label: string };
+type Step = { index: StepIndex; label: string };
 
 type ScaleBase = {
   steps: readonly Step[];

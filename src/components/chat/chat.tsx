@@ -74,11 +74,10 @@ export function Chat({
   const { notice } = shown;
   // Each change counts, so an identical notice changes the text and is announced again.
   const setNotice = useCallback(
-    (next: Notice | null | ((current: Notice | null) => Notice | null)) =>
-      setShown((now) => {
-        const notice = typeof next === "function" ? next(now.notice) : next;
-        return notice === now.notice ? now : { notice, count: now.count + 1 };
-      }),
+    (next: Notice | null) =>
+      setShown((now) =>
+        next === now.notice ? now : { notice: next, count: now.count + 1 },
+      ),
     [],
   );
   // The turn status that a notice from the reader's own action replaced. It was heard already, so it stays quiet.
@@ -162,7 +161,7 @@ export function Chat({
   };
   const showHistory = () => {
     setView("history");
-    setNotice((current) => (current && "chat" in current ? current : null));
+    if (notice && !("chat" in notice)) setNotice(null);
   };
   // Focus follows the view: the heading on arrival.
   useEffect(() => {

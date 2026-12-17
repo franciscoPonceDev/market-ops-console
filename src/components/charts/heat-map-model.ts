@@ -11,7 +11,7 @@ import type { HeatMetric } from "@/lib/search-params";
 import { heatMapMatrix, marketsFor, type Node } from "@/lib/selectors";
 import type { Status } from "@/lib/status";
 
-export type HeatCell = {
+type HeatCell = {
   period: string;
   value: number | null;
   step: StepIndex | null;

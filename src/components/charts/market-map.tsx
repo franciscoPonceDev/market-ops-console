@@ -1,7 +1,6 @@
 "use client";
 
-import dynamic from "next/dynamic";
-import { createContext, useContext, useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { AlertKey } from "@/components/alerts/alert-flag";
 import type { AlertFlags } from "@/lib/alerts";
 import { Card } from "@/components/ui/card";
@@ -20,18 +19,7 @@ import type { Dataset } from "@/lib/schemas/dataset";
 import { METRICS, type Metric, type Node } from "@/lib/selectors";
 
 // The shapes need d3 and the atlas, so they load apart from the figures, which are already here.
-const MarketMapPanels = dynamic(() => import("./market-map-panels"), {
-  loading: PanelsLoading,
-});
-
-/** Whether Europe is drawn beside the world. next/dynamic gives its loading component no props of ours. */
-const InsetContext = createContext(false);
-
-function PanelsLoading({ error }: { error?: Error | null }) {
-  return (
-    <MapPanelsPlaceholder inset={useContext(InsetContext)} error={error} />
-  );
-}
+const MarketMapPanels = lazy(() => import("./market-map-panels"));
 
 /** The region drawn enlarged beside the world. */
 const INSET_REGION_ID = "eu";
@@ -77,7 +65,9 @@ export function MarketMap({
     : dataset.regions.find((region) => region.id === INSET_REGION_ID);
   const [activeId, setActiveId] = useState<string | null>(null);
   const active = model.rows.find((row) => row.id === activeId);
-  const inset = insetRegion !== undefined;
+  const placeholder = (
+    <MapPanelsPlaceholder inset={insetRegion !== undefined} />
+  );
   return (
     <Card title="Markets map" titleId="market-map" level={3}>
       <div className="flex flex-col gap-2 px-(--card-inset) py-3">
@@ -96,8 +86,8 @@ export function MarketMap({
         </Latest>
         {/* Around the drawing only, so a failed download leaves the controls, legend and table working. */}
         <ErrorBoundary variant="inline" message="Couldn't show the map.">
-          <WhenNear placeholder={<MapPanelsPlaceholder inset={inset} />}>
-            <InsetContext value={inset}>
+          <WhenNear placeholder={placeholder}>
+            <Suspense fallback={placeholder}>
               <MarketMapPanels
                 model={model}
                 insetRegion={insetRegion}
@@ -106,7 +96,7 @@ export function MarketMap({
                 activeId={activeId}
                 onActive={setActiveId}
               />
-            </InsetContext>
+            </Suspense>
           </WhenNear>
         </ErrorBoundary>
         <MapLegend

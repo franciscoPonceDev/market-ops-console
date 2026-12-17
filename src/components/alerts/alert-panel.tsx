@@ -7,13 +7,12 @@ import { InPlaceLink } from "@/components/ui/in-place-link";
 import { TEXT_LINK } from "@/components/ui/text-link";
 import { breaches, RULE_METRIC_LABELS, type Breach } from "@/lib/alerts";
 import { formatPercent, formatSignedPercent } from "@/lib/format";
-import type { AlertRule } from "@/lib/schemas/alerts";
 import type { Dataset } from "@/lib/schemas/dataset";
 import { marketsFor, type Node } from "@/lib/selectors";
 import { AlertFlag } from "./alert-flag";
 import { AlertForm } from "./alert-form";
 import { SaveMessage } from "./save-message";
-import { useAlertRules, useSaveAlertRules } from "./use-alert-rules";
+import { useAlertRules, useAlertRulesSaver } from "./use-alert-rules";
 
 function describeBreach({ rule, value }: Breach): string {
   const format = rule.metric === "growth" ? formatSignedPercent : formatPercent;
@@ -34,7 +33,7 @@ export function AlertPanel({
 }) {
   const { data: rules, isError, refetch } = useAlertRules(dataset);
   const { productId } = node;
-  const save = useSaveAlertRules();
+  const save = useAlertRulesSaver();
   // Once opened, the form stays mounted and is only hidden, so its draft survives.
   const [editor, setEditor] = useState<"unopened" | "open" | "closed">(
     "unopened",
@@ -43,35 +42,6 @@ export function AlertPanel({
   // Retry and Dismiss disappear when pressed, so focus moves to something that stays.
   const bodyRef = useRef<HTMLDivElement>(null);
   const editRef = useRef<HTMLButtonElement>(null);
-  // Saves never overlap: a submit during a save waits, and only the newest waiting one is sent.
-  type Submit = { rules: AlertRule[]; fail: boolean };
-  const waiting = useRef<Submit | null>(null);
-  const newest = useRef<string | null>(null);
-  const [isWaiting, setIsWaiting] = useState(false);
-
-  const run = (next: Submit) =>
-    save.mutate(next, {
-      onSettled: () => {
-        const following = waiting.current;
-        waiting.current = null;
-        if (following) run(following);
-        else {
-          newest.current = null;
-          setIsWaiting(false);
-        }
-      },
-    });
-
-  const submit = (next: Submit) => {
-    const key = JSON.stringify(next);
-    // The same rules again, as with a double click, change nothing.
-    if (key === newest.current) return;
-    newest.current = key;
-    if (save.isPending || waiting.current) {
-      waiting.current = next;
-      setIsWaiting(true);
-    } else run(next);
-  };
 
   const content = () => {
     if (!rules)
@@ -157,15 +127,15 @@ export function AlertPanel({
                 <AlertForm
                   dataset={dataset}
                   saved={rules}
-                  saving={save.isPending || isWaiting}
-                  onSave={(next, fail) => submit({ rules: next, fail })}
+                  saving={save.status === "pending"}
+                  onSave={(next, fail) => save.submit({ rules: next, fail })}
                 />
               </div>
             )}
           </>
         ) : null}
         <SaveMessage
-          status={isWaiting ? "pending" : save.status}
+          status={save.status}
           onDismiss={() => {
             editRef.current?.focus();
             save.reset();

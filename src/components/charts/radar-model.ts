@@ -12,12 +12,12 @@ const AXES = [
   { key: "share", label: "Share" },
 ] as const;
 
-export type RadarAxis = (typeof AXES)[number];
+type RadarAxis = (typeof AXES)[number];
 export type AxisKey = RadarAxis["key"];
 
-export type RadarValue = { raw: number; score: number; text: string };
+type RadarValue = { raw: number; score: number; text: string };
 
-export type RadarRow = {
+type RadarRow = {
   id: string;
   name: string;
   /** What the name links to, keeping the product. */
