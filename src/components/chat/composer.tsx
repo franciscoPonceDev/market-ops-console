@@ -1,6 +1,12 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type RefObject,
+} from "react";
 import { Button } from "@/components/ui/button";
 
 export function Composer({
@@ -9,6 +15,7 @@ export function Composer({
   onStop,
   onSettle,
   describedBy,
+  inputRef,
 }: {
   busy: boolean;
   onAsk: (question: string) => void;
@@ -17,6 +24,8 @@ export function Composer({
   onSettle: () => void;
   /** Id of the text saying what a question is about. */
   describedBy?: string;
+  /** For putting focus in the box from outside. */
+  inputRef?: RefObject<HTMLInputElement | null>;
 }) {
   const [text, setText] = useState("");
 
@@ -50,6 +59,7 @@ export function Composer({
       </label>
       <input
         id="chat-input"
+        ref={inputRef}
         placeholder="Ask about the portfolio"
         type="text"
         aria-describedby={describedBy}
