@@ -2,11 +2,11 @@
 
 import { catchError, type ErrorInfo } from "next/error";
 import {
+  useCallback,
   useEffect,
   useRef,
   useState,
   type ReactNode,
-  type RefObject,
 } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -23,26 +23,23 @@ type Props = {
   variant?: "card" | "inline";
   /** Called by Reload page. Defaults to reloading the page. */
   onReload?: () => void;
-  pending: RefObject<Pending>;
+  /** True once, when this message is a new failure that follows a Try again. */
+  failedAgain: (error: unknown) => boolean;
   onRetry: (error: unknown) => void;
 };
 
 function Message({
   info,
   onReload,
-  pending,
+  failedAgain,
   onRetry,
-}: Pick<Props, "onReload" | "pending" | "onRetry"> & { info: ErrorInfo }) {
+}: Pick<Props, "onReload" | "failedAgain" | "onRetry"> & { info: ErrorInfo }) {
   // Code that failed to download stays failed in React.lazy, so it needs a new page, not another try.
   const lost = isChunkLoadError(info.error);
   const button = useRef<HTMLButtonElement>(null);
   // It failed again after Try again: the button that was pressed is gone, so the new one takes focus.
   useEffect(() => {
-    const waiting = pending.current;
-    if (waiting && waiting.error !== info.error) {
-      pending.current = null;
-      button.current?.focus();
-    }
+    if (failedAgain(info.error)) button.current?.focus();
   });
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -67,14 +64,14 @@ function Message({
 
 const Catch = catchError(
   (
-    { title, titleId, variant = "card", onReload, pending, onRetry }: Props,
+    { title, titleId, variant = "card", onReload, failedAgain, onRetry }: Props,
     info: ErrorInfo,
   ) => {
     const message = (
       <Message
         info={info}
         onReload={onReload}
-        pending={pending}
+        failedAgain={failedAgain}
         onRetry={onRetry}
       />
     );
@@ -91,11 +88,10 @@ const Catch = catchError(
 );
 
 /** After a successful Try again, focus goes to the recovered card's heading, or the card itself. */
-function FocusRecovered({ pending }: { pending: RefObject<Pending> }) {
+function FocusRecovered({ recovered }: { recovered: () => boolean }) {
   const marker = useRef<HTMLSpanElement>(null);
   useEffect(() => {
-    if (!pending.current) return;
-    pending.current = null;
+    if (!recovered()) return;
     const card = marker.current?.previousElementSibling;
     const target = card?.matches("h1,h2,h3,h4")
       ? card
@@ -104,7 +100,7 @@ function FocusRecovered({ pending }: { pending: RefObject<Pending> }) {
       if (!target.hasAttribute("tabindex")) target.tabIndex = -1;
       target.focus();
     }
-  }, [pending]);
+  }, [recovered]);
   return <span ref={marker} hidden />;
 }
 
@@ -115,21 +111,32 @@ function FocusRecovered({ pending }: { pending: RefObject<Pending> }) {
 export function ErrorBoundary({
   children,
   ...props
-}: { children: ReactNode } & Omit<Props, "pending" | "onRetry">) {
+}: { children: ReactNode } & Omit<Props, "failedAgain" | "onRetry">) {
   const pending = useRef<Pending>(null);
+  // Each is true once: a new failure after Try again, or the recovered card.
+  const failedAgain = useCallback((error: unknown) => {
+    if (!pending.current || pending.current.error === error) return false;
+    pending.current = null;
+    return true;
+  }, []);
+  const recovered = useCallback(() => {
+    if (!pending.current) return false;
+    pending.current = null;
+    return true;
+  }, []);
   // The hidden marker that moves focus is only added once something has been retried.
   const [retried, setRetried] = useState(false);
   return (
     <Catch
       {...props}
-      pending={pending}
+      failedAgain={failedAgain}
       onRetry={(error) => {
         pending.current = { error };
         setRetried(true);
       }}
     >
       {children}
-      {retried ? <FocusRecovered pending={pending} /> : null}
+      {retried ? <FocusRecovered recovered={recovered} /> : null}
     </Catch>
   );
 }
