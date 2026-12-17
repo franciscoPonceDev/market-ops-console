@@ -18,9 +18,11 @@ import {
 } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { CHECKBOX_LABEL } from "@/components/ui/field-control";
 import { InPlaceLink } from "@/components/ui/in-place-link";
 import {
   READER_ONLY,
+  ROW_HOVER,
   TIGHT_CELL,
   TIGHT_HEAD,
 } from "@/components/ui/table-cell";
@@ -148,7 +150,7 @@ export function FactTable({
               .map((column) => (
                 <label
                   key={column.id}
-                  className="-mx-1 flex min-h-8 cursor-pointer items-center gap-2 rounded-control px-1 text-body text-ink transition-colors hover:bg-hover"
+                  className={cn(CHECKBOX_LABEL, "min-h-8")}
                 >
                   <input
                     type="checkbox"
@@ -243,11 +245,7 @@ export function FactTable({
                         data-index={item.index}
                         aria-rowindex={item.index + 2}
                         aria-current={current ? "true" : undefined}
-                        className={
-                          current
-                            ? "bg-sunken"
-                            : "transition-colors hover:bg-hover"
-                        }
+                        className={cn(ROW_HOVER, current && "bg-sunken")}
                       >
                         {row.getVisibleCells().map((cell) => (
                           <td

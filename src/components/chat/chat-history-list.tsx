@@ -2,6 +2,7 @@
 
 import { Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, type RefObject } from "react";
+import { flushSync } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { chatTitle } from "@/lib/chat/chat-history";
 import type { SavedChat } from "@/lib/schemas/chat-history";
@@ -15,7 +16,7 @@ const SAVED_AT = new Intl.DateTimeFormat("en-GB", {
 });
 
 /** A short date and time, such as "17 Dec, 14:05", in the reader's time zone. */
-export const formatSavedAt = (ms: number) => SAVED_AT.format(ms);
+const formatSavedAt = (ms: number) => SAVED_AT.format(ms);
 
 /** The saved chats, in place of the conversation. */
 export function ChatHistoryList({
@@ -48,15 +49,11 @@ export function ChatHistoryList({
     )?.focus();
   }, [chats, headingRef]);
 
-  // After Cancel, the button that opened the question is back and takes focus.
-  const cancelled = useRef(false);
-  useEffect(() => {
-    if (confirming) cancel.current?.focus();
-    else if (cancelled.current) {
-      cancelled.current = false;
-      deleteAll.current?.focus();
-    }
-  }, [confirming]);
+  // Rendered now, so focus can go from the button that disappears to the one that replaces it.
+  const confirm = (next: boolean) => {
+    flushSync(() => setConfirming(next));
+    (next ? cancel : deleteAll).current?.focus();
+  };
 
   return (
     <section
@@ -120,13 +117,7 @@ export function ChatHistoryList({
               {`Delete all ${chats.length} ${chats.length === 1 ? "chat" : "chats"}? This can't be undone.`}
             </p>
             <div className="flex flex-wrap gap-2">
-              <Button
-                ref={cancel}
-                onClick={() => {
-                  setConfirming(false);
-                  cancelled.current = true;
-                }}
-              >
+              <Button ref={cancel} onClick={() => confirm(false)}>
                 Cancel
               </Button>
               <Button
@@ -147,7 +138,7 @@ export function ChatHistoryList({
             ref={deleteAll}
             variant="subtle"
             className="self-start"
-            onClick={() => setConfirming(true)}
+            onClick={() => confirm(true)}
           >
             Delete all
           </Button>

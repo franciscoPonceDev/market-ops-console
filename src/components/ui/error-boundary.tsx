@@ -83,27 +83,8 @@ function Message({
 const CARD_MESSAGE = "Couldn't show this card.";
 
 const Catch = catchError(
-  (
-    {
-      title,
-      titleId,
-      variant = "card",
-      message,
-      onReload,
-      failedAgain,
-      onRetry,
-    }: Props,
-    info: ErrorInfo,
-  ) => {
-    const line = (
-      <Message
-        info={info}
-        message={message}
-        onReload={onReload}
-        failedAgain={failedAgain}
-        onRetry={onRetry}
-      />
-    );
+  ({ title, titleId, variant = "card", ...rest }: Props, info: ErrorInfo) => {
+    const line = <Message info={info} {...rest} />;
     if (variant === "inline") return line;
     const body = <div className="px-(--card-inset) py-3">{line}</div>;
     return title && titleId ? (

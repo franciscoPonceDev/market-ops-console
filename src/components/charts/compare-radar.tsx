@@ -10,6 +10,7 @@ import {
 } from "recharts";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/cn";
+import { CHECKBOX_LABEL } from "@/components/ui/field-control";
 import { InPlaceLink } from "@/components/ui/in-place-link";
 import { RadioRow } from "@/components/ui/radio-row";
 import { StatusPill } from "@/components/ui/status-pill";
@@ -203,10 +204,7 @@ export function CompareRadar({
               {choices.map(({ id, name }) => {
                 const checked = ids.includes(id);
                 return (
-                  <label
-                    key={id}
-                    className="-mx-1 flex min-h-8 cursor-pointer items-center gap-2 rounded-control px-1 text-body text-ink transition-colors hover:bg-hover has-[:disabled]:cursor-not-allowed has-[:disabled]:text-muted has-[:disabled]:hover:bg-transparent"
-                  >
+                  <label key={id} className={cn(CHECKBOX_LABEL, "min-h-8")}>
                     <input
                       type="checkbox"
                       checked={checked}

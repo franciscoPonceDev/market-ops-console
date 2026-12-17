@@ -9,7 +9,8 @@ import {
   type UseFormRegisterReturn,
 } from "react-hook-form";
 import { Button } from "@/components/ui/button";
-import { FIELD_CONTROL } from "@/components/ui/field-control";
+import { CHECKBOX_LABEL, FIELD_CONTROL } from "@/components/ui/field-control";
+import { cn } from "@/lib/cn";
 import { RULE_METRIC_LABELS } from "@/lib/alerts";
 import {
   alertSettingsSchema,
@@ -270,7 +271,7 @@ export function AlertForm({
       >
         Add rule
       </Button>
-      <label className="-mx-1 flex min-h-6 cursor-pointer items-center gap-2 rounded-control px-1 text-body text-ink transition-colors hover:bg-hover">
+      <label className={cn(CHECKBOX_LABEL, "min-h-6")}>
         <input
           type="checkbox"
           checked={fail}

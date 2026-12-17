@@ -42,7 +42,7 @@ const STALLED = "The assistant stopped responding. Please try again.";
 /** How long the server may stay silent, before the first event and between events. */
 export const IDLE_MS = 20_000;
 
-const isInProgress = ({ status }: Turn) =>
+export const isInProgress = ({ status }: Turn) =>
   status === "connecting" || status === "streaming";
 
 function receive(
@@ -102,14 +102,10 @@ async function* answerTo(
   let message = UNREACHABLE;
   // Silence for `idleMs` aborts the request. Every event restarts the clock.
   const idle = new AbortController();
-  let stalled = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const restart = () => {
     clearTimeout(timer);
-    timer = setTimeout(() => {
-      stalled = true;
-      idle.abort(new DOMException("No event for too long", "TimeoutError"));
-    }, idleMs);
+    timer = setTimeout(() => idle.abort(), idleMs);
   };
   restart();
   try {
@@ -132,7 +128,7 @@ async function* answerTo(
   } catch (error) {
     // Network failure, malformed event, silence or an abort. All end in the event below,
     // which a stopped turn ignores.
-    if (stalled) message = STALLED;
+    if (idle.signal.aborted) message = STALLED;
     else if (!signal.aborted) console.error("Chat answer failed", error);
   } finally {
     clearTimeout(timer);

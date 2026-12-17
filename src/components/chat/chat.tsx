@@ -27,6 +27,7 @@ import {
 } from "@/lib/chat/chat-history";
 import { useChatHistory } from "@/lib/chat/use-chat-history";
 import {
+  isInProgress,
   useChatStream,
   type Turn as TurnData,
 } from "@/lib/chat/use-chat-stream";
@@ -59,11 +60,7 @@ const newId = () =>
 /** What changes a saved chat: a turn appearing or settling, not each word. */
 const settledKey = (id: string, turns: TurnData[]) =>
   `${id}|${turns
-    .map((turn) =>
-      turn.status === "connecting" || turn.status === "streaming"
-        ? `${turn.id}:open`
-        : `${turn.id}:${turn.status}`,
-    )
+    .map((turn) => `${turn.id}:${isInProgress(turn) ? "open" : turn.status}`)
     .join(",")}`;
 
 /** Listens to the saved chats only while they are shown: each render reads all of them from storage, and an answer renders per word. */
@@ -122,12 +119,13 @@ export function Chat({
   const persist = (id: string, current: TurnData[]) => {
     if (deleted.current.has(id)) return;
     const storage = browserStorage();
-    const stored = readChats(storage).find((chat) => chat.id === id);
+    const stored = readChats(storage);
+    const copy = stored.find((chat) => chat.id === id);
     // Another tab has added to this chat. Both versions are kept: this one carries on as a chat of its own.
-    const forked = stored && stored.updatedAt !== knownCopy.current;
+    const forked = copy && copy.updatedAt !== knownCopy.current;
     const chat = toSavedChat(forked ? newId() : id, current, now());
     if (!chat) return;
-    if (!saveChat(storage, chat)) {
+    if (!saveChat(storage, chat, stored)) {
       setNotice({ kind: "unsaved" });
       return;
     }
@@ -170,13 +168,16 @@ export function Chat({
   const leave = () => {
     if (busy) persist(chatId, turns);
   };
-  const startNew = (keepNotice = false) => {
-    replace([]);
-    const id = newId();
-    savedKey.current = settledKey(id, []);
-    knownCopy.current = null;
+  /** Shows a conversation as already saved, with `date` as its copy's date, or null if it has none. */
+  const load = (id: string, loaded: TurnData[], date: number | null) => {
+    replace(loaded);
+    savedKey.current = settledKey(id, loaded);
+    knownCopy.current = date;
     setChatId(id);
-    setLoadedUpTo(-1);
+    setLoadedUpTo(Math.max(-1, ...loaded.map((turn) => turn.id)));
+  };
+  const startNew = (keepNotice = false) => {
+    load(newId(), [], null);
     if (!keepNotice) setNotice(null);
   };
   const newChat = () => {
@@ -195,12 +196,7 @@ export function Chat({
       return;
     }
     leave();
-    const opened = toTurns(chat);
-    savedKey.current = settledKey(chat.id, opened);
-    knownCopy.current = chat.updatedAt;
-    replace(opened);
-    setChatId(chat.id);
-    setLoadedUpTo(Math.max(-1, ...opened.map((turn) => turn.id)));
+    load(chat.id, toTurns(chat), chat.updatedAt);
     setNotice(null);
     showChat();
     focusConversation();

@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { PageMessage } from "@/components/ui/page-message";
 import { atkinson } from "./fonts";
 import "./globals.css";
 
@@ -14,17 +15,14 @@ export default function GlobalError({
   return (
     <html lang="en" className={`${atkinson.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
-        <main className="mx-auto flex max-w-lg flex-1 flex-col items-start justify-center gap-4 p-6">
-          <h1 className="text-view font-semibold text-ink">
-            Something went wrong
-          </h1>
-          <p className="text-body text-ink">
-            The console couldn’t be shown. Trying again often fixes it.
-          </p>
+        <PageMessage
+          title="Something went wrong"
+          message="The console couldn’t be shown. Trying again often fixes it."
+        >
           <Button variant="primary" onClick={() => retry()}>
             Try again
           </Button>
-        </main>
+        </PageMessage>
       </body>
     </html>
   );

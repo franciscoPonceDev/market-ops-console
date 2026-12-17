@@ -82,10 +82,14 @@ function write(
   }
 }
 
-/** Reads again first, so what another tab saved meanwhile is kept. */
-export function saveChat(storage: Storage | null, chat: SavedChat): boolean {
+/** Adds to what is stored now, so what another tab saved meanwhile is kept. Pass `stored` only if it was read just before. */
+export function saveChat(
+  storage: Storage | null,
+  chat: SavedChat,
+  stored = readChats(storage),
+): boolean {
   if (!storage) return false;
-  const others = readChats(storage).filter(({ id }) => id !== chat.id);
+  const others = stored.filter(({ id }) => id !== chat.id);
   return write(storage, [chat, ...others], chat.id);
 }
 

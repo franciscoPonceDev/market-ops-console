@@ -60,9 +60,6 @@ export function HealthHeader({
   const analyst = mode === "analyst";
 
   // The strip draws its dividers as 1px gaps over the line colour, so every row must fill its columns.
-  const headline = 2 + (groups ? 1 : 0);
-  const oddThird = headline === 3 ? "col-span-2 @min-[36rem]:col-span-1" : "";
-
   return (
     <div className="@container flex flex-col gap-4">
       <ErrorBoundary>
@@ -70,7 +67,7 @@ export function HealthHeader({
           <div
             className={cn(
               "grid grid-cols-2 gap-px",
-              headline === 3 && "@min-[36rem]:grid-cols-3",
+              groups && "@min-[36rem]:grid-cols-3",
             )}
           >
             <KpiTile
@@ -97,7 +94,7 @@ export function HealthHeader({
             />
             {groups ? (
               <KpiTile
-                className={oddThird}
+                className="col-span-2 @min-[36rem]:col-span-1"
                 tintKey={tintKey}
                 label="Markets needing attention"
                 value={`${groups.at_risk.length + groups.off_track.length} of ${
