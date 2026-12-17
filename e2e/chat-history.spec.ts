@@ -34,7 +34,11 @@ test("a chat survives a reload, and is reopened and deleted by keyboard", async 
   const heading = page.getByRole("heading", { level: 3, name: "Chat history" });
   await expect(heading).toBeFocused();
 
-  await page.keyboard.press("Tab"); // the saved chat
+  // Past New chat and Chat history, to the saved chat.
+  for (let i = 0; i < 3; i++) await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("button", { name: /^Which markets are at risk/ }),
+  ).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(
     page.getByRole("heading", { level: 3, name: "Which markets are at risk?" }),
