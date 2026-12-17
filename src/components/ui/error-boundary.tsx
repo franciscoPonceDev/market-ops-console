@@ -14,6 +14,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { isChunkLoadError } from "@/lib/chunk-error";
+import { reportError } from "@/lib/report-error";
 
 /** What the page shows. When it changes, parts that failed are tried again: Next only does that for a new pathname, and views here differ in the query. */
 export const ErrorResetKey = createContext("");
@@ -37,15 +38,20 @@ type Props = {
 
 function Message({
   info,
+  title,
   onReload,
   failedAgain,
   onRetry,
   message = CARD_MESSAGE,
-}: Pick<Props, "onReload" | "failedAgain" | "onRetry" | "message"> & {
+}: Pick<Props, "onReload" | "failedAgain" | "onRetry" | "message" | "title"> & {
   info: ErrorInfo;
 }) {
   // Code that failed to download stays failed in React.lazy, so it needs a new page, not another try.
   const lost = isChunkLoadError(info.error);
+  // Once per failure: an effect keyed on the error, so a redraw of the message says nothing more.
+  useEffect(() => {
+    reportError(title ? `Card failed: ${title}` : "Card failed", info.error);
+  }, [title, info.error]);
   const button = useRef<HTMLButtonElement>(null);
   // It failed again after Try again: the button that was pressed is gone, so the new one takes focus.
   useEffect(() => {
@@ -98,7 +104,7 @@ function TitledCard({
 
 const Catch = catchError(
   ({ title, variant = "card", ...rest }: Props, info: ErrorInfo) => {
-    const line = <Message info={info} {...rest} />;
+    const line = <Message info={info} title={title} {...rest} />;
     if (variant === "inline") return line;
     const body = <div className="px-(--card-inset) py-3">{line}</div>;
     return title ? (
