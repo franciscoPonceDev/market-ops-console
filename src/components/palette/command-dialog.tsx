@@ -1,8 +1,11 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { Command } from "cmdk";
+import { X } from "lucide-react";
 import { useState, type ComponentProps, type ReactNode } from "react";
+import { Button } from "@/components/ui/button";
 import { FIELD_CONTROL } from "@/components/ui/field-control";
 import type { Dataset } from "@/lib/schemas/dataset";
+import { QUESTION_MAX_LENGTH } from "@/lib/schemas/chat";
 import { MODES, serializeParams, type Mode } from "@/lib/search-params";
 import { useViewParams } from "@/lib/use-view-params";
 import { filterPlaces, placeItems } from "./palette-items";
@@ -71,6 +74,16 @@ function Palette({
   const showMode = modeLabel.toLowerCase().includes(question.toLowerCase());
   const count = places.length + (showMode ? 1 : 0);
 
+  // The ask option is listed whenever something is typed, so the line has to account for it.
+  const canAsk = question !== "" && !busy;
+  const found = `${count} ${count === 1 ? "result" : "results"}`;
+  let summary = found;
+  if (question && count === 0)
+    summary = canAsk
+      ? "No places match. Press Enter to ask the assistant."
+      : "No places match";
+  else if (canAsk) summary = `${found}, or ask the assistant`;
+
   return (
     <Command
       label="Search places and commands"
@@ -81,12 +94,21 @@ function Palette({
       loop
       className="flex flex-col gap-2"
     >
-      <Command.Input
-        value={query}
-        onValueChange={setQuery}
-        placeholder="Search places and commands"
-        className={`${FIELD_CONTROL} w-full`}
-      />
+      <div className="flex items-center gap-2">
+        <Command.Input
+          value={query}
+          onValueChange={setQuery}
+          maxLength={QUESTION_MAX_LENGTH}
+          placeholder="Search places and commands"
+          className={`${FIELD_CONTROL} min-w-0 flex-1`}
+        />
+        {/* For touch screen reader users, who have no Escape key. */}
+        <Dialog.Close asChild>
+          <Button variant="ghost" shape="icon" aria-label="Close">
+            <X aria-hidden="true" className="size-4" />
+          </Button>
+        </Dialog.Close>
+      </div>
       <Command.List label="Results" className="max-h-[60dvh] overflow-y-auto">
         {places.length > 0 ? (
           <Group heading="Go to">
@@ -126,9 +148,7 @@ function Palette({
         ) : null}
       </Command.List>
       <p role="status" className="px-3 text-body text-muted">
-        {count === 0
-          ? "No matches"
-          : `${count} ${count === 1 ? "result" : "results"}`}
+        {summary}
         {busy && question ? ". The assistant is still answering." : null}
       </p>
     </Command>

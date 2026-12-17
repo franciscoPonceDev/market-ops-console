@@ -14,6 +14,9 @@ import {
   renderHome,
   search,
 } from "./palette-test-utils";
+import { QUESTION_MAX_LENGTH } from "@/lib/schemas/chat";
+// Loaded up front, so the first wait in a cold run doesn't include fetching the dialog.
+import "./command-dialog";
 
 const { exchange } = withManualChat();
 
@@ -25,6 +28,12 @@ const askOption = () =>
   within(palette()).queryByRole("option", { name: /^Ask assistant/ });
 
 describe("Command palette: asking the assistant", () => {
+  it("stops at the longest question the server takes", async () => {
+    const { user } = renderHome();
+    await openPalette(user);
+    expect(search()).toHaveAttribute("maxlength", String(QUESTION_MAX_LENGTH));
+  });
+
   it("offers to ask only once something is typed", async () => {
     const { user } = renderHome();
     await openPalette(user);
@@ -50,7 +59,7 @@ describe("Command palette: asking the assistant", () => {
     await openPalette(user);
     await user.type(search(), "why is it down");
     expect(within(palette()).getByRole("status")).toHaveTextContent(
-      "No matches",
+      "No places match. Press Enter to ask the assistant.",
     );
   });
 

@@ -79,7 +79,7 @@ for (const width of [1280, 320]) {
       expect((await scan()).violations).toEqual([]);
       await page.keyboard.type("zzz");
       await expect(palette(page).getByRole("status")).toContainText(
-        "No matches",
+        "No places match. Press Enter to ask the assistant.",
       );
       expect((await scan()).violations).toEqual([]);
     });
