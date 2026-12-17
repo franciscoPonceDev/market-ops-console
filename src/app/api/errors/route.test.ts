@@ -49,7 +49,7 @@ describe("POST /api/errors", () => {
 
   it("accepts a report with no digest", async () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
-    const { digest: _digest, ...noDigest } = report;
+    const noDigest = { ...report, digest: undefined };
     expect((await post(JSON.stringify(noDigest))).status).toBe(204);
   });
 
