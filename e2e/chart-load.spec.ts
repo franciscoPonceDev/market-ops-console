@@ -111,3 +111,26 @@ for (const { name, url, show, after, drawn } of [
     expect(await top(after(page))).toBe(before);
   });
 }
+
+test("when the map drawing can't be downloaded, only it fails: the colour control, legend and table still work", async ({
+  page,
+}) => {
+  // The country shapes sit only in the map's code.
+  await interceptChunk(page, "Tanzania", fail);
+  await page.goto("/");
+  // The map's drawing loads only near the screen.
+  await page
+    .getByRole("heading", { level: 3, name: "Markets map" })
+    .scrollIntoViewIfNeeded();
+
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Couldn't show the map." }),
+  ).toBeVisible();
+  await page
+    .getByRole("group", { name: "Colour by" })
+    .getByRole("radio", { name: "MoM" })
+    .check();
+  await expect(page.getByRole("list", { name: "Colour key" })).toBeVisible();
+  await page.getByRole("button", { name: "View map as table" }).click();
+  await expect(page.getByRole("table", { name: /by market/ })).toBeVisible();
+});

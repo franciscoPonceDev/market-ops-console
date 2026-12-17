@@ -7,6 +7,8 @@ import { MarketMap } from "./market-map";
 const dataset = DatasetSchema.parse(data);
 const { latestPeriod, periods } = dataset.meta;
 
+const PANELS = /^(World|Markets)$/;
+
 const meta = preview.meta({
   title: "Charts/Markets map",
   component: MarketMap,
@@ -20,11 +22,7 @@ const meta = preview.meta({
   },
   // The map loads on its own, slowly the first time, so wait for it before the axe check.
   play: async ({ canvas }) => {
-    await canvas.findByRole(
-      "list",
-      { name: /^(World|Markets)$/ },
-      { timeout: 10_000 },
-    );
+    await canvas.findByRole("list", { name: PANELS }, { timeout: 10_000 });
   },
 });
 
@@ -48,6 +46,7 @@ export const NoData = meta.story({
 
 export const TableOpen = meta.story({
   play: async ({ canvas }) => {
+    await canvas.findByRole("list", { name: PANELS }, { timeout: 10_000 });
     await userEvent.click(
       canvas.getByRole("button", { name: "View map as table" }),
     );

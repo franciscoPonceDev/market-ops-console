@@ -37,6 +37,25 @@ describe("MarketMap card", () => {
   });
 });
 
+describe("MarketMap drilling", () => {
+  it("keeps the drawing when a region is opened, instead of loading it again", async () => {
+    const map = (node: Node) => (
+      <MarketMap
+        dataset={dataset}
+        node={node}
+        period={dataset.meta.latestPeriod}
+        kpi="revenue"
+        hrefFor={hrefFor}
+        onSelectKpi={() => {}}
+      />
+    );
+    const { rerender } = render(map({}));
+    await screen.findAllByRole("link", { name: /Germany/ });
+    rerender(map({ regionId: "eu" }));
+    expect(screen.queryByText("Loading map…")).not.toBeInTheDocument();
+  });
+});
+
 describe("MarketMap colour control", () => {
   it("shows the chosen kpi under a visible legend", () => {
     renderMap({ kpi: "yoy" });

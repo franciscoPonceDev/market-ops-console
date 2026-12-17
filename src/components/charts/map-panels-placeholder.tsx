@@ -7,7 +7,14 @@ import {
 } from "./map-sizes";
 
 /** The panels' size, held while their code loads. It uses the same sizes and layout, so the page doesn't move. */
-export function MapPanelsPlaceholder({ inset }: { inset: boolean }) {
+export function MapPanelsPlaceholder({
+  inset,
+  error,
+}: {
+  inset: boolean;
+  /** What next/dynamic hands over when the code failed to download. */
+  error?: Error | null;
+}) {
   return (
     <div className="@container">
       <div className={inset ? PANELS_WITH_INSET : undefined}>
@@ -17,7 +24,11 @@ export function MapPanelsPlaceholder({ inset }: { inset: boolean }) {
               &nbsp;
             </p>
           ) : null}
-          <ChartPlaceholder style={aspectOf(WORLD_SIZE)} label="Loading map…" />
+          <ChartPlaceholder
+            style={aspectOf(WORLD_SIZE)}
+            label="Loading map…"
+            error={error}
+          />
         </div>
         {inset ? (
           <div className="flex flex-col gap-1">
