@@ -9,13 +9,25 @@
 // The fixture lookup lives in lib/chat/pick-fixture.ts so tests can share it.
 
 import { fixtureEvents, pickFixture, sseFrame } from "@/lib/chat/pick-fixture";
+import { readCappedBody } from "@/lib/read-capped-body";
 import { ChatRequestSchema } from "@/lib/schemas/chat";
+
+// A question of the longest length with every character escaped is about 12 KB.
+const MAX_BODY_BYTES = 16 * 1024;
 
 // `export const runtime = "nodejs"` removed: Next 16 rejects it under
 // cacheComponents, and Node.js is already the default runtime.
 
 export async function POST(req: Request) {
-  const body: unknown = await req.json().catch(() => undefined);
+  const text = await readCappedBody(req, MAX_BODY_BYTES);
+  if (text === null)
+    return Response.json({ error: "Request too large" }, { status: 413 });
+  let body: unknown;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    body = undefined;
+  }
   const request = ChatRequestSchema.safeParse(body);
   if (!request.success) {
     return Response.json({ error: "Invalid request body" }, { status: 400 });
