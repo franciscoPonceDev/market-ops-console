@@ -48,6 +48,33 @@ describe("instrumentation-client", () => {
     );
   });
 
+  it.each([
+    "Minified React error #419; visit https://react.dev/errors/419 for the full message",
+    "The server could not finish this Suspense boundary, likely due to an error during server rendering.",
+  ])(
+    "ignores React handing a part of the page to the browser, and keeps it out of the console: %s",
+    (message) => {
+      const event = new ErrorEvent("error", {
+        error: new Error(message),
+        cancelable: true,
+      });
+      window.dispatchEvent(event);
+      expect(reportError).not.toHaveBeenCalled();
+      expect(event.defaultPrevented).toBe(true);
+    },
+  );
+
+  it("still reports that handoff when the server failed, which gives it a digest", () => {
+    const error = Object.assign(new Error("Minified React error #419;"), {
+      digest: "1234567",
+    });
+    window.dispatchEvent(new ErrorEvent("error", { error, cancelable: true }));
+    expect(reportError).toHaveBeenCalledExactlyOnceWith(
+      "Uncaught error",
+      error,
+    );
+  });
+
   it("ignores an event with no error object, like the browser's ResizeObserver notice", () => {
     window.dispatchEvent(
       new ErrorEvent("error", {

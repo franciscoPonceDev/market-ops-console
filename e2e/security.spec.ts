@@ -85,3 +85,31 @@ test("the policy blocks nothing the console does", async ({ page }) => {
 
   expect(problems).toEqual([]);
 });
+
+test("a late script from React is not reported as an error", async ({
+  page,
+}) => {
+  const problems: string[] = [];
+  page.on("pageerror", (error) => problems.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") problems.push(message.text());
+  });
+  page.on("request", (request) => {
+    if (request.url().includes("/api/errors")) problems.push("reported");
+  });
+  // React's own small runtime is the one that reads the `data-rxi` marks in the page. Its name is hashed.
+  let delayed = 0;
+  await page.route("**/_next/static/chunks/*.js", async (route) => {
+    const response = await route.fetch();
+    const body = await response.text();
+    if (body.includes("dataset.rxi")) {
+      delayed += 1;
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
+    await route.fulfill({ response, body });
+  });
+  await openDashboard(page);
+  await expect.poll(() => delayed).toBe(1);
+  await page.waitForTimeout(500);
+  expect(problems).toEqual([]);
+});
