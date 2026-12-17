@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   PolarAngleAxis,
   PolarGrid,
@@ -102,10 +102,25 @@ function Chart({ model }: { model: RadarModel }) {
   );
 }
 
-/** One KPI's real figures. Holds its own choice, so changing it doesn't redraw the chart. */
-function Figures({ model, quiet }: { model: RadarModel; quiet: boolean }) {
+/** One KPI's real figures. `shown` names what is compared and when. Holds its own choice, so changing it doesn't redraw the chart. */
+function Figures({ model, shown }: { model: RadarModel; shown: string }) {
   const [chosen, setChosen] = useState<AxisKey>("revenue");
   const axis = model.axes.find((a) => a.key === chosen) ?? model.axes[0];
+  const caption = axis
+    ? `${axis.label}: ${model.series
+        .map((row) => `${row.name} ${row.values[axis.key]?.text ?? "no data"}`)
+        .join(", ")}.`
+    : "";
+  const choice = `${axis?.key} ${shown}`;
+  const announcement = useRef<HTMLParagraphElement>(null);
+  const announced = useRef(choice);
+  // Say the figures when the reader's choice changes. When only the figures change, as on a live tick, empty it so old ones aren't left behind.
+  useEffect(() => {
+    if (announcement.current)
+      announcement.current.textContent =
+        announced.current === choice ? "" : caption;
+    announced.current = choice;
+  }, [choice, caption]);
   if (!axis) return null;
   return (
     <>
@@ -121,20 +136,16 @@ function Figures({ model, quiet }: { model: RadarModel; quiet: boolean }) {
         value={axis.key}
         onChange={setChosen}
       />
-      <p
-        data-testid="radar-caption"
-        aria-live={quiet ? "off" : "polite"}
-        aria-atomic="true"
-        className="text-small text-ink"
-      >
-        {axis.label}:{" "}
-        {model.series
-          .map(
-            (row) => `${row.name} ${row.values[axis.key]?.text ?? "no data"}`,
-          )
-          .join(", ")}
-        .
+      <p data-testid="radar-caption" className="text-small text-ink">
+        {caption}
       </p>
+      <p
+        ref={announcement}
+        data-testid="radar-announcement"
+        aria-live="polite"
+        aria-atomic="true"
+        className="sr-only"
+      />
     </>
   );
 }
@@ -147,7 +158,6 @@ export function CompareRadar({
   compare,
   hrefFor,
   onCompare,
-  quiet = false,
 }: {
   dataset: Dataset;
   node: Node;
@@ -155,8 +165,6 @@ export function CompareRadar({
   compare: { level: CompareLevel; ids: string[] };
   hrefFor: (node: Node) => string;
   onCompare: (ids: string[]) => void;
-  /** Stops the caption announcing itself, for when the figures change on their own. */
-  quiet?: boolean;
 }) {
   const { level, ids } = compare;
   const { productId } = node;
@@ -261,7 +269,10 @@ export function CompareRadar({
             {formatPeriod(dataset.meta.latestPeriod)}.
           </p>
         ) : null}
-        <Figures model={model} quiet={quiet} />
+        <Figures
+          model={model}
+          shown={[level, ...ids, period, productId].join(" ")}
+        />
         <TableDisclosure label="View comparison as table">
           {(tableId) => (
             <CompareRadarTable

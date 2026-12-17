@@ -179,10 +179,15 @@ describe("CompareRadar screen reader support", () => {
     ).toHaveAccessibleDescription("Pick 1 to 5.");
   });
 
-  it("announces the figures when they change", () => {
-    setup();
-    expect(caption()).toHaveAttribute("aria-live", "polite");
-    expect(caption()).toHaveAttribute("aria-atomic", "true");
+  it("announces the figures when the reader chooses another KPI, and nothing before that", async () => {
+    const { user } = setup();
+    const announcement = screen.getByTestId("radar-announcement");
+    expect(announcement).toHaveAttribute("aria-live", "polite");
+    expect(announcement).toHaveAttribute("aria-atomic", "true");
+    expect(announcement).toBeEmptyDOMElement();
+    expect(caption()).not.toHaveAttribute("aria-live");
+    await user.click(screen.getByRole("radio", { name: "Share" }));
+    expect(announcement).toHaveTextContent("Share: Germany 8.9%");
   });
 
   it("says what the bracketed numbers in the table are", async () => {

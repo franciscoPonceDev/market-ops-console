@@ -247,14 +247,33 @@ describe("Live mode", () => {
     release();
   });
 
-  it("keeps the radar caption quiet while figures poll, and lets it speak again when paused", async () => {
-    const { user } = setup();
-    const caption = () => screen.getByTestId("radar-caption");
-    expect(caption()).toHaveAttribute("aria-live", "polite");
+  it("announces the radar's figures for the reader's choices only, not for ticks or Turn off", async () => {
+    const { api, user } = setup();
+    const caption = () => screen.getByTestId("radar-caption").textContent;
+    const announcement = screen.getByTestId("radar-announcement");
+    const published = caption();
     await user.click(button("Go live"));
-    expect(caption()).toHaveAttribute("aria-live", "off");
-    await user.click(button("Pause"));
-    expect(caption()).toHaveAttribute("aria-live", "polite");
+    await waitFor(() => expect(caption()).not.toBe(published));
+    expect(announcement).toBeEmptyDOMElement();
+
+    await user.click(
+      within(screen.getByRole("group", { name: "Show figures for" })).getByRole(
+        "radio",
+        { name: "Vs forecast" },
+      ),
+    );
+    expect(announcement).toHaveTextContent(caption() ?? "");
+    expect(announcement).toHaveTextContent(/^Vs forecast: /);
+
+    // Old figures don't stay behind for a screen reader to find, and emptying it says nothing.
+    const chosen = caption();
+    api.answer({ body: scaled(2, 1.1) });
+    await wait(LIVE_INTERVAL_MS);
+    expect(caption()).not.toBe(chosen);
+    expect(announcement).toBeEmptyDOMElement();
+
+    await user.click(button("Turn off live"));
+    expect(announcement).toBeEmptyDOMElement();
   });
 
   it("brings back the published figures on Turn off live, focuses Go live, and starts again at tick 1", async () => {

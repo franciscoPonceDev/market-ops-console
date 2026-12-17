@@ -101,7 +101,6 @@ function DashboardView({ dataset: published }: { dataset: Dataset }) {
       compare={compared}
       hrefFor={hrefFor}
       onCompare={(ids) => void setParams({ compare: ids })}
-      quiet={live.state === "live"}
     />
   );
   const title = `${nodeName(dataset, view.node)}, ${formatPeriod(view.period)}`;
