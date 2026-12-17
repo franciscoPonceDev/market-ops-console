@@ -25,4 +25,21 @@ describe("ErrorBoundary reporting", () => {
     expect(reportError).toHaveBeenCalledOnce();
     expect(reportError).toHaveBeenCalledWith("Card failed: Alerts", broken);
   });
+
+  it("names a part without a title by its message", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const error = new Error("broken search");
+    function BrokenSearch(): never {
+      throw error;
+    }
+    render(
+      <ErrorBoundary variant="inline" message="Search isn't available.">
+        <BrokenSearch />
+      </ErrorBoundary>,
+    );
+    expect(reportError).toHaveBeenCalledWith(
+      "Card failed: Search isn't available.",
+      error,
+    );
+  });
 });

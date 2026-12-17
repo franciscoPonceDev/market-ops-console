@@ -48,10 +48,12 @@ function Message({
 }) {
   // Code that failed to download stays failed in React.lazy, so it needs a new page, not another try.
   const lost = isChunkLoadError(info.error);
+  // Parts without a title are told apart by what they say.
+  const name = title ?? message;
   // Once per failure: an effect keyed on the error, so a redraw of the message says nothing more.
   useEffect(() => {
-    reportError(title ? `Card failed: ${title}` : "Card failed", info.error);
-  }, [title, info.error]);
+    reportError(`Card failed: ${name}`, info.error);
+  }, [name, info.error]);
   const button = useRef<HTMLButtonElement>(null);
   // It failed again after Try again: the button that was pressed is gone, so the new one takes focus.
   useEffect(() => {
