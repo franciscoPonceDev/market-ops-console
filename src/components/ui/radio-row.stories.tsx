@@ -63,6 +63,48 @@ export const Wrapping = meta.story({
   ),
 });
 
+/** Selected and disabled keeps its fill and border, muted. */
+export const DisabledSelected = meta.story({
+  render: () => (
+    <div className="flex flex-col gap-2">
+      <RadioRow
+        legend="Period"
+        legendVisible
+        name="a"
+        options={OPTIONS}
+        value="month"
+        disabled
+      />
+      <RadioRow
+        legend="Period"
+        legendVisible
+        name="b"
+        options={OPTIONS}
+        value="week"
+        disabled
+      />
+    </div>
+  ),
+});
+
+/** On the petrol header, in both themes. */
+export const OnHeader = meta.story({
+  render: () => (
+    <div className="chrome bg-chrome p-4">
+      <ControlledRow legendVisible />
+    </div>
+  ),
+});
+
+export const OnHeaderDark = meta.story({
+  render: () => (
+    <div className="chrome bg-chrome p-4">
+      <ControlledRow legendVisible />
+    </div>
+  ),
+  globals: { theme: "dark" },
+});
+
 export const Dark = meta.story({
   render: () => <ControlledRow legendVisible />,
   globals: { theme: "dark" },
