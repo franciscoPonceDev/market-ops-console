@@ -7,27 +7,22 @@ export function LiveBar({
   state,
   latestPeriod,
   message,
-  onStart,
+  onGoLive,
   onPause,
-  onResume,
   onTurnOff,
 }: {
   state: LiveState;
   latestPeriod: string;
   message: string;
-  onStart: () => void;
+  onGoLive: () => void;
   onPause: () => void;
-  onResume: () => void;
   onTurnOff: () => void;
 }) {
   const first = useRef<HTMLButtonElement>(null);
   const month = formatPeriod(latestPeriod);
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <Button
-        ref={first}
-        onClick={{ off: onStart, live: onPause, paused: onResume }[state]}
-      >
+      <Button ref={first} onClick={state === "live" ? onPause : onGoLive}>
         {state === "off" ? "Go live" : state === "live" ? "Pause" : "Resume"}
       </Button>
       {state !== "off" ? (

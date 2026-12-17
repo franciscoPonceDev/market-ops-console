@@ -148,9 +148,8 @@ function DashboardView({ dataset: published }: { dataset: Dataset }) {
         state={live.state}
         message={announcement}
         latestPeriod={published.meta.latestPeriod}
-        onStart={live.start}
+        onGoLive={live.goLive}
         onPause={live.pause}
-        onResume={live.resume}
         onTurnOff={live.turnOff}
       />
       {ignored.length > 0 ? (
