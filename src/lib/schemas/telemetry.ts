@@ -1,3 +1,4 @@
+import "@/lib/zod-without-eval";
 import { z } from "zod";
 
 // What a report may hold. The browser cuts to these before sending, so a refusal means something else sent it.

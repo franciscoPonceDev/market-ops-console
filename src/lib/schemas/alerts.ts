@@ -1,3 +1,4 @@
+import "@/lib/zod-without-eval";
 import { z } from "zod";
 import { roundPoints } from "@/lib/format";
 import type { Dataset } from "@/lib/schemas/dataset";

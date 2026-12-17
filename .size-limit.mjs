@@ -34,13 +34,13 @@ const limits = [
     name: "First load (the scripts the page loads)",
     path: firstLoadScripts(),
     gzip: true,
-    limit: "270 kB",
+    limit: "282 kB",
   },
   {
     name: "All JavaScript (every file in .next/static)",
     path: ".next/static/**/*.js",
     gzip: true,
-    limit: "708 kB",
+    limit: "720 kB",
   },
 ];
 

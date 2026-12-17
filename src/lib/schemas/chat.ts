@@ -1,3 +1,4 @@
+import "@/lib/zod-without-eval";
 import { z } from "zod";
 
 // No import from ./dataset: the client uses these schemas to read the stream.
