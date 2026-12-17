@@ -7,6 +7,7 @@ import { InPlaceLink } from "@/components/ui/in-place-link";
 import { TEXT_LINK } from "@/components/ui/text-link";
 import { breaches, RULE_METRIC_LABELS, type Breach } from "@/lib/alerts";
 import { formatPercent, formatSignedPercent } from "@/lib/format";
+import type { AlertRule } from "@/lib/schemas/alerts";
 import type { Dataset } from "@/lib/schemas/dataset";
 import { marketsFor, type Node } from "@/lib/selectors";
 import { AlertFlag } from "./alert-flag";
@@ -42,6 +43,35 @@ export function AlertPanel({
   // Retry and Dismiss disappear when pressed, so focus moves to something that stays.
   const bodyRef = useRef<HTMLDivElement>(null);
   const editRef = useRef<HTMLButtonElement>(null);
+  // Saves never overlap: a submit during a save waits, and only the newest waiting one is sent.
+  type Submit = { rules: AlertRule[]; fail: boolean };
+  const waiting = useRef<Submit | null>(null);
+  const newest = useRef<string | null>(null);
+  const [isWaiting, setIsWaiting] = useState(false);
+
+  const run = (next: Submit) =>
+    save.mutate(next, {
+      onSettled: () => {
+        const following = waiting.current;
+        waiting.current = null;
+        if (following) run(following);
+        else {
+          newest.current = null;
+          setIsWaiting(false);
+        }
+      },
+    });
+
+  const submit = (next: Submit) => {
+    const key = JSON.stringify(next);
+    // The same rules again, as with a double click, change nothing.
+    if (key === newest.current) return;
+    newest.current = key;
+    if (save.isPending || waiting.current) {
+      waiting.current = next;
+      setIsWaiting(true);
+    } else run(next);
+  };
 
   const content = () => {
     if (!rules)
@@ -127,15 +157,15 @@ export function AlertPanel({
                 <AlertForm
                   dataset={dataset}
                   saved={rules}
-                  saving={save.isPending}
-                  onSave={(next, fail) => save.mutate({ rules: next, fail })}
+                  saving={save.isPending || isWaiting}
+                  onSave={(next, fail) => submit({ rules: next, fail })}
                 />
               </div>
             )}
           </>
         ) : null}
         <SaveMessage
-          status={save.status}
+          status={isWaiting ? "pending" : save.status}
           onDismiss={() => {
             editRef.current?.focus();
             save.reset();

@@ -141,9 +141,7 @@ export function AlertForm({
   return (
     <form
       noValidate
-      onSubmit={handleSubmit(({ rules }) => {
-        if (!saving) onSave(rules, fail);
-      })}
+      onSubmit={handleSubmit(({ rules }) => onSave(rules, fail))}
       className="flex w-full flex-col items-start gap-3"
     >
       {count > 0 ? (
