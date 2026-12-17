@@ -110,10 +110,7 @@ Everything below is wired up in this repo.
 
 [`ci.yml`](.github/workflows/ci.yml) runs on pull requests and on `main`: typecheck, lint, format check, unit tests, story tests, Storybook build, production build, bundle budget, then Playwright with axe. Vercel deploys previews and `main`.
 
-**TODO**
-
-- What would you add before real users (alerting, rate limits, auth, real API)?
-- Which budget or signal would you watch first, and why?
+Before real users I'd want a real API, sign-in, rate limits on the two logging routes, and alerts when errors spike, since right now they only end up in a log. The number I'd watch first is mobile load time. Desktop is fine, but phones are where it's weakest, and new features will keep pushing the bundle up.
 
 ### Lighthouse
 
@@ -154,14 +151,17 @@ The table is from the Vercel preview of `5fce79f`, one run each, 17 December 202
 - "Can't answer from this data" and errors have their own states.
 - Each question shows the view it was asked from.
 
-**TODO, why for each row:**
+I picked Next.js because it's the one I'd put in production, and Vercel hosting comes almost for free. Cache Components stayed on because reading the URL needs a Suspense boundary either way, so I'd rather have the prerendered page too.
 
-- Framework: why Next.js, and why keep Cache Components on?
-- Tokens: why hand-written primitives over a component library?
-- Streaming: why not the AI SDK?
-- Trust: what were you protecting the reader from? Why is confidence a visible line, not a tooltip?
-- Data viz: why mix Recharts with hand-made SVG and HTML?
-- State, URL, forms: what did you weigh?
+I wrote the primitives by hand because I only needed a few, and a component library would've brought its own look. People come here to read and compare numbers, so I went for one readable typeface, one accent, and colour only where it means something.
+
+The AI SDK felt like too much for a faked backend. The contract is a handful of events, so a small parser and a hook do the job, and I control what happens on stop, silence and retry.
+
+Trust was about not letting someone act on a sentence that only sounds right. That's why AI text has its own look, citations show the real figures from the dataset, and confidence is a visible line. Nobody hovers a tooltip before making a decision.
+
+No single chart library did everything well. Recharts is fine for lines and the radar, but the map and heat map needed arrow keys and marks I could control, so those are my own SVG and HTML.
+
+The URL holds the selection because a shared link has to open the same view, and a second store would only drift from it. TanStack Query is there just for what really changes, alerts and live figures. React Hook Form with Zod lets the form and the API share the same rules.
 
 ## Accessibility
 
@@ -178,11 +178,9 @@ Target: WCAG 2.1 AA.
 
 **Not done**
 
-- No manual screen-reader (NVDA) or keyboard-only pass yet, so nothing here is verified with a real screen reader. To check first: two chat deletes in a row, the arrow-key hints on the figures table and revenue chart, the chat notices.
+- No manual screen-reader (NVDA) or keyboard-only pass yet, so nothing here is verified with a real screen reader.
 
-**TODO**
-
-- What would you add next, and in what order?
+First I'd do a proper pass with a real screen reader, starting with the chat and the map, since automated checks can't tell you if something makes sense out loud. I ran out of time for it. After that I'd try it with people who use one every day.
 
 ## Testing
 
@@ -200,9 +198,7 @@ Coverage from unit and integration tests only, excluding tests, stories, mocks a
 - Logic and components were written test-first; styling and stories were exempt.
 - **Skipped:** browsers other than Chromium, visual regression, real screen readers, load testing.
 
-**TODO**
-
-- Why were those skips acceptable?
+I put the time into behaviour, since a wrong number or a lost answer hurts more than a pixel out of place. Chromium covers most people but not Safari, so that's the first gap I'd close. Load testing a mock wouldn't have told me much.
 
 ## Key technical decisions
 
@@ -222,9 +218,7 @@ What I aimed for:
 > A shared link should reopen the same view, and everything has to work with a keyboard.
 > I'd rather finish fewer things properly than rush a lot of them.
 
-**TODO**
-
-- Which of the above was the hardest call, and what did you give up?
+The hardest call was actually the security policy. Blocking every inline script means running on React's experimental build, which I wouldn't do lightly. I took it because this app shows model output, and if it ever causes trouble I can loosen the policy and go back to the stable one.
 
 ## Engineering standards
 
@@ -237,9 +231,7 @@ What I aimed for:
 - One lint warning stays: `useVirtualizer` can't be memoised by the compiler.
 - The Top risks test was written alongside its component, so it was never seen failing (Phase 7).
 
-**TODO**
-
-- Anything else you skipped on purpose (code review by another person, visual regression)? Why?
+Nobody else reviewed the code, so every review ran in a fresh session that hadn't seen it being written. It's not the same as a colleague, but it caught a lot. I also skipped visual regression tests and looked at screenshots instead, because the look was still changing.
 
 ## How I used AI tools
 
@@ -269,20 +261,19 @@ Built with Claude Code.
 | 10    | Sentry could have received a chat question                                                                         | Review                   |
 | 11    | Fixes introduced five new problems; a selected option vanished in high contrast                                    | Reading diffs, a browser |
 
-**TODO**
+I kept it repeatable by doing every phase the same way: plan, agree on the behaviours, test first, review in a fresh session, then check it cold. The rules live in the repo, and the ones that really matter are hooks or CI, because AI can forget an instruction but it can't skip a failing check.
 
-- Your do's and don'ts.
-- How do you keep it repeatable and hold the code to your standard?
-- What did you decide yourself that AI suggested differently?
+My main do is to give it a way to prove its work, and then look at the screen anyway. My main don'ts are letting it edit a test to make it pass, trusting a review finding without checking it, or letting the session that wrote the code be the one that approves it.
+
+I didn't take every suggestion either. AI's first fix for the radar was a runtime error, and it ended up as a type that won't let you mix them. I also cut the scatter chart and kept all five stretch goals after nearly trimming too hard.
 
 ## Where LLM output is fine vs where I wrote it myself
 
-**TODO**
+AI typed most of the code, the tests and the stories, and I'm fine with that because they can be checked. It was also the pen for this README. What I kept for myself is the judgment: what to build, what to cut, how the assistant earns trust, how it should look, and when something is done.
 
-- Where was generated output fine after tests and review (which code, stories, this skeleton)?
-- What did you write or decide yourself, and why those parts?
-- Where would you not trust it at all?
-- In the product: when is a generated answer fine, and when must the reader see the source figure?
+I wouldn't trust it to say its own work is finished, or to decide what a number means. Spain is the good example, off track while beating its forecast, and a confident guess would've got that wrong.
+
+The product follows the same idea. A generated answer is fine for a summary or a place to start looking, but before anyone acts on a figure they should see the real one, so it's always right there under the answer.
 
 ## What I'd do with more time
 
@@ -303,9 +294,7 @@ Built with Claude Code.
 - Live mode: only the latest month's revenue and units move; portfolio revenue barely changes.
 - An error first seen offline may not be reported again.
 
-**TODO**
-
-- Pick your top three and say why.
+My top three would be the screen reader pass, because it's the biggest thing I haven't verified, then the locale switcher, since this is for people in many markets and the formatting is already there. Third is showing alert flags on the heat map and the analyst table, because an alert should follow you wherever you're looking.
 
 ## Screenshots
 
