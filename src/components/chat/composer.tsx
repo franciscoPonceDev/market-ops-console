@@ -50,11 +50,12 @@ export function Composer({
       </label>
       <input
         id="chat-input"
+        placeholder="Ask about the portfolio"
         type="text"
         aria-describedby={describedBy}
         value={text}
         onChange={(event) => setText(event.target.value)}
-        className="min-h-8 min-w-0 flex-1 rounded-control border border-control bg-surface px-3 text-body text-ink"
+        className="min-h-8 min-w-0 flex-1 rounded-control border border-control bg-surface px-3 text-body text-ink placeholder:text-muted"
       />
       {/* Not a submit button: Enter in the input must never press Stop. */}
       <Button
