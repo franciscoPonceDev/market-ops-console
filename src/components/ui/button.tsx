@@ -8,15 +8,16 @@ const buttonVariants = cva(
     variants: {
       variant: {
         primary:
-          "bg-accent font-medium text-on-accent disabled:bg-sunken aria-disabled:bg-sunken",
+          "bg-accent font-medium text-on-accent enabled:not-aria-disabled:hover:bg-accent-hover disabled:bg-sunken aria-disabled:bg-sunken",
         secondary:
-          "border border-control bg-surface font-medium text-ink disabled:bg-sunken aria-disabled:bg-sunken",
+          "border border-control bg-surface font-medium text-ink enabled:not-aria-disabled:hover:border-ink enabled:not-aria-disabled:hover:bg-hover disabled:bg-sunken aria-disabled:bg-sunken",
         // A lighter border and regular weight, for a stack of choices such as suggested questions.
         quiet:
-          "border border-line bg-surface font-normal text-ink hover:bg-sunken disabled:bg-sunken aria-disabled:bg-sunken",
-        ghost: "font-medium text-ink hover:bg-sunken",
+          "border border-line bg-surface font-normal text-ink enabled:not-aria-disabled:hover:bg-hover disabled:bg-sunken aria-disabled:bg-sunken",
+        ghost: "font-medium text-ink enabled:not-aria-disabled:hover:bg-hover",
         // Quieter than ghost, for an action that should not look like a main one.
-        subtle: "font-normal text-muted hover:bg-sunken",
+        subtle:
+          "font-normal text-muted enabled:not-aria-disabled:hover:bg-hover",
       },
     },
     defaultVariants: { variant: "secondary" },

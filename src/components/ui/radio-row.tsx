@@ -73,5 +73,5 @@ function segmentLook(selected: boolean, disabled: boolean | undefined): string {
       : "cursor-not-allowed border-line text-muted forced-colors:border-[GrayText] forced-colors:text-[GrayText]";
   return selected
     ? "cursor-pointer border-segment-border bg-segment font-medium text-on-segment forced-colors:border-[Highlight] forced-colors:bg-[Highlight] forced-colors:text-[HighlightText]"
-    : "cursor-pointer border-line text-ink hover:bg-sunken";
+    : "cursor-pointer border-line text-ink hover:bg-hover";
 }

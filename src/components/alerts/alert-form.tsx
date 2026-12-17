@@ -270,7 +270,7 @@ export function AlertForm({
       >
         Add rule
       </Button>
-      <label className="flex min-h-6 items-center gap-2 text-body text-ink">
+      <label className="-mx-1 flex min-h-6 cursor-pointer items-center gap-2 rounded-control px-1 text-body text-ink transition-colors hover:bg-hover">
         <input
           type="checkbox"
           checked={fail}
