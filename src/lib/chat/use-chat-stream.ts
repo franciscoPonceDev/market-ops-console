@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useReducer, useRef } from "react";
+import { reportError } from "@/lib/report-error";
 import type { ChatEvent, DoneEvent, ViewContext } from "@/lib/schemas/chat";
 import { parseSSE } from "./parse-sse";
 
@@ -116,6 +117,12 @@ async function* answerTo(
       signal: AbortSignal.any([signal, idle.signal]),
     });
     message = FAILED;
+    // What is reported never holds the question.
+    if (!response.ok || !response.body)
+      reportError(
+        "Chat answer rejected",
+        new Error(response.ok ? "No body" : `HTTP ${response.status}`),
+      );
     if (response.ok && response.body) {
       message = CUT_SHORT;
       restart();
@@ -124,12 +131,21 @@ async function* answerTo(
         yield event;
         if (event.type !== "token") return;
       }
+      reportError(
+        "Chat answer cut short",
+        new Error("The stream ended before the final event"),
+      );
     }
   } catch (error) {
     // Network failure, malformed event, silence or an abort. All end in the event below,
     // which a stopped turn ignores.
-    if (idle.signal.aborted) message = STALLED;
-    else if (!signal.aborted) console.error("Chat answer failed", error);
+    if (idle.signal.aborted) {
+      message = STALLED;
+      reportError(
+        "Chat answer stalled",
+        new Error(`No event for ${idleMs} ms`),
+      );
+    } else if (!signal.aborted) reportError("Chat answer failed", error);
   } finally {
     clearTimeout(timer);
   }
