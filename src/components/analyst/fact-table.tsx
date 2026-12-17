@@ -169,7 +169,8 @@ export function FactTable({
           // A scroll box needs a way in for the keyboard.
           // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
           tabIndex={0}
-          className="relative isolate h-96 scroll-pt-11 overflow-auto rounded-control border border-line"
+          // Square at the top: rounded corners there let a line of the scrolled rows show above the sticky header.
+          className="relative isolate h-96 scroll-pt-11 overflow-auto rounded-b-control border border-line"
         >
           <div className="w-max min-w-full">
             <table
@@ -198,7 +199,7 @@ export function FactTable({
                           className={cn(
                             TIGHT_HEAD,
                             meta?.width,
-                            "sticky -top-px z-10 shadow-[0_-0.25rem_0_0_var(--surface)] border-t border-b border-t-surface border-b-line bg-surface whitespace-nowrap",
+                            "sticky -top-px z-10 border-t border-b border-t-surface border-b-line bg-surface whitespace-nowrap",
                             meta?.align === "right"
                               ? "text-right"
                               : "text-left",
