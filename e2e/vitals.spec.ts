@@ -13,13 +13,16 @@ test("a visit sends web vitals, which the server accepts", async ({ page }) => {
       return original(url, data);
     };
   });
-  const accepted = page.waitForResponse((response) =>
-    response.url().endsWith("/api/vitals"),
-  );
+  const answers: number[] = [];
+  page.on("response", (response) => {
+    if (response.url().endsWith("/api/vitals")) answers.push(response.status());
+  });
 
   // The query must stay out of what is sent.
   await openDashboard(page, "/?mode=analyst");
-  // CLS, LCP and INP are only final once the page is hidden.
+  // LCP is final at the first real key press, which a script can't fake.
+  await page.keyboard.press("Shift");
+  // CLS and INP are only final once the page is hidden.
   await page.evaluate(() => {
     Object.defineProperty(document, "visibilityState", {
       configurable: true,
@@ -28,18 +31,25 @@ test("a visit sends web vitals, which the server accepts", async ({ page }) => {
     document.dispatchEvent(new Event("visibilitychange"));
   });
 
-  expect((await accepted).status()).toBe(204);
-  const vitals = () =>
-    page.evaluate(() =>
-      (Reflect.get(window, "sentBeacons") as string[]).filter((entry) =>
-        entry.startsWith("/api/vitals "),
-      ),
+  const vitals = async () => {
+    const sent = await page.evaluate(
+      () => Reflect.get(window, "sentBeacons") as string[],
     );
-  await expect.poll(async () => (await vitals()).length).toBeGreaterThan(0);
-  for (const entry of await vitals()) {
-    const metric = JSON.parse(entry.slice("/api/vitals ".length)) as {
-      path: string;
-    };
-    expect(metric.path).toBe("/");
-  }
+    return sent
+      .filter((entry) => entry.startsWith("/api/vitals "))
+      .map(
+        (entry) =>
+          JSON.parse(entry.slice("/api/vitals ".length)) as {
+            name: string;
+            path: string;
+          },
+      );
+  };
+  await expect
+    .poll(async () => (await vitals()).map(({ name }) => name))
+    .toEqual(expect.arrayContaining(["CLS", "FCP", "LCP", "TTFB"]));
+  const sent = await vitals();
+  await expect.poll(() => answers.length).toBeGreaterThanOrEqual(sent.length);
+  expect(new Set(answers)).toEqual(new Set([204]));
+  expect(new Set(sent.map(({ path }) => path))).toEqual(new Set(["/"]));
 });

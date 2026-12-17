@@ -108,8 +108,23 @@ test("a late script from React is not reported as an error", async ({
     }
     await route.fulfill({ response, body });
   });
+  // Without the error itself this test would prove nothing.
+  await page.addInitScript(() => {
+    const handoffs: boolean[] = [];
+    Object.assign(window, { handoffs });
+    window.addEventListener("error", (event) => {
+      if (/React error #419|this Suspense boundary/.test(event.message))
+        // After the app's own listener.
+        setTimeout(() => handoffs.push(event.defaultPrevented));
+    });
+  });
   await openDashboard(page);
   await expect.poll(() => delayed).toBe(1);
   await page.waitForTimeout(500);
+  const handoffs = await page.evaluate(
+    () => Reflect.get(window, "handoffs") as boolean[],
+  );
+  expect(handoffs).toContain(true);
+  expect(handoffs).not.toContain(false);
   expect(problems).toEqual([]);
 });
