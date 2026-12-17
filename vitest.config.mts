@@ -8,6 +8,8 @@ export default defineConfig({
   plugins: [react()],
   resolve: { tsconfigPaths: true },
   test: {
+    // With every core busy, code that loads on demand can take longer than the tests wait. CI has few cores and keeps the default.
+    maxWorkers: process.env.CI ? undefined : "50%",
     projects: [
       {
         extends: true,
