@@ -136,7 +136,7 @@ export function HealthHeader({
         </div>
       </ErrorBoundary>
       {risks}
-      <ErrorBoundary title="Revenue chart" titleId="revenue-chart-error">
+      <ErrorBoundary title="Revenue chart">
         <div className="rounded-card border border-line bg-surface px-(--card-inset) py-4">
           <RevenueChart
             label={`Revenue, ${nodeName(dataset, node)}`}
@@ -147,7 +147,7 @@ export function HealthHeader({
           />
         </div>
       </ErrorBoundary>
-      <ErrorBoundary title="Top movers" titleId="top-movers-error">
+      <ErrorBoundary title="Top movers">
         <TopMovers
           dataset={dataset}
           node={node}

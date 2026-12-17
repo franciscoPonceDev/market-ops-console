@@ -101,7 +101,7 @@ function DashboardView({ dataset: published }: { dataset: Dataset }) {
   const compared = resolveCompare(dataset, view.node, compare);
   const ignored = [...view.ignored, ...compared.ignored];
   const radar = (
-    <ErrorBoundary title="Compare" titleId="compare-radar-error">
+    <ErrorBoundary title="Compare">
       <CompareRadar
         dataset={dataset}
         node={view.node}
@@ -176,7 +176,7 @@ function DashboardView({ dataset: published }: { dataset: Dataset }) {
           tintKey={live.state === "off" ? undefined : live.tick}
           risks={
             mode === "executive" && !marketId ? (
-              <ErrorBoundary title="Top risks" titleId="top-risks-error">
+              <ErrorBoundary title="Top risks">
                 <TopRisks
                   dataset={dataset}
                   node={view.node}
@@ -187,7 +187,7 @@ function DashboardView({ dataset: published }: { dataset: Dataset }) {
             ) : undefined
           }
         />
-        <ErrorBoundary title="Alerts" titleId="alerts-error">
+        <ErrorBoundary title="Alerts">
           <AlertPanel
             dataset={dataset}
             node={view.node}
@@ -202,7 +202,7 @@ function DashboardView({ dataset: published }: { dataset: Dataset }) {
               period={view.period}
               productId={productId}
             />
-            <ErrorBoundary title="Products" titleId="products-error">
+            <ErrorBoundary title="Products">
               <ProductsTable
                 dataset={dataset}
                 marketId={marketId}
@@ -215,7 +215,7 @@ function DashboardView({ dataset: published }: { dataset: Dataset }) {
           </>
         ) : (
           <>
-            <ErrorBoundary title="Markets map" titleId="market-map-error">
+            <ErrorBoundary title="Markets map">
               <MarketMap
                 dataset={dataset}
                 node={view.node}
@@ -226,7 +226,7 @@ function DashboardView({ dataset: published }: { dataset: Dataset }) {
                 onSelectKpi={(next) => void setParams({ kpi: next })}
               />
             </ErrorBoundary>
-            <ErrorBoundary title="Heat map" titleId="heat-map-error">
+            <ErrorBoundary title="Heat map">
               <HeatMap
                 dataset={dataset}
                 node={view.node}
@@ -237,7 +237,7 @@ function DashboardView({ dataset: published }: { dataset: Dataset }) {
               />
             </ErrorBoundary>
             {radar}
-            <ErrorBoundary title="Regions" titleId="regions-error">
+            <ErrorBoundary title="Regions">
               <MarketsOverview
                 dataset={dataset}
                 period={view.period}
@@ -249,7 +249,7 @@ function DashboardView({ dataset: published }: { dataset: Dataset }) {
           </>
         )}
         {mode === "analyst" ? (
-          <ErrorBoundary title="Figures by month" titleId="fact-table-error">
+          <ErrorBoundary title="Figures by month">
             <FactTable
               dataset={dataset}
               node={view.node}

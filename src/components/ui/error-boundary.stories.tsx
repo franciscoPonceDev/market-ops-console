@@ -22,7 +22,7 @@ const meta = preview.meta({
 /** A card with a title keeps it above the message. */
 export const Card = meta.story({
   render: () => (
-    <ErrorBoundary title="Heat map" titleId="heat-map-error">
+    <ErrorBoundary title="Heat map">
       <Broken />
     </ErrorBoundary>
   ),
@@ -51,7 +51,7 @@ export const NoTitle = meta.story({
 /** Code that failed to download needs a new page. */
 export const ReloadPage = meta.story({
   render: () => (
-    <ErrorBoundary title="Figures by month" titleId="figures-error">
+    <ErrorBoundary title="Figures by month">
       <Lost />
     </ErrorBoundary>
   ),
@@ -72,7 +72,7 @@ export const Inline = meta.story({
 
 export const Dark = meta.story({
   render: () => (
-    <ErrorBoundary title="Heat map" titleId="heat-map-error-dark">
+    <ErrorBoundary title="Heat map">
       <Broken />
     </ErrorBoundary>
   ),

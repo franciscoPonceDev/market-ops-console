@@ -19,7 +19,7 @@ describe("ErrorBoundary", () => {
     quiet();
     render(
       <div>
-        <ErrorBoundary title="Alerts" titleId="alerts-error">
+        <ErrorBoundary title="Alerts">
           <Fragile state={{ broken: true }} />
         </ErrorBoundary>
         <p>Neighbour</p>
@@ -38,7 +38,7 @@ describe("ErrorBoundary", () => {
   it("keeps the card's title", () => {
     quiet();
     render(
-      <ErrorBoundary title="Alerts" titleId="alerts-error">
+      <ErrorBoundary title="Alerts">
         <Fragile state={{ broken: true }} />
       </ErrorBoundary>,
     );
@@ -49,7 +49,7 @@ describe("ErrorBoundary", () => {
     quiet();
     const state = { broken: true };
     render(
-      <ErrorBoundary title="Alerts" titleId="alerts-error">
+      <ErrorBoundary title="Alerts">
         <section>
           <h3>Alerts</h3>
           <Fragile state={state} />
@@ -67,7 +67,7 @@ describe("ErrorBoundary", () => {
   it("keeps focus on Try again when it fails again", async () => {
     quiet();
     render(
-      <ErrorBoundary title="Alerts" titleId="alerts-error">
+      <ErrorBoundary title="Alerts">
         <Fragile state={{ broken: true }} />
       </ErrorBoundary>,
     );
@@ -84,11 +84,7 @@ describe("ErrorBoundary", () => {
       throw error;
     }
     render(
-      <ErrorBoundary
-        title="Figures by month"
-        titleId="f-error"
-        onReload={reload}
-      >
+      <ErrorBoundary title="Figures by month" onReload={reload}>
         <Lost />
       </ErrorBoundary>,
     );
@@ -126,7 +122,7 @@ describe("ErrorBoundary message", () => {
 describe("ErrorBoundary when the view changes", () => {
   const page = (view: string, state: { broken: boolean }) => (
     <ErrorResetKey value={view}>
-      <ErrorBoundary title="Alerts" titleId="alerts-error">
+      <ErrorBoundary title="Alerts">
         <Fragile state={state} />
       </ErrorBoundary>
     </ErrorResetKey>

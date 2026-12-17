@@ -6,6 +6,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useId,
   useRef,
   useState,
   type ReactNode,
@@ -23,7 +24,6 @@ type Pending = { error: unknown } | null;
 type Props = {
   /** The card's title, kept above the message where it has one. */
   title?: string;
-  titleId?: string;
   /** "inline" is a single line, for the header. */
   variant?: "card" | "inline";
   /** What to say. Defaults to the card wording. */
@@ -82,15 +82,27 @@ function Message({
 
 const CARD_MESSAGE = "Couldn't show this card.";
 
+function TitledCard({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <Card title={title} titleId={useId()} level={3}>
+      {children}
+    </Card>
+  );
+}
+
 const Catch = catchError(
-  ({ title, titleId, variant = "card", ...rest }: Props, info: ErrorInfo) => {
+  ({ title, variant = "card", ...rest }: Props, info: ErrorInfo) => {
     const line = <Message info={info} {...rest} />;
     if (variant === "inline") return line;
     const body = <div className="px-(--card-inset) py-3">{line}</div>;
-    return title && titleId ? (
-      <Card title={title} titleId={titleId} level={3}>
-        {body}
-      </Card>
+    return title ? (
+      <TitledCard title={title}>{body}</TitledCard>
     ) : (
       <div className="rounded-card border border-line bg-surface">{body}</div>
     );
