@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { type Anomaly } from "@/lib/anomalies";
 import { formatPeriod, revenueFormatFor } from "@/lib/format";
+import { useAtClick } from "@/lib/latest-params";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { WhenNear } from "@/components/ui/when-near";
 import { ChartPlaceholder } from "./chart-placeholder";
@@ -59,10 +60,11 @@ export function RevenueChart({
   selected: string;
   onSelect: (period: string) => void;
 }) {
+  const atClick = useAtClick();
   const current = points.find((point) => point.period === selected);
   // Choosing the selected month again would only repeat the URL.
   const select = (period: string) => {
-    if (period !== selected) onSelect(period);
+    if (period !== atClick.period(selected)) onSelect(period);
   };
   const format = revenueFormatFor(
     points.flatMap((p) => [p.actual, p.forecast, p.priorYear]),

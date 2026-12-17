@@ -1,7 +1,8 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Suspense } from "react";
 import { withNuqsTestingAdapter } from "nuqs/adapters/testing";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { dataset } from "@/components/chat/chat-test-utils";
 import { mapModel } from "@/components/charts/map-model";
 import { resolveView } from "@/lib/resolve-view";
@@ -21,7 +22,13 @@ vi.mock("@/components/charts/map-model", async (importOriginal) => {
 
 /** Stands for the header, which follows the URL too. */
 function Header() {
-  return <p data-testid="header">{useViewParams()[0].heat}</p>;
+  const [{ heat, period }] = useViewParams();
+  return (
+    <>
+      <p data-testid="header">{heat}</p>
+      <p data-testid="period">{period}</p>
+    </>
+  );
 }
 
 const yoy = () =>
@@ -114,5 +121,77 @@ describe("Dashboard drawing order", () => {
     await userEvent.click(button);
     expect(paused.length).toBeGreaterThan(0);
     expect(paused[0]).toBe(true);
+  });
+});
+
+describe("Dashboard clicks before the redraw is done", () => {
+  beforeEach(async () => {
+    const view =
+      await vi.importActual<typeof import("@/lib/resolve-view")>(
+        "@/lib/resolve-view",
+      );
+    vi.mocked(resolveView).mockReset().mockImplementation(view.resolveView);
+    window.history.replaceState(null, "", "/");
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    window.history.replaceState(null, "", "/");
+  });
+
+  /** Draws the dashboard, then keeps every later redraw from finishing. */
+  async function drawThenHold() {
+    render(
+      <Suspense>
+        <Header />
+        <Dashboard dataset={dataset} />
+      </Suspense>,
+      { wrapper: withNuqsTestingAdapter({ hasMemory: true }) },
+    );
+    await screen.findByRole("group", { name: "Change shown" });
+    const never = new Promise<never>(() => {});
+    vi.mocked(resolveView).mockImplementation(() => {
+      // How React is told that a redraw has to wait.
+      throw never;
+    });
+  }
+  const month = (name: string) =>
+    screen.findByRole("button", { name: new RegExp(`^${name}: actual`) });
+  const germany = () => {
+    const [link] = screen.getAllByRole("link", { name: "Germany" });
+    if (!link) throw new Error("no link");
+    return link;
+  };
+  const wentTo = () =>
+    Object.fromEntries(new URLSearchParams(window.location.search));
+
+  it("a link keeps a choice made just before it", async () => {
+    await drawThenHold();
+    await userEvent.click(yoy());
+    await userEvent.click(germany());
+    expect(wentTo()).toMatchObject({ market: "de", heat: "yoy" });
+  });
+
+  it("a link goes to the month chosen just before it", async () => {
+    await drawThenHold();
+    await userEvent.click(await month("Apr 2026"));
+    await userEvent.click(germany());
+    expect(wentTo()).toMatchObject({ market: "de", period: "2026-04" });
+  });
+
+  it("a heat map cell still goes to its own month", async () => {
+    await drawThenHold();
+    await userEvent.click(await month("Apr 2026"));
+    await userEvent.click(
+      screen.getByRole("link", { name: /^Germany, May 2026/ }),
+    );
+    expect(wentTo()).toMatchObject({ market: "de", period: "2026-05" });
+  });
+
+  it("the month still drawn as selected can be chosen again", async () => {
+    await drawThenHold();
+    await userEvent.click(await month("Apr 2026"));
+    expect(screen.getByTestId("period")).toHaveTextContent("2026-04");
+    await userEvent.click(await month("May 2026"));
+    expect(screen.getByTestId("period")).toHaveTextContent("2026-05");
   });
 });

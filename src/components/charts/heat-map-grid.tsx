@@ -111,6 +111,7 @@ const Row = memo(function Row({
           <td key={cell.period} className="h-px p-0">
             <InPlaceLink
               href={hrefAt(row.id, cell.period)}
+              ownPeriod
               aria-label={cell.name}
               tabIndex={tabPeriod === cell.period ? 0 : -1}
               data-cell={cellId(at)}
