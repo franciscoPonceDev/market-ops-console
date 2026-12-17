@@ -13,7 +13,8 @@ export async function readCappedBody(
     if (done) return text + decoder.decode();
     bytes += value.byteLength;
     if (bytes > maxBytes) {
-      await reader.cancel();
+      // The answer is the same if the rest can't be cancelled.
+      await reader.cancel().catch(() => {});
       return null;
     }
     text += decoder.decode(value, { stream: true });
