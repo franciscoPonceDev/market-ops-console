@@ -33,8 +33,8 @@ afterEach(() => {
 describe("reportError", () => {
   it("logs what and the error, and beacons the details to /api/errors", async () => {
     const reportError = await load();
-    const error = new TypeError("boom");
-    reportError("Card failed", error, { digest: "abc123" });
+    const error = Object.assign(new TypeError("boom"), { digest: "abc123" });
+    reportError("Card failed", error);
     expect(logged).toHaveBeenCalledWith("Card failed", error);
     expect(sendBeacon).toHaveBeenCalledWith("/api/errors", expect.anything());
     expect(lastSent()).toEqual({
@@ -75,9 +75,11 @@ describe("reportError", () => {
   it("always sends something the server accepts, however long the name or path", async () => {
     window.history.replaceState(null, "", "/" + "p".repeat(500));
     const reportError = await load();
-    const error = new Error("boom");
+    const error = Object.assign(new Error("boom"), {
+      digest: "d".repeat(500),
+    });
     error.name = "N".repeat(500);
-    reportError("w".repeat(500), error, { digest: "d".repeat(500) });
+    reportError("w".repeat(500), error);
     expect(errorReportSchema.safeParse(lastSent()).success).toBe(true);
   });
 

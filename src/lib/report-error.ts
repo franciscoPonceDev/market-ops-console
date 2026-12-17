@@ -62,12 +62,9 @@ function asText(value: unknown) {
 const cut = (text: string, max: number) => text.slice(0, max);
 
 /** Says what failed, wherever it is caught. The console gets every one; the server gets each distinct error once per page load. */
-export function reportError(
-  what: string,
-  error: unknown,
-  { digest = digestOf(error) }: { digest?: string } = {},
-): void {
+export function reportError(what: string, error: unknown): void {
   const isError = isErrorLike(error);
+  const digest = digestOf(error);
   // Pressing Stop, or a cancelled request, is not a failure. A timeout is.
   if (isError && error.name === "AbortError") return;
   console.error(what, error);
