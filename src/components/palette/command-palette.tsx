@@ -11,6 +11,7 @@ import {
 import { useAsker } from "@/components/shell/assistant-bridge";
 import { Button } from "@/components/ui/button";
 import { goToView } from "@/lib/go-to-view";
+import { reportError } from "@/lib/report-error";
 import type { Dataset } from "@/lib/schemas/dataset";
 import { serializeParams } from "@/lib/search-params";
 import { VIEW_HEADING_ID } from "@/lib/view-heading";
@@ -68,7 +69,7 @@ export function CommandPalette({ dataset }: { dataset: Dataset }) {
       setDialog(() => CommandDialog);
       return true;
     } catch (error) {
-      console.error("Command palette failed to load", error);
+      reportError("Command palette failed to load", error);
       return false;
     }
   }, []);
