@@ -1,0 +1,36 @@
+import { useQuery } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
+import { overlayLive } from "@/lib/live/overlay";
+import type { Dataset } from "@/lib/schemas/dataset";
+import { liveUpdateSchema, type LiveUpdate } from "@/lib/schemas/live";
+
+export const LIVE_INTERVAL_MS = 5000;
+export const LIVE_KEY = ["live"];
+
+export type LiveState = "off" | "live" | "paused";
+
+export function useLive(published: Dataset) {
+  const [state, setState] = useState<LiveState>("off");
+  const query = useQuery({
+    queryKey: LIVE_KEY,
+    queryFn: async ({ client, signal }) => {
+      const last = client.getQueryData<LiveUpdate>(LIVE_KEY)?.tick ?? 0;
+      const res = await fetch(`/api/live?tick=${last + 1}`, { signal });
+      if (!res.ok) throw new Error(`Live figures: ${res.status}`);
+      return liveUpdateSchema(published).parse(await res.json());
+    },
+    enabled: state === "live",
+    refetchInterval: LIVE_INTERVAL_MS,
+    retry: false,
+    staleTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+  const update = query.data;
+  const dataset = useMemo(
+    () =>
+      state === "off" || !update ? published : overlayLive(published, update),
+    [state, update, published],
+  );
+  return { state, dataset, start: () => setState("live") };
+}

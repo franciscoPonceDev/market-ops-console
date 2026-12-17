@@ -10,6 +10,8 @@ import { useAlertFlags } from "@/components/alerts/use-alert-rules";
 import { CompareRadar } from "@/components/charts/compare-radar";
 import { HeatMap } from "@/components/charts/heat-map";
 import { MarketMap } from "@/components/charts/market-map";
+import { LiveBar } from "@/components/live/live-bar";
+import { useLive } from "@/components/live/use-live";
 import { MarketsOverview } from "@/components/markets/markets-overview";
 import { ProductsTable } from "@/components/markets/products-table";
 import { DrillBreadcrumb } from "@/components/shell/drill-breadcrumb";
@@ -55,7 +57,9 @@ export function Dashboard({ dataset }: { dataset: Dataset }) {
   );
 }
 
-function DashboardView({ dataset }: { dataset: Dataset }) {
+function DashboardView({ dataset: published }: { dataset: Dataset }) {
+  const live = useLive(published);
+  const dataset = live.dataset;
   const [
     { region, market, product, period, mode, kpi, heat, compare },
     setParams,
@@ -126,6 +130,11 @@ function DashboardView({ dataset }: { dataset: Dataset }) {
         {title}
       </h2>
       <p ref={statusRef} role="status" className="sr-only" />
+      <LiveBar
+        state={live.state}
+        latestPeriod={published.meta.latestPeriod}
+        onStart={live.start}
+      />
       {ignored.length > 0 ? (
         <p className="text-body text-muted">
           Ignored from this link:{" "}

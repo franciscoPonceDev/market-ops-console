@@ -1,0 +1,85 @@
+import { act, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { withNuqsTestingAdapter } from "nuqs/adapters/testing";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { useAlertsApi } from "@/components/alerts/alert-test-utils";
+import { dataset } from "@/components/chat/chat-test-utils";
+import { Dashboard } from "@/components/dashboard/dashboard";
+import { formatRevenue } from "@/lib/format";
+import { liveUpdate } from "@/lib/live/generate";
+import { overlayLive } from "@/lib/live/overlay";
+import { totals } from "@/lib/selectors";
+import { liveApi } from "@/mocks/live";
+import { server } from "@/mocks/server";
+import { LIVE_INTERVAL_MS } from "./use-live";
+
+const MARKET = "de";
+
+/** Germany's revenue tile, as the dashboard would show it for the published figures, or for a tick of the generator. */
+function revenueAt(tick?: number) {
+  const source =
+    tick === undefined
+      ? dataset
+      : overlayLive(dataset, liveUpdate(dataset, tick));
+  const at = totals(source, { marketId: MARKET }, dataset.meta.latestPeriod);
+  return formatRevenue(at?.actual ?? 0);
+}
+
+const revenue = () =>
+  screen.getByText("Revenue", { selector: "p.text-small" }).nextElementSibling
+    ?.textContent;
+
+const button = (name: string) => screen.getByRole("button", { name });
+
+function setup(search = `?market=${MARKET}`) {
+  const api = liveApi();
+  server.use(...api.handlers);
+  useAlertsApi();
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  const view = render(<Dashboard dataset={dataset} />, {
+    wrapper: withNuqsTestingAdapter({ searchParams: search, hasMemory: true }),
+  });
+  return { api, user, ...view };
+}
+
+const wait = (ms: number) =>
+  act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
+
+describe("Live mode", () => {
+  beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }));
+  afterEach(() => vi.useRealTimers());
+
+  it("is off by default: a Go live button, no request, one status region", async () => {
+    const { api } = setup();
+    expect(button("Go live")).toBeInTheDocument();
+    await wait(LIVE_INTERVAL_MS * 3);
+    expect(api.ticks).toEqual([]);
+    expect(screen.getAllByRole("status")).toHaveLength(1);
+    expect(revenue()).toBe(revenueAt());
+  });
+
+  it("fetches tick 1 at once on Go live, and says the figures are live and simulated", async () => {
+    const { api, user } = setup();
+    expect(revenueAt(1)).not.toBe(revenueAt());
+    await user.click(button("Go live"));
+    await waitFor(() => expect(revenue()).toBe(revenueAt(1)));
+    expect(api.ticks).toEqual([1]);
+    expect(
+      screen.getByText(
+        "Live, simulated. May 2026 figures update every 5 seconds. Status, share and notes stay as published.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("asks for the next tick after 5 seconds", async () => {
+    const { api, user } = setup();
+    await user.click(button("Go live"));
+    await waitFor(() => expect(api.ticks).toEqual([1]));
+    await wait(LIVE_INTERVAL_MS - 500);
+    expect(api.ticks).toEqual([1]);
+    await wait(LIVE_INTERVAL_MS);
+    expect(api.ticks).toEqual([1, 2]);
+  });
+});
