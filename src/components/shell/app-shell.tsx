@@ -3,6 +3,7 @@
 import { useCallback, useState, type ReactNode } from "react";
 import { AssistantBridge } from "./assistant-bridge";
 import { ChatPanel } from "./chat-panel";
+import { InPageLink } from "./in-page-link";
 import { PANEL_DEFAULT } from "./panel-width";
 
 const SKIP_LINK =
@@ -26,12 +27,12 @@ export function AppShell({
   return (
     <AssistantBridge onShow={showAssistant}>
       <div className="flex min-h-screen flex-1 flex-col">
-        <a href="#main" className={SKIP_LINK}>
+        <InPageLink to="main" className={SKIP_LINK}>
           Skip to main content
-        </a>
-        <a href="#assistant" className={SKIP_LINK}>
+        </InPageLink>
+        <InPageLink to="assistant" className={SKIP_LINK}>
           Skip to assistant
-        </a>
+        </InPageLink>
         {header}
         <div className="flex flex-1 flex-col lg:flex-row">
           <main

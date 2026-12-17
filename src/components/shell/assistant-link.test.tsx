@@ -35,4 +35,19 @@ describe("The header's Assistant link", () => {
       screen.getByRole("complementary", { name: "Assistant" }),
     ).toHaveFocus();
   });
+
+  it("adds no history entry, which the router couldn't go back through", async () => {
+    const user = userEvent.setup();
+    renderShell();
+    const before = window.history.length;
+    for (const name of [
+      "Assistant",
+      "Skip to assistant",
+      "Skip to main content",
+    ])
+      await user.click(screen.getByRole("link", { name }));
+    expect(window.history.length).toBe(before);
+    expect(window.location.hash).toBe("");
+    expect(screen.getByRole("main")).toHaveFocus();
+  });
 });
