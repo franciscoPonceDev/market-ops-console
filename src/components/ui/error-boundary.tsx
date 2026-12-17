@@ -2,7 +2,9 @@
 
 import { catchError, type ErrorInfo } from "next/error";
 import {
+  createContext,
   useCallback,
+  useContext,
   useEffect,
   useRef,
   useState,
@@ -11,6 +13,9 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { isChunkLoadError } from "@/lib/chunk-error";
+
+/** What the page shows. When it changes, parts that failed are tried again: Next only does that for a new pathname, and views here differ in the query. */
+export const ErrorResetKey = createContext("");
 
 /** The error that Try again was pressed on, until focus has been placed. */
 type Pending = { error: unknown } | null;
@@ -46,6 +51,14 @@ function Message({
   useEffect(() => {
     if (failedAgain(info.error)) button.current?.focus();
   });
+  const resetKey = useContext(ErrorResetKey);
+  const failedWith = useRef(resetKey);
+  const { reset } = info;
+  useEffect(() => {
+    if (failedWith.current === resetKey) return;
+    failedWith.current = resetKey;
+    if (!lost) reset();
+  }, [resetKey, lost, reset]);
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
       <p role="alert" className="text-body text-off-track-text">

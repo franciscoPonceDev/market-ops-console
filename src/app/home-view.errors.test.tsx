@@ -58,4 +58,18 @@ describe("A card that throws", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(document.body).not.toHaveFocus();
   });
+
+  it("shows again when the reader moves to a view where it works", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    render(<HomeView dataset={dataset} />, {
+      wrapper: withNuqsTestingAdapter({ searchParams: "", hasMemory: true }),
+    });
+    await screen.findByRole("alert");
+    heat.broken = false;
+    await userEvent.click(screen.getByRole("radio", { name: "Analyst" }));
+    expect(
+      await screen.findByRole("group", { name: "Change shown" }),
+    ).toBeVisible();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
 });

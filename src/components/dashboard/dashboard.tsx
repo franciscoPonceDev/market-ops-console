@@ -5,7 +5,7 @@ import { createSerializer } from "nuqs";
 import { useCallback, useEffect, useRef } from "react";
 import { AlertFlag } from "@/components/alerts/alert-flag";
 import { AlertPanel } from "@/components/alerts/alert-panel";
-import { ErrorBoundary } from "@/components/ui/error-boundary";
+import { ErrorBoundary, ErrorResetKey } from "@/components/ui/error-boundary";
 import { QueryProvider } from "@/components/query-provider";
 import { useAlertFlags } from "@/components/alerts/use-alert-rules";
 import { CompareRadar } from "@/components/charts/compare-radar";
@@ -132,128 +132,135 @@ function DashboardView({ dataset: published }: { dataset: Dataset }) {
   }, [viewKey, title]);
 
   return (
-    <div ref={rootRef} className="flex flex-col gap-4">
-      <div className="flex flex-col gap-2">
-        <DrillBreadcrumb items={breadcrumbItems(dataset, view.node, hrefFor)} />
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <h2
-            ref={headingRef}
-            id={VIEW_HEADING_ID}
-            tabIndex={-1}
-            className="mr-auto text-view font-semibold text-ink lg:scroll-mt-(--header-h)"
-          >
-            {title}
-          </h2>
-          <p ref={statusRef} role="status" className="sr-only" />
-          <LiveControls live={live} published={published} node={view.node} />
+    <ErrorResetKey value={`${current}|${view.period}`}>
+      <div ref={rootRef} className="flex flex-col gap-4">
+        <div className="flex flex-col gap-2">
+          <DrillBreadcrumb
+            items={breadcrumbItems(dataset, view.node, hrefFor)}
+          />
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <h2
+              ref={headingRef}
+              id={VIEW_HEADING_ID}
+              tabIndex={-1}
+              className="mr-auto text-view font-semibold text-ink lg:scroll-mt-(--header-h)"
+            >
+              {title}
+            </h2>
+            <p ref={statusRef} role="status" className="sr-only" />
+            <LiveControls live={live} published={published} node={view.node} />
+          </div>
         </div>
-      </div>
-      {ignored.length > 0 ? (
-        <p className="text-body text-muted">
-          Ignored from this link:{" "}
-          {ignored.map(({ param, value }) => `${param} “${value}”`).join(", ")}.
-        </p>
-      ) : null}
-      {flag ? (
-        <p className="flex items-center gap-2 text-body text-ink">
-          <AlertFlag severity={flag} />
-          Breaches an alert rule.
-        </p>
-      ) : null}
-      <HealthHeader
-        dataset={dataset}
-        node={view.node}
-        period={view.period}
-        mode={mode}
-        hrefFor={hrefFor}
-        onSelectPeriod={(next) => void setParams({ period: next })}
-        tintKey={live.state === "off" ? undefined : live.tick}
-        risks={
-          mode === "executive" && !marketId ? (
-            <ErrorBoundary title="Top risks" titleId="top-risks-error">
-              <TopRisks
-                dataset={dataset}
-                node={view.node}
-                period={view.period}
-                hrefFor={hrefFor}
-              />
-            </ErrorBoundary>
-          ) : undefined
-        }
-      />
-      <ErrorBoundary title="Alerts" titleId="alerts-error">
-        <AlertPanel
+        {ignored.length > 0 ? (
+          <p className="text-body text-muted">
+            Ignored from this link:{" "}
+            {ignored
+              .map(({ param, value }) => `${param} “${value}”`)
+              .join(", ")}
+            .
+          </p>
+        ) : null}
+        {flag ? (
+          <p className="flex items-center gap-2 text-body text-ink">
+            <AlertFlag severity={flag} />
+            Breaches an alert rule.
+          </p>
+        ) : null}
+        <HealthHeader
           dataset={dataset}
           node={view.node}
           period={view.period}
+          mode={mode}
           hrefFor={hrefFor}
+          onSelectPeriod={(next) => void setParams({ period: next })}
+          tintKey={live.state === "off" ? undefined : live.tick}
+          risks={
+            mode === "executive" && !marketId ? (
+              <ErrorBoundary title="Top risks" titleId="top-risks-error">
+                <TopRisks
+                  dataset={dataset}
+                  node={view.node}
+                  period={view.period}
+                  hrefFor={hrefFor}
+                />
+              </ErrorBoundary>
+            ) : undefined
+          }
         />
-      </ErrorBoundary>
-      {marketId ? (
-        <>
-          <StatusNote
-            dataset={dataset}
-            period={view.period}
-            productId={productId}
-          />
-          <ErrorBoundary title="Products" titleId="products-error">
-            <ProductsTable
-              dataset={dataset}
-              marketId={marketId}
-              period={view.period}
-              selectedProductId={productId}
-              hrefFor={hrefFor}
-            />
-          </ErrorBoundary>
-          {radar}
-        </>
-      ) : (
-        <>
-          <ErrorBoundary title="Markets map" titleId="market-map-error">
-            <MarketMap
-              dataset={dataset}
-              node={view.node}
-              period={view.period}
-              kpi={kpi}
-              flags={flags}
-              hrefFor={hrefFor}
-              onSelectKpi={(next) => void setParams({ kpi: next })}
-            />
-          </ErrorBoundary>
-          <ErrorBoundary title="Heat map" titleId="heat-map-error">
-            <HeatMap
-              dataset={dataset}
-              node={view.node}
-              period={view.period}
-              metric={heat}
-              hrefAt={hrefAt}
-              onSelectMetric={(next) => void setParams({ heat: next })}
-            />
-          </ErrorBoundary>
-          {radar}
-          <ErrorBoundary title="Regions" titleId="regions-error">
-            <MarketsOverview
-              dataset={dataset}
-              period={view.period}
-              node={view.node}
-              hrefFor={hrefFor}
-              flags={flags}
-            />
-          </ErrorBoundary>
-        </>
-      )}
-      {mode === "analyst" ? (
-        <ErrorBoundary title="Figures by month" titleId="fact-table-error">
-          <FactTable
+        <ErrorBoundary title="Alerts" titleId="alerts-error">
+          <AlertPanel
             dataset={dataset}
             node={view.node}
             period={view.period}
-            hrefAt={(marketId, productId, period) =>
-              selectionHref({ marketId, productId, period }, current)
-            }
+            hrefFor={hrefFor}
           />
         </ErrorBoundary>
-      ) : null}
-    </div>
+        {marketId ? (
+          <>
+            <StatusNote
+              dataset={dataset}
+              period={view.period}
+              productId={productId}
+            />
+            <ErrorBoundary title="Products" titleId="products-error">
+              <ProductsTable
+                dataset={dataset}
+                marketId={marketId}
+                period={view.period}
+                selectedProductId={productId}
+                hrefFor={hrefFor}
+              />
+            </ErrorBoundary>
+            {radar}
+          </>
+        ) : (
+          <>
+            <ErrorBoundary title="Markets map" titleId="market-map-error">
+              <MarketMap
+                dataset={dataset}
+                node={view.node}
+                period={view.period}
+                kpi={kpi}
+                flags={flags}
+                hrefFor={hrefFor}
+                onSelectKpi={(next) => void setParams({ kpi: next })}
+              />
+            </ErrorBoundary>
+            <ErrorBoundary title="Heat map" titleId="heat-map-error">
+              <HeatMap
+                dataset={dataset}
+                node={view.node}
+                period={view.period}
+                metric={heat}
+                hrefAt={hrefAt}
+                onSelectMetric={(next) => void setParams({ heat: next })}
+              />
+            </ErrorBoundary>
+            {radar}
+            <ErrorBoundary title="Regions" titleId="regions-error">
+              <MarketsOverview
+                dataset={dataset}
+                period={view.period}
+                node={view.node}
+                hrefFor={hrefFor}
+                flags={flags}
+              />
+            </ErrorBoundary>
+          </>
+        )}
+        {mode === "analyst" ? (
+          <ErrorBoundary title="Figures by month" titleId="fact-table-error">
+            <FactTable
+              dataset={dataset}
+              node={view.node}
+              period={view.period}
+              hrefAt={(marketId, productId, period) =>
+                selectionHref({ marketId, productId, period }, current)
+              }
+            />
+          </ErrorBoundary>
+        ) : null}
+      </div>
+    </ErrorResetKey>
   );
 }

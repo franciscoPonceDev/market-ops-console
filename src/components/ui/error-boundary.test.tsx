@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { ErrorBoundary } from "./error-boundary";
+import { ErrorBoundary, ErrorResetKey } from "./error-boundary";
 
 /** Throws while `state.broken` is set. */
 function Fragile({ state }: { state: { broken: boolean } }) {
@@ -120,5 +120,37 @@ describe("ErrorBoundary message", () => {
       "Search isn't available.",
     );
     expect(screen.queryByText(/Couldn't show this card/)).toBeNull();
+  });
+});
+
+describe("ErrorBoundary when the view changes", () => {
+  const page = (view: string, state: { broken: boolean }) => (
+    <ErrorResetKey value={view}>
+      <ErrorBoundary title="Alerts" titleId="alerts-error">
+        <Fragile state={state} />
+      </ErrorBoundary>
+    </ErrorResetKey>
+  );
+
+  it("shows the card again, without moving focus", () => {
+    quiet();
+    const state = { broken: true };
+    const { rerender } = render(page("germany", state));
+    state.broken = false;
+    rerender(page("germany", state));
+    expect(screen.getByRole("alert")).toBeVisible();
+
+    rerender(page("france", state));
+    expect(screen.getByText("Fine now")).toBeVisible();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(document.body).toHaveFocus();
+  });
+
+  it("keeps the message when the new view fails too", () => {
+    quiet();
+    const state = { broken: true };
+    const { rerender } = render(page("germany", state));
+    rerender(page("france", state));
+    expect(screen.getByRole("alert")).toBeVisible();
   });
 });
