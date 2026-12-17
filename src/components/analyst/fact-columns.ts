@@ -48,7 +48,7 @@ export const columns = column.columns([
   column.accessor("period", {
     header: "Month",
     cell: ({ row }) => formatPeriod(row.original.period),
-    meta: { width: "w-36" },
+    meta: { width: "w-24" },
     sortFn: sortFn_basic,
     enableHiding: false,
   }),

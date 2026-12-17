@@ -19,7 +19,11 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { InPlaceLink } from "@/components/ui/in-place-link";
-import { TIGHT_CELL, TIGHT_HEAD } from "@/components/ui/table-cell";
+import {
+  READER_ONLY,
+  TIGHT_CELL,
+  TIGHT_HEAD,
+} from "@/components/ui/table-cell";
 import { TEXT_LINK } from "@/components/ui/text-link";
 import { cn } from "@/lib/cn";
 import { factRows, firstIndexOfPeriod } from "@/lib/fact-rows";
@@ -63,7 +67,11 @@ export function FactTable({
     columns,
     data,
     getRowId: (row) => `${row.marketId}|${row.productId}|${row.period}`,
-    initialState: { sorting: [{ id: "period", desc: true }] },
+    // Prior year starts hidden, to make room; Columns brings it back.
+    initialState: {
+      sorting: [{ id: "period", desc: true }],
+      columnVisibility: { priorYear: false },
+    },
     enableSortingRemoval: false,
   });
   const rows = table.getRowModel().rows;
@@ -190,7 +198,7 @@ export function FactTable({
                           className={cn(
                             TIGHT_HEAD,
                             meta?.width,
-                            "sticky top-0 z-10 border-b border-line bg-surface whitespace-nowrap",
+                            "sticky -top-px z-10 border-t border-b border-t-surface border-b-line bg-surface whitespace-nowrap",
                             meta?.align === "right"
                               ? "text-right"
                               : "text-left",
@@ -244,6 +252,9 @@ export function FactTable({
                               "border-b border-line whitespace-nowrap text-ink",
                               cell.column.columnDef.meta?.align === "right" &&
                                 "text-right",
+                              cell.column.id === "period" &&
+                                current &&
+                                "font-semibold",
                             )}
                           >
                             {cell.column.id === "market" ? (
@@ -264,7 +275,7 @@ export function FactTable({
                               <table.FlexRender cell={cell} />
                             )}
                             {cell.column.id === "period" && current ? (
-                              <span className="text-muted"> (Selected)</span>
+                              <span className={READER_ONLY}> (Selected)</span>
                             ) : null}
                           </td>
                         ))}
