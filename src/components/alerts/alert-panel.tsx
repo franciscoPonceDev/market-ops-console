@@ -109,7 +109,7 @@ export function AlertPanel({
         role="group"
         aria-labelledby="alerts"
         tabIndex={-1}
-        className="flex flex-col items-start gap-2 px-3 py-2"
+        className="flex flex-col items-start gap-2 px-(--card-inset) py-2"
       >
         {content()}
         {rules ? (

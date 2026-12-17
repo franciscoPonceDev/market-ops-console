@@ -16,6 +16,9 @@ export function TableDisclosure({
   return (
     <div className="flex flex-col items-start gap-2">
       <Button
+        variant="ghost"
+        // Its text lines up with the content below, not its own padding.
+        className="-ml-3"
         aria-expanded={open}
         aria-controls={open ? tableId : undefined}
         onClick={() => setOpen((value) => !value)}

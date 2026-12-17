@@ -16,7 +16,7 @@ export function Card({
     <div className="rounded-card border border-line bg-surface">
       <Heading
         id={titleId}
-        className="px-3 pt-3 text-lead font-semibold text-ink"
+        className="px-(--card-inset) pt-(--card-inset) text-lead font-semibold text-ink"
       >
         {title}
       </Heading>

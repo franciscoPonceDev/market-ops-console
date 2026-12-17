@@ -13,6 +13,8 @@ export const Secondary = meta.story({ args: { variant: "secondary" } });
 
 export const Ghost = meta.story({ args: { variant: "ghost" } });
 
+export const Quiet = meta.story({ args: { variant: "quiet" } });
+
 export const Disabled = meta.story({
   args: { variant: "primary", disabled: true },
 });

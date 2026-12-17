@@ -176,7 +176,7 @@ export function CompareRadar({
 
   return (
     <Card title="Compare" titleId="compare-radar" level={3}>
-      <div className="flex flex-col gap-2 p-3">
+      <div className="flex flex-col gap-2 px-(--card-inset) py-3">
         <RadioRow
           legend="Compare by"
           legendVisible

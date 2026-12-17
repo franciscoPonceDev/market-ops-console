@@ -54,7 +54,9 @@ export function TopMovers({
         {sides.map(([title, movers], index) => (
           <Card key={title} title={title} titleId={`${id}-${index}`} level={3}>
             {movers.length === 0 ? (
-              <p className="px-3 py-2 text-body text-muted">None this month</p>
+              <p className="px-(--card-inset) py-2 text-body text-muted">
+                None this month
+              </p>
             ) : mode === "analyst" ? (
               <table aria-label={title} className="mt-1 w-full text-body">
                 <thead>
@@ -102,7 +104,7 @@ export function TopMovers({
                 {movers.map(({ market, value }) => (
                   <li
                     key={market.id}
-                    className="flex items-center justify-between gap-3 border-b border-line px-3 py-1 last:border-b-0"
+                    className="flex items-center justify-between gap-3 border-b border-line px-(--card-inset) py-1 last:border-b-0"
                   >
                     <InPlaceLink
                       href={marketHref(market)}

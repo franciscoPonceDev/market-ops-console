@@ -65,7 +65,7 @@ export function MarketMap({
   const active = model.rows.find((row) => row.id === activeId);
   return (
     <Card title="Markets map" titleId="market-map" level={3}>
-      <div className="flex flex-col gap-2 p-3">
+      <div className="flex flex-col gap-2 px-(--card-inset) py-3">
         <RadioRow
           legend="Colour by"
           legendVisible

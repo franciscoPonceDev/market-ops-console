@@ -91,7 +91,11 @@ export function ChatPanel({
           onLostPointerCapture={onLostPointerCapture}
           className="absolute inset-y-0 left-0 hidden w-6 -translate-x-1/2 cursor-col-resize touch-none justify-center outline-offset-0 lg:flex"
         >
-          <span className="h-full w-0.5 bg-control" aria-hidden="true" />
+          <span className="h-full w-px bg-line" aria-hidden="true" />
+          <span
+            className="absolute top-1/2 h-8 w-1 -translate-y-1/2 rounded-pill bg-control"
+            aria-hidden="true"
+          />
         </div>
       )}
       <div className="flex items-center justify-between gap-2">

@@ -115,7 +115,7 @@ export function FactTable({
 
   return (
     <Card title="Figures by month" titleId="fact-table" level={3}>
-      <div className="flex flex-col gap-2 p-3">
+      <div className="flex flex-col gap-2 px-(--card-inset) py-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-small text-muted">
             {rows.length.toLocaleString("en-US")} rows.

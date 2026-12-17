@@ -22,7 +22,7 @@ export function TopRisks({
   const { basis, risks, count } = topRisks(dataset, node, period);
   return (
     <Card title="Top risks" titleId="top-risks" level={3}>
-      <div className="flex flex-col gap-1 px-3 py-2">
+      <div className="flex flex-col gap-1 px-(--card-inset) py-2">
         {basis === "figures" ? (
           <p className="text-small text-muted">
             Status doesn’t apply here, so these are markets behind forecast or

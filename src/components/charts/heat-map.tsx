@@ -52,7 +52,7 @@ export function HeatMap({
   const label = `${KPI_LABELS[metric]} by market and month`;
   return (
     <Card title="Heat map" titleId="heat-map" level={3}>
-      <div className="flex flex-col gap-2 p-3">
+      <div className="flex flex-col gap-2 px-(--card-inset) py-3">
         <RadioRow
           legend="Change shown"
           legendVisible

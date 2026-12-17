@@ -95,18 +95,19 @@ export function Chat({
               </p>
               <ul
                 aria-label="Suggested questions"
-                className="flex flex-col items-start gap-2"
+                className="flex flex-col gap-2"
               >
                 {SUGGESTIONS.map((suggestion) => (
                   <li key={suggestion}>
                     <Button
-                      className="h-auto py-2 text-left"
+                      variant="quiet"
+                      className="h-auto w-full py-2"
                       onClick={() => {
                         askAndFollow(suggestion);
                         focusConversation();
                       }}
                     >
-                      {suggestion}
+                      <span className="w-full text-left">{suggestion}</span>
                     </Button>
                   </li>
                 ))}
