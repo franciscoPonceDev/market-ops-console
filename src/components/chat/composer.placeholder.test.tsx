@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { QUESTION_MAX_LENGTH } from "@/lib/schemas/chat";
 import { Composer } from "./composer";
 
 describe("Composer placeholder", () => {
@@ -21,5 +22,19 @@ describe("Composer placeholder", () => {
       "Ask about the portfolio",
     );
     expect(input).toHaveClass("placeholder:text-muted");
+  });
+
+  it("stops at the longest question the server takes", () => {
+    render(
+      <Composer
+        busy={false}
+        onAsk={() => {}}
+        onStop={() => {}}
+        onSettle={() => {}}
+      />,
+    );
+    expect(
+      screen.getByRole("textbox", { name: "Ask about the portfolio" }),
+    ).toHaveAttribute("maxlength", String(QUESTION_MAX_LENGTH));
   });
 });

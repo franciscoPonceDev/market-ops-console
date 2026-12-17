@@ -41,7 +41,7 @@ const FRAME_PAD = 0.02;
 
 export type MapMarket = { id: string; iso3: string };
 export type Rect = { x: number; y: number; width: number; height: number };
-export type PanelMarket = {
+type PanelMarket = {
   id: string;
   /** The whole country, every polygon. */
   d: string;

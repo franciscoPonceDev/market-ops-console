@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type KeyboardEvent } from "react";
+import { memo, useRef, useState, type KeyboardEvent } from "react";
 import {
   CartesianGrid,
   Line,
@@ -38,12 +38,16 @@ function MonthPoints({
   selected,
   format,
   onSelect,
+  hintId,
+  onFocusMonth,
 }: {
   points: RevenuePoint[];
   anomalies: Anomaly[];
   selected: string;
   format: FormatAmount;
   onSelect: (period: string) => void;
+  hintId: string;
+  onFocusMonth: (period: string | null) => void;
 }) {
   const xScale = useXAxisScale();
   const yScale = useYAxisScale();
@@ -96,11 +100,19 @@ function MonthPoints({
               if (element) buttons.current.set(point.period, element);
               else buttons.current.delete(point.period);
             }}
-            onFocus={() => setCursor(point.period)}
-            onBlur={() => setCursor(null)}
+            onFocus={() => {
+              setCursor(point.period);
+              onFocusMonth(point.period);
+            }}
+            onBlur={() => {
+              setCursor(null);
+              onFocusMonth(null);
+            }}
             onClick={() => onSelect(point.period)}
             onKeyDown={(event) => onKeyDown(event, index, point.period)}
             aria-label={[describeMonth(point, format), ...notes].join(" ")}
+            // Screen readers often skip a group's description, so the month Tab reaches has it too.
+            aria-describedby={point.period === tabStop ? hintId : undefined}
             aria-current={current ? "true" : undefined}
             className="group cursor-pointer outline-none"
           >
@@ -147,18 +159,22 @@ function MonthPoints({
 }
 
 /** The lines and the month buttons. Apart from the rest of the chart, because Recharts is most of its code. */
-export default function RevenueChartPlot({
+function RevenueChartPlot({
   points,
   anomalies,
   selected,
   format,
   onSelect,
+  hintId,
+  onFocusMonth,
 }: {
   points: RevenuePoint[];
   anomalies: Anomaly[];
   selected: string;
   format: FormatAmount;
   onSelect: (period: string) => void;
+  hintId: string;
+  onFocusMonth: (period: string | null) => void;
 }) {
   return (
     <LineChart
@@ -198,7 +214,12 @@ export default function RevenueChartPlot({
         selected={selected}
         format={format}
         onSelect={onSelect}
+        hintId={hintId}
+        onFocusMonth={onFocusMonth}
       />
     </LineChart>
   );
 }
+
+// Memoised: the card around it redraws as focus moves between months, for its caption.
+export default memo(RevenueChartPlot);

@@ -4,6 +4,8 @@ import { describe, expect, it, vi } from "vitest";
 import data from "@/data/data.json";
 import { DatasetSchema } from "@/lib/schemas/dataset";
 import { CompareRadar } from "./compare-radar";
+// Loaded up front, so the first wait for the lazy drawing isn’t spent importing it.
+import "./compare-radar-plot";
 
 const dataset = DatasetSchema.parse(data);
 type Props = Parameters<typeof CompareRadar>[0];
@@ -197,6 +199,33 @@ describe("CompareRadar screen reader support", () => {
     expect(caption()).not.toHaveAttribute("aria-live");
     await user.click(screen.getByRole("radio", { name: "Share" }));
     expect(announcement).toHaveTextContent("Share: Germany 8.9%");
+  });
+
+  it("stays silent when the period, product or compared markets change from elsewhere", () => {
+    const { update } = setup();
+    const announcement = screen.getByTestId("radar-announcement");
+    update({ period: "2026-04" });
+    expect(announcement).toBeEmptyDOMElement();
+    update({ node: { productId: dataset.products[0]?.id } });
+    expect(announcement).toBeEmptyDOMElement();
+    update({ compare: { level: "market", ids: ["de", "gb", "fr"] } });
+    expect(announcement).toBeEmptyDOMElement();
+  });
+
+  it("announces the figures after the reader adds a market here", async () => {
+    const { user, update } = setup();
+    const announcement = screen.getByTestId("radar-announcement");
+    await user.click(screen.getByRole("checkbox", { name: "France" }));
+    update({ compare: { level: "market", ids: ["de", "gb", "fr"] } });
+    expect(announcement).toHaveTextContent(/France/);
+  });
+
+  it("announces the figures after the reader removes a market here", async () => {
+    const { user, update } = setup();
+    const announcement = screen.getByTestId("radar-announcement");
+    await user.click(screen.getByRole("checkbox", { name: "Germany" }));
+    update({ compare: { level: "market", ids: ["gb"] } });
+    expect(announcement).toHaveTextContent(/^Revenue: United Kingdom/);
   });
 
   it("says what the bracketed numbers in the table are", async () => {

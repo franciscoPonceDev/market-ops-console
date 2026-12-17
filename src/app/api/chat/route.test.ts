@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import data from "@/data/fixtures.json";
 import {
   ChatEventSchema,
+  QUESTION_MAX_LENGTH,
   FixturesSchema,
   type ChatEvent,
 } from "@/lib/schemas/chat";
@@ -94,5 +95,27 @@ describe("POST /api/chat", () => {
   ])("answers 400 for %s", async (_name, body) => {
     const res = await post(body);
     expect(res.status).toBe(400);
+  });
+});
+
+describe("POST /api/chat limits", () => {
+  it("answers 413 to a body that is too big, however it is described", async () => {
+    const res = await post(JSON.stringify({ question: "x".repeat(200_000) }));
+    expect(res.status).toBe(413);
+  });
+
+  it("answers 400 to a question over the limit", async () => {
+    const res = await post(
+      JSON.stringify({ question: "x".repeat(QUESTION_MAX_LENGTH + 1) }),
+    );
+    expect(res.status).toBe(400);
+  });
+
+  it("answers a question at the limit, even one that escapes to the most bytes", async () => {
+    // Control characters take six bytes each once written as JSON.
+    const res = await post(
+      JSON.stringify({ question: "\u0001".repeat(QUESTION_MAX_LENGTH) }),
+    );
+    expect(res.status).toBe(200);
   });
 });

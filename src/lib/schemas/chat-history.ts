@@ -2,8 +2,10 @@ import "@/lib/zod-without-eval";
 import { z } from "zod";
 import { CitationSchema, ViewContextSchema } from "./chat";
 
+const MAX_DATE = 8.64e15;
+
 const base = {
-  id: z.number(),
+  id: z.int().nonnegative(),
   question: z.string(),
   context: ViewContextSchema.optional(),
   text: z.string(),
@@ -26,7 +28,8 @@ const savedTurnSchema = z.discriminatedUnion("status", [
 export const savedChatSchema = z.object({
   id: z.string(),
   /** Milliseconds since the epoch; the newest chat is listed first. */
-  updatedAt: z.number(),
+  // Within what a Date holds, or listing it would throw.
+  updatedAt: z.number().min(-MAX_DATE).max(MAX_DATE),
   turns: z.array(savedTurnSchema).min(1),
 });
 

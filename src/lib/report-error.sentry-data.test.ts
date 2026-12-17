@@ -1,8 +1,11 @@
+import "@sentry/browser";
 import { http, HttpResponse } from "msw";
 import { afterEach, expect, it, vi } from "vitest";
 import { server } from "@/mocks/server";
 
 // The real Sentry package, with only its server faked, so this sees what would really be sent.
+// It is imported above, so the waits below don't include loading it.
+const WAIT = { timeout: 5000 };
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
@@ -26,7 +29,7 @@ it("sends Sentry the error, and nothing about what was clicked, the query or the
 
   // The first error loads Sentry, which then starts watching the page.
   reportError("Card failed", new Error("first"));
-  await vi.waitFor(() => expect(sent.join()).toContain("first"));
+  await vi.waitFor(() => expect(sent.join()).toContain("first"), WAIT);
 
   const button = document.createElement("button");
   button.setAttribute("aria-label", "Delete chat: my secret question");
@@ -34,7 +37,7 @@ it("sends Sentry the error, and nothing about what was clicked, the query or the
   button.click();
   window.history.replaceState(null, "", "/?market=secret-market");
   reportError("Card failed", new Error("second"));
-  await vi.waitFor(() => expect(sent.join()).toContain("second"));
+  await vi.waitFor(() => expect(sent.join()).toContain("second"), WAIT);
   button.remove();
 
   const everything = sent.join("\n");

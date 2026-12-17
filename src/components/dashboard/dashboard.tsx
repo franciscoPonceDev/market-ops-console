@@ -38,7 +38,7 @@ import {
   useRawDisplayParams,
   useViewParams,
 } from "@/lib/use-view-params";
-import { focusLost, VIEW_HEADING_ID } from "@/lib/view-heading";
+import { documentTitle, focusLost, VIEW_HEADING_ID } from "@/lib/view-heading";
 import { breadcrumbItems } from "./breadcrumb-items";
 import { SectionsSkeleton } from "./dashboard-skeleton";
 import { HealthHeader } from "./health-header";
@@ -103,8 +103,8 @@ function DashboardFromUrl({ published }: { published: Dataset }) {
     ),
   );
   const periodAtClick = useStableCallback((drawn: string) =>
-    params.period && params.period !== shown.params.period
-      ? params.period
+    params.period !== shown.params.period
+      ? (params.period ?? dataset.meta.latestPeriod)
       : drawn,
   );
   const hrefAtClick = useStableCallback((drawn: string, ownPeriod = false) => {
@@ -202,6 +202,12 @@ const DashboardView = memo(function DashboardView({
     </ErrorBoundary>
   );
   const title = `${nodeName(dataset, view.node)}, ${formatPeriod(view.period)}`;
+
+  // Set here and not with a <title>, which would sit beside Next's own in the head.
+  const tabTitle = documentTitle(title, !region && !market && !product);
+  useEffect(() => {
+    document.title = tabTitle;
+  }, [tabTitle]);
 
   const headingRef = useRef<HTMLHeadingElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);

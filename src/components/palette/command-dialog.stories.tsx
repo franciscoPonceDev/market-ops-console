@@ -27,7 +27,9 @@ export const Default = meta.story({});
 export const NoMatches = meta.story({
   play: async () => {
     await type("why is it down");
-    await expect(screen.getByRole("status")).toHaveTextContent("No matches");
+    await expect(screen.getByRole("status")).toHaveTextContent(
+      "No places match. Press Enter to ask the assistant.",
+    );
   },
 });
 

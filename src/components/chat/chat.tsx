@@ -32,7 +32,7 @@ import { useFollowBottom } from "./use-follow-bottom";
 type Notice =
   // These two hold the only copy of the chat, for Undo.
   | { kind: "deleted" | "not-restored"; chat: SavedChat }
-  | { kind: "restored" | "all-deleted" | "unsaved" | "failed" };
+  | { kind: "restored" | "all-deleted" | "unsaved" | "gone" | "failed" };
 
 const NOTICES: Record<Notice["kind"], string> = {
   deleted: "Chat deleted.",
@@ -40,6 +40,7 @@ const NOTICES: Record<Notice["kind"], string> = {
   restored: "Chat restored.",
   "all-deleted": "All chats deleted.",
   unsaved: "This chat couldn't be saved in this browser.",
+  gone: "This chat was deleted in another tab, so it is no longer saved.",
   failed: "Couldn't update the saved chats.",
 };
 
@@ -66,7 +67,21 @@ export function Chat({
 }) {
   const contextId = useId();
   const [view, setView] = useState<"chat" | "history">("chat");
-  const [notice, setNotice] = useState<Notice | null>(null);
+  const [shown, setShown] = useState<{ notice: Notice | null; count: number }>({
+    notice: null,
+    count: 0,
+  });
+  const { notice } = shown;
+  // Each change counts, so an identical notice changes the text and is announced again.
+  const setNotice = useCallback(
+    (next: Notice | null) =>
+      setShown((now) =>
+        next === now.notice ? now : { notice: next, count: now.count + 1 },
+      ),
+    [],
+  );
+  // The turn status that a notice from the reader's own action replaced. It was heard already, so it stays quiet.
+  const [silenced, setSilenced] = useState({ count: 0, key: "" });
   const {
     turns,
     busy,
@@ -81,7 +96,8 @@ export function Chat({
     restore,
   } = useSavedConversation({
     now,
-    onUnsaved: () => setNotice({ kind: "unsaved" }),
+    onUnsaved: (why) =>
+      setNotice({ kind: why === "gone" ? "gone" : "unsaved" }),
   });
   const historyHeading = useRef<HTMLHeadingElement>(null);
   const historyButton = useRef<HTMLButtonElement>(null);
@@ -145,7 +161,7 @@ export function Chat({
   };
   const showHistory = () => {
     setView("history");
-    setNotice((current) => (current && "chat" in current ? current : null));
+    if (notice && !("chat" in notice)) setNotice(null);
   };
   // Focus follows the view: the heading on arrival.
   useEffect(() => {
@@ -189,6 +205,14 @@ export function Chat({
   const last = turns.at(-1);
   // Nothing is announced about what came from a saved chat.
   const announced = last && last.id > loadedUpTo ? last : undefined;
+  const announcedKey = announced ? `${announced.id}:${announced.status}` : "";
+  // Notices that come from the app (unsaved, gone) silence nothing: the turn's status is announced with them.
+  if (notice && shown.count !== silenced.count)
+    setSilenced({
+      count: shown.count,
+      key:
+        notice.kind === "unsaved" || notice.kind === "gone" ? "" : announcedKey,
+    });
   const title = turns[0]?.question ?? "";
   const notYetAsked = view === "chat" && turns.length === 0;
 
@@ -327,8 +351,15 @@ export function Chat({
           role="status"
           className={notice ? "min-w-0 flex-1 text-body text-ink" : "sr-only"}
         >
-          <span className="sr-only">{announcement(announced)}</span>
-          {notice ? NOTICES[notice.kind] : null}
+          {notice
+            ? // A trailing no-break space on every other change.
+              NOTICES[notice.kind] + (shown.count % 2 ? "\u00a0" : "")
+            : null}
+          <span className="sr-only">
+            {silenced.key && silenced.key === announcedKey
+              ? ""
+              : announcement(announced)}
+          </span>
         </p>
         {notice && "chat" in notice ? (
           <Button onClick={() => undo(notice.chat)}>Undo</Button>

@@ -10,6 +10,8 @@ import {
   search,
   trigger,
 } from "./palette-test-utils";
+// Loaded up front, so the first wait in a cold run doesn't include fetching the dialog.
+import "./command-dialog";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -102,7 +104,9 @@ describe("Command palette: results", () => {
     expect(options()).toEqual(["Germany", "Ask assistant: germany"]);
     await user.clear(search());
     await user.type(search(), "zzz");
-    expect(status()).toHaveTextContent("No matches");
+    expect(status()).toHaveTextContent(
+      "No places match. Press Enter to ask the assistant.",
+    );
   });
 });
 

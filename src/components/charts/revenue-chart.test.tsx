@@ -2,6 +2,8 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { RevenueChart, type RevenuePoint } from "./revenue-chart";
+// Loaded up front, so the first wait for the lazy drawing isn’t spent importing it.
+import "./revenue-chart-plot";
 
 const points: RevenuePoint[] = [
   {
@@ -153,6 +155,51 @@ describe("RevenueChart keyboard movement", () => {
     );
     expect(await month(JAN)).toBe(jan);
     expect(jan).toHaveFocus();
+  });
+});
+
+describe("RevenueChart arrow-key hint", () => {
+  it("describes the chart group and the month Tab reaches, and no other", async () => {
+    renderChart();
+    const feb = await month(FEB);
+    expect(feb).toHaveAccessibleDescription(/arrow keys/);
+    expect(
+      screen.getByRole("group", { name: /^Revenue, Germany/ }),
+    ).toHaveAccessibleDescription(/arrow keys/);
+    const described = screen
+      .getAllByRole("button")
+      .filter((el) => el.hasAttribute("aria-describedby"));
+    expect(described).toEqual([feb]);
+  });
+
+  it("moves with the focused month", async () => {
+    const user = userEvent.setup();
+    renderChart();
+    (await month(FEB)).focus();
+    await user.keyboard("{ArrowLeft}");
+    expect(await month(JAN)).toHaveAccessibleDescription(/arrow keys/);
+    expect(await month(FEB)).not.toHaveAttribute("aria-describedby");
+  });
+});
+
+describe("RevenueChart caption", () => {
+  const caption = () => screen.getByTestId("chart-caption");
+
+  it("follows the focused month and returns to the selected one on blur", async () => {
+    const user = userEvent.setup();
+    renderChart();
+    (await month(FEB)).focus();
+    await user.keyboard("{ArrowLeft}");
+    expect(caption()).toHaveTextContent(JAN);
+    await user.tab();
+    expect(caption()).toHaveTextContent(FEB);
+  });
+
+  it("announces nothing itself", async () => {
+    renderChart();
+    await month(FEB);
+    expect(caption()).not.toHaveAttribute("aria-live");
+    expect(caption()).not.toHaveAttribute("role");
   });
 });
 

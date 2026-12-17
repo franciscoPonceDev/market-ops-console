@@ -1,7 +1,10 @@
 import { screen, waitFor } from "@testing-library/react";
+import "@radix-ui/react-dialog";
+import "cmdk";
 import { describe, expect, it, vi } from "vitest";
 import { palette, renderHome, trigger } from "./palette-test-utils";
 
+// The dialog's own libraries are loaded up front, so only the gate is waited for.
 // The palette's code is held back until the test lets it through.
 const gate = vi.hoisted(() => {
   let release: () => void = () => {};

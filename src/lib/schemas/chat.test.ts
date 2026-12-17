@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { ChatEventSchema, ChatRequestSchema } from "./chat";
+import {
+  ChatEventSchema,
+  ChatRequestSchema,
+  QUESTION_MAX_LENGTH,
+} from "./chat";
 
 describe("ChatEventSchema", () => {
   it.each([
@@ -60,5 +64,15 @@ describe("ChatRequestSchema", () => {
   it("rejects a context without a month", () => {
     const body = { context: { marketId: "de" } };
     expect(ChatRequestSchema.safeParse(body).success).toBe(false);
+  });
+});
+
+describe("ChatRequestSchema question length", () => {
+  it("takes a question up to the limit and no more", () => {
+    const at = "x".repeat(QUESTION_MAX_LENGTH);
+    expect(ChatRequestSchema.safeParse({ question: at }).success).toBe(true);
+    expect(ChatRequestSchema.safeParse({ question: at + "x" }).success).toBe(
+      false,
+    );
   });
 });

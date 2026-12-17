@@ -5,6 +5,7 @@ import {
   PANEL_MIN,
   PANEL_STEP,
   clampPanelWidth,
+  widthAfterClick,
   widthAfterKey,
 } from "./panel-width";
 
@@ -39,5 +40,18 @@ describe("widthAfterKey", () => {
   it("returns null for other keys so the caller can leave them alone", () => {
     expect(widthAfterKey(PANEL_DEFAULT, "a")).toBeNull();
     expect(widthAfterKey(PANEL_DEFAULT, "ArrowUp")).toBeNull();
+  });
+});
+
+describe("widthAfterClick", () => {
+  it("steps to the next preset above the width, then back to the minimum", () => {
+    expect(widthAfterClick(PANEL_MIN)).toBe(PANEL_DEFAULT);
+    expect(widthAfterClick(PANEL_DEFAULT)).toBe(PANEL_MAX);
+    expect(widthAfterClick(PANEL_MAX)).toBe(PANEL_MIN);
+  });
+
+  it("goes to the next one above a width between presets", () => {
+    expect(widthAfterClick(PANEL_MIN + 1)).toBe(PANEL_DEFAULT);
+    expect(widthAfterClick(PANEL_DEFAULT + 1)).toBe(PANEL_MAX);
   });
 });

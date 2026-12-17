@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, useContext, useMemo, useState } from "react";
+import { anySignal } from "@/lib/any-signal";
 import { overlayLive } from "@/lib/live/overlay";
 import type { Dataset } from "@/lib/schemas/dataset";
 import { liveUpdateSchema, type LiveUpdate } from "@/lib/schemas/live";
@@ -32,7 +33,7 @@ export function useLive(published: Dataset) {
     queryFn: async ({ client, signal }) => {
       const last = client.getQueryData<LiveUpdate>(LIVE_KEY)?.tick ?? 0;
       const res = await fetch(`/api/live?tick=${last + 1}`, {
-        signal: AbortSignal.any([signal, AbortSignal.timeout(LIVE_TIMEOUT_MS)]),
+        signal: anySignal([signal, AbortSignal.timeout(LIVE_TIMEOUT_MS)]),
       });
       if (!res.ok) throw new Error(`Live figures: ${res.status}`);
       return liveUpdateSchema(published).parse(await res.json());

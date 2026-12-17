@@ -8,6 +8,8 @@ import { mapModel } from "@/components/charts/map-model";
 import { resolveView } from "@/lib/resolve-view";
 import { useViewParams } from "@/lib/use-view-params";
 import { Dashboard } from "./dashboard";
+// Loaded up front, so the first wait for the lazy drawing isn’t spent importing it.
+import "@/components/charts/revenue-chart-plot";
 
 // Both run while the dashboard draws, so what is on the page at that moment shows what came first.
 vi.mock("@/lib/resolve-view", async (importOriginal) => {
@@ -22,9 +24,12 @@ vi.mock("@/components/charts/map-model", async (importOriginal) => {
 
 /** Stands for the header, which follows the URL too. */
 function Header() {
-  const [{ heat, period }] = useViewParams();
+  const [{ heat, period }, setParams] = useViewParams();
   return (
     <>
+      <button type="button" onClick={() => void setParams({ period: null })}>
+        Clear period
+      </button>
       <p data-testid="header">{heat}</p>
       <p data-testid="period">{period}</p>
     </>
@@ -191,6 +196,32 @@ describe("Dashboard clicks before the redraw is done", () => {
       screen.getByRole("link", { name: /^Germany, May 2026/ }),
     );
     expect(wentTo()).toMatchObject({ market: "de", period: "2026-05" });
+  });
+
+  it("a link goes to the latest month when the period was just cleared", async () => {
+    render(
+      <Suspense>
+        <Header />
+        <Dashboard dataset={dataset} />
+      </Suspense>,
+      {
+        wrapper: withNuqsTestingAdapter({
+          hasMemory: true,
+          searchParams: "?period=2026-03",
+        }),
+      },
+    );
+    await screen.findByRole("group", { name: "Change shown" });
+    const never = new Promise<never>(() => {});
+    vi.mocked(resolveView).mockImplementation(() => {
+      throw never;
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Clear period" }));
+    await userEvent.click(germany());
+    expect(wentTo()).toMatchObject({
+      market: "de",
+      period: dataset.meta.latestPeriod,
+    });
   });
 
   it("the month still drawn as selected can be chosen again", async () => {

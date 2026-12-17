@@ -26,14 +26,16 @@ afterEach(() => {
 async function report(error: Error) {
   const { reportError } = await import("./report-error");
   reportError("Card failed", error);
-  // The dynamic import and its init finish a moment later.
-  await new Promise((resolve) => setTimeout(resolve, 20));
 }
+
+/** For proving something never happens: gives the dynamic import and its init time to finish. */
+const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
 
 describe("reportError with Sentry", () => {
   it("never imports Sentry without a DSN", async () => {
     vi.stubEnv("NEXT_PUBLIC_SENTRY_DSN", "");
     await report(new Error("boom"));
+    await settle();
     expect(loaded).not.toHaveBeenCalled();
   });
 
@@ -44,8 +46,10 @@ describe("reportError with Sentry", () => {
     );
     const error = new Error("boom");
     await report(error);
+    await vi.waitFor(() =>
+      expect(captureException).toHaveBeenCalledWith(error, expect.anything()),
+    );
     expect(init).toHaveBeenCalledOnce();
-    expect(captureException).toHaveBeenCalledWith(error, expect.anything());
   });
 
   it("turns off Sentry's own global handlers, so nothing is sent twice", async () => {
@@ -54,6 +58,7 @@ describe("reportError with Sentry", () => {
       "https://key@example.ingest.sentry.io/1",
     );
     await report(new Error("boom"));
+    await vi.waitFor(() => expect(init).toHaveBeenCalled());
     const options = init.mock.calls[0]?.[0] as {
       integrations: (defaults: { name: string }[]) => { name: string }[];
     };
@@ -73,6 +78,7 @@ describe("reportError with Sentry", () => {
       throw new Error("chunk failed");
     });
     await expect(report(new Error("boom"))).resolves.toBeUndefined();
+    await settle();
   });
 
   it("tags the error with what failed", async () => {
@@ -81,9 +87,11 @@ describe("reportError with Sentry", () => {
       "https://key@example.ingest.sentry.io/1",
     );
     await report(new Error("boom"));
-    expect(captureException).toHaveBeenCalledWith(expect.anything(), {
-      tags: { what: "Card failed" },
-    });
+    await vi.waitFor(() =>
+      expect(captureException).toHaveBeenCalledWith(expect.anything(), {
+        tags: { what: "Card failed" },
+      }),
+    );
   });
 
   it("tries again for the next error, after a start that failed", async () => {
@@ -96,9 +104,12 @@ describe("reportError with Sentry", () => {
       throw new Error("offline");
     });
     await report(new Error("first"));
+    await settle();
     expect(captureException).not.toHaveBeenCalled();
     const second = new Error("second");
     await report(second);
-    expect(captureException).toHaveBeenCalledWith(second, expect.anything());
+    await vi.waitFor(() =>
+      expect(captureException).toHaveBeenCalledWith(second, expect.anything()),
+    );
   });
 });

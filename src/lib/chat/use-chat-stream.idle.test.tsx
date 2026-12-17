@@ -56,8 +56,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
 const exchange = () =>
   waitFor(() => {
     const found = exchanges[0];
@@ -96,19 +94,29 @@ describe("useChatStream when the server goes quiet", () => {
   });
 
   it("restarts the clock with each new piece of text", async () => {
-    const { result } = setup();
-    act(() => result.current.ask("Why?"));
-    const server = await exchange();
-    const started = Date.now();
-    // Longer in total than the limit, but never quiet for as long as it.
-    for (let i = 0; i < 4; i++) {
-      server.send(token(`${i} `));
-      await sleep(IDLE * 0.6);
-      expect(result.current.status).toBe("streaming");
+    // The clock is the test's, so a slow machine can't make it fail.
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const { result } = setup();
+      const later = (ms: number) =>
+        act(async () => {
+          await vi.advanceTimersByTimeAsync(ms);
+        });
+      act(() => result.current.ask("Why?"));
+      await later(0);
+      const server = exchanges[0]!;
+      // Longer in total than the limit, but never quiet for as long as it.
+      for (let i = 0; i < 4; i++) {
+        server.send(token(`${i} `));
+        await later(IDLE * 0.6);
+        expect(result.current.status).toBe("streaming");
+      }
+      server.send(done);
+      await later(0);
+      expect(result.current.status).toBe("done");
+    } finally {
+      vi.useRealTimers();
     }
-    expect(Date.now() - started).toBeGreaterThan(IDLE);
-    server.send(done);
-    await waitFor(() => expect(result.current.status).toBe("done"));
   });
 
   it("leaves no timer running after done, Stop or unmount", async () => {

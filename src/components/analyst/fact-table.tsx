@@ -15,6 +15,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type KeyboardEvent,
 } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -42,6 +43,9 @@ declare module "@tanstack/react-table" {
     align?: "right";
   }
 }
+
+const HINT =
+  "Up and down arrow keys move to the next row, Home and End to the first and last. Enter opens the row's market.";
 
 /** A first guess; each row is measured once it is drawn. */
 const ROW_HEIGHT = 32;
@@ -80,19 +84,29 @@ export function FactTable({
 
   const boxRef = useRef<HTMLDivElement>(null);
 
-  // The focused row stays drawn when scrolled away, so focus doesn't fall to the page.
-  const [focusedId, setFocusedId] = useState<string | null>(null);
+  // The last row focused is the table's one tab stop, until the rows change and it is gone; then the selected month's first row, or the first.
+  const [cursorId, setCursorId] = useState<string | null>(null);
+  const stopIndex = useMemo(() => {
+    const kept = rows.findIndex((row) => row.id === cursorId);
+    if (kept >= 0) return kept;
+    return Math.max(
+      firstIndexOfPeriod(
+        rows.map((row) => row.original),
+        period,
+      ),
+      0,
+    );
+  }, [rows, cursorId, period]);
+  const stopId = rows[stopIndex]?.id;
+  // The tab stop stays drawn when scrolled away, so Tab always has somewhere to land and focus doesn't fall to the page.
   const rangeExtractor = useCallback(
     (range: Range) => {
       const shown = defaultRangeExtractor(range);
-      const focused = focusedId
-        ? rows.findIndex((row) => row.id === focusedId)
-        : -1;
-      return focused < 0 || shown.includes(focused)
+      return rows.length === 0 || shown.includes(stopIndex)
         ? shown
-        : [...shown, focused].sort((a, b) => a - b);
+        : [...shown, stopIndex].sort((a, b) => a - b);
     },
-    [focusedId, rows],
+    [stopIndex, rows.length],
   );
 
   const virtualizer = useVirtualizer({
@@ -115,6 +129,45 @@ export function FactTable({
     );
     if (index >= 0) virtualizer.scrollToIndex(index, { align: "start" });
   }, [virtualizer, regionId, marketId, productId, period]);
+
+  // The row an arrow key is moving focus to, once it is drawn.
+  const moveTo = useRef<string | null>(null);
+  useEffect(() => {
+    const id = moveTo.current;
+    if (!id) return;
+    const link = boxRef.current?.querySelector<HTMLElement>(
+      `a[data-row="${id}"]`,
+    );
+    if (!link) return;
+    moveTo.current = null;
+    link.focus();
+  });
+  const hintId = useId();
+
+  function onKeyDown(event: KeyboardEvent<HTMLTableElement>) {
+    // Alt+Up and the like stay the browser's.
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    const at = (event.target as HTMLElement).closest("a[data-row]");
+    if (!at) return;
+    const index = rows.findIndex(
+      (row) => row.id === at.getAttribute("data-row"),
+    );
+    if (index < 0) return;
+    const to = {
+      ArrowUp: Math.max(index - 1, 0),
+      ArrowDown: Math.min(index + 1, rows.length - 1),
+      Home: 0,
+      End: rows.length - 1,
+    }[event.key];
+    if (to === undefined) return;
+    event.preventDefault();
+    const target = rows[to];
+    // At an end there is nowhere to go, and a pending move would take focus at a later redraw.
+    if (!target || to === index) return;
+    moveTo.current = target.id;
+    setCursorId(target.id);
+    virtualizer.scrollToIndex(to, { align: "auto" });
+  }
 
   const [columnsOpen, setColumnsOpen] = useState(false);
   const columnsId = useId();
@@ -163,21 +216,25 @@ export function FactTable({
               ))}
           </fieldset>
         ) : null}
+        <p id={hintId} hidden>
+          {HINT}
+        </p>
         <div
           ref={boxRef}
           data-scroll-x
           role="region"
           aria-label="Figures by month, scrollable"
-          // A scroll box needs a way in for the keyboard.
-          // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-          tabIndex={0}
           // Square at the top: rounded corners there let a line of the scrolled rows show above the sticky header.
           className="relative isolate h-96 scroll-pt-11 overflow-auto rounded-b-control border border-line"
         >
           <div className="w-max min-w-full">
+            {/* The keys bubble up from the row links, which are what has focus. */}
+            {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
             <table
               aria-labelledby="fact-table"
               aria-rowcount={rows.length + 1}
+              aria-describedby={hintId}
+              onKeyDown={onKeyDown}
               className="w-full border-separate border-spacing-0 text-small sm:text-body"
             >
               <thead>
@@ -247,42 +304,53 @@ export function FactTable({
                         aria-current={current ? "true" : undefined}
                         className={cn(ROW_HOVER, current && "bg-sunken")}
                       >
-                        {row.getVisibleCells().map((cell) => (
-                          <td
-                            key={cell.id}
-                            className={cn(
-                              TIGHT_CELL,
-                              "border-b border-line whitespace-nowrap text-ink",
-                              cell.column.columnDef.meta?.align === "right" &&
-                                "text-right",
-                              cell.column.id === "period" &&
-                                current &&
-                                "font-semibold",
-                            )}
-                          >
-                            {cell.column.id === "market" ? (
-                              <InPlaceLink
-                                href={hrefAt(
-                                  row.original.marketId,
-                                  row.original.productId,
-                                  row.original.period,
-                                )}
-                                ownPeriod
-                                aria-label={`${row.original.market}, ${row.original.product}, ${formatPeriod(row.original.period)}`}
-                                className={TEXT_LINK}
-                                onFocus={() => setFocusedId(row.id)}
-                                onBlur={() => setFocusedId(null)}
-                              >
-                                {row.original.market}
-                              </InPlaceLink>
-                            ) : (
-                              <table.FlexRender cell={cell} />
-                            )}
-                            {cell.column.id === "period" && current ? (
-                              <span className={READER_ONLY}> (Selected)</span>
-                            ) : null}
-                          </td>
-                        ))}
+                        {row.getVisibleCells().map((cell) => {
+                          const isMarket = cell.column.id === "market";
+                          const Cell = isMarket ? "th" : "td";
+                          return (
+                            <Cell
+                              key={cell.id}
+                              scope={isMarket ? "row" : undefined}
+                              className={cn(
+                                TIGHT_CELL,
+                                "border-b border-line whitespace-nowrap text-ink",
+                                isMarket && "text-left font-normal",
+                                cell.column.columnDef.meta?.align === "right" &&
+                                  "text-right",
+                                cell.column.id === "period" &&
+                                  current &&
+                                  "font-semibold",
+                              )}
+                            >
+                              {isMarket ? (
+                                <InPlaceLink
+                                  href={hrefAt(
+                                    row.original.marketId,
+                                    row.original.productId,
+                                    row.original.period,
+                                  )}
+                                  ownPeriod
+                                  aria-label={`${row.original.market}, ${row.original.product}, ${formatPeriod(row.original.period)}`}
+                                  // Screen readers often skip a table's description, so the link Tab reaches has it too.
+                                  aria-describedby={
+                                    row.id === stopId ? hintId : undefined
+                                  }
+                                  data-row={row.id}
+                                  tabIndex={row.id === stopId ? 0 : -1}
+                                  className={TEXT_LINK}
+                                  onFocus={() => setCursorId(row.id)}
+                                >
+                                  {row.original.market}
+                                </InPlaceLink>
+                              ) : (
+                                <table.FlexRender cell={cell} />
+                              )}
+                              {cell.column.id === "period" && current ? (
+                                <span className={READER_ONLY}> (Selected)</span>
+                              ) : null}
+                            </Cell>
+                          );
+                        })}
                       </tr>
                     </Fragment>
                   );

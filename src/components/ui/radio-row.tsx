@@ -64,7 +64,7 @@ export function RadioRow<V extends string>({
 
 /**
  * Selected is a fill plus a border (not an outline: that is the focus ring), from the segment tokens, which the header remaps.
- * Forced colours drop author colours, so the selected segment names system colours to keep its fill and border.
+ * Forced colours drop author colours, so the selected segment names system colours to keep its fill and border. It opts out of the rest, as the browser paints a plate behind the text that would hide it.
  */
 function segmentLook(selected: boolean, disabled: boolean | undefined): string {
   if (disabled)
@@ -72,6 +72,6 @@ function segmentLook(selected: boolean, disabled: boolean | undefined): string {
       ? "cursor-not-allowed border-control bg-sunken font-medium text-muted forced-colors:border-[GrayText] forced-colors:bg-[Canvas] forced-colors:text-[GrayText] forced-colors:underline"
       : "cursor-not-allowed border-line text-muted forced-colors:border-[GrayText] forced-colors:text-[GrayText]";
   return selected
-    ? "cursor-pointer border-segment-border bg-segment font-medium text-on-segment forced-colors:border-[Highlight] forced-colors:bg-[Highlight] forced-colors:text-[HighlightText]"
+    ? "cursor-pointer border-segment-border bg-segment font-medium text-on-segment forced-colors:border-[Highlight] forced-colors:bg-[Highlight] forced-color-adjust-none forced-colors:text-[HighlightText] forced-colors:has-[:focus-visible]:outline-[CanvasText]"
     : "cursor-pointer border-line text-ink hover:bg-hover";
 }

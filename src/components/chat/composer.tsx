@@ -11,6 +11,7 @@ import {
   type RefObject,
 } from "react";
 import { Button } from "@/components/ui/button";
+import { QUESTION_MAX_LENGTH } from "@/lib/schemas/chat";
 
 /** Browsers that can't size a text area to its text (field-sizing) are resized by hand. */
 const SIZES_ITSELF =
@@ -97,6 +98,7 @@ export function Composer({
           if (inputRef) inputRef.current = el;
         }}
         rows={1}
+        maxLength={QUESTION_MAX_LENGTH}
         placeholder="Ask about the portfolio"
         aria-describedby={describedBy}
         value={text}

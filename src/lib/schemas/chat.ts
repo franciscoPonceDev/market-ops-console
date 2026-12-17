@@ -64,7 +64,10 @@ export const ViewContextSchema = z.object({
 
 export type ViewContext = z.infer<typeof ViewContextSchema>;
 
+/** The longest question, in characters. The composer stops here too, so it never meets the 400. */
+export const QUESTION_MAX_LENGTH = 2000;
+
 export const ChatRequestSchema = z.object({
-  question: z.string().default(""),
+  question: z.string().max(QUESTION_MAX_LENGTH).default(""),
   context: ViewContextSchema.optional(),
 });

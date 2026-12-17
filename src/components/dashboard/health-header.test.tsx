@@ -11,6 +11,8 @@ import type { Mode } from "@/lib/search-params";
 import { DatasetSchema, type Dataset } from "@/lib/schemas/dataset";
 import { marketsByStatus, totals, trend, type Node } from "@/lib/selectors";
 import { HealthHeader } from "./health-header";
+// Loaded up front, so the first wait for the lazy drawing isn’t spent importing it.
+import "@/components/charts/revenue-chart-plot";
 
 const dataset = DatasetSchema.parse(data);
 const { latestPeriod } = dataset.meta;

@@ -109,3 +109,25 @@ describe("the alert rules cookie", () => {
     expect(res.headers.get("set-cookie")?.length).toBeLessThan(4096);
   });
 });
+
+describe("PUT /api/alerts size", () => {
+  it("answers 413 to a body that is too big", async () => {
+    const res = await put({ rules: [rule], padding: "x".repeat(100_000) });
+    expect(res.status).toBe(413);
+  });
+
+  it("still takes 20 rules written with indentation", async () => {
+    const rules = Array.from({ length: 20 }, (_, index) => ({
+      ...rule,
+      scope: `market:${["us", "ca", "de", "gb", "fr", "it", "es", "br", "mx", "cn"][index % 10]}`,
+      severity: index < 10 ? ("critical" as const) : ("warning" as const),
+    }));
+    const res = await PUT(
+      new NextRequest(URL_, {
+        method: "PUT",
+        body: JSON.stringify({ rules }, null, 4),
+      }),
+    );
+    expect(res.status).toBe(200);
+  });
+});

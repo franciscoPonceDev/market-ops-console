@@ -231,3 +231,22 @@ test.describe("scrolling and focus after a link click", () => {
     expect(await inView(page, title)).toBe(true);
   });
 });
+
+test("the tab's title names the view, and follows Back", async ({ page }) => {
+  await openDashboard(page, "/?market=de&period=2026-03");
+  await expect(page).toHaveTitle(
+    "Germany, Mar 2026 · Market Operations Console",
+  );
+  // One title only, so Next's own can't win.
+  await expect(page.locator("head title")).toHaveCount(1);
+
+  await page.getByRole("link", { name: "Portfolio" }).first().click();
+  await expect(heading(page, "Portfolio, Mar 2026")).toBeVisible();
+  await expect(page).toHaveTitle("Market Operations Console");
+
+  await page.goBack();
+  await expect(heading(page, "Germany, Mar 2026")).toBeVisible();
+  await expect(page).toHaveTitle(
+    "Germany, Mar 2026 · Market Operations Console",
+  );
+});

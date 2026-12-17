@@ -13,3 +13,10 @@ export function focusLost(): boolean {
     left > window.innerWidth
   );
 }
+
+export const APP_NAME = "Market Operations Console";
+
+/** The tab's title: the view's heading, then the app. The portfolio is the app's own name. */
+export function documentTitle(heading: string, portfolio: boolean): string {
+  return portfolio ? APP_NAME : `${heading} · ${APP_NAME}`;
+}

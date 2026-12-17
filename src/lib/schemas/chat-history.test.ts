@@ -54,4 +54,27 @@ describe("savedChatSchema", () => {
     ])
       expect(savedChatSchema.safeParse(bad).success).toBe(false);
   });
+
+  it("rejects a date a Date can't hold, so listing never throws", () => {
+    for (const updatedAt of [1e20, -1e20, 8.64e15 + 1])
+      expect(
+        savedChatSchema.safeParse({ id: "a", updatedAt, turns: [done] })
+          .success,
+      ).toBe(false);
+    expect(
+      savedChatSchema.safeParse({ id: "a", updatedAt: 8.64e15, turns: [done] })
+        .success,
+    ).toBe(true);
+  });
+
+  it("needs each turn id to be a non-negative safe integer", () => {
+    for (const id of [-1, 1.5, 2 ** 53, 1e20])
+      expect(
+        savedChatSchema.safeParse({
+          id: "a",
+          updatedAt: 1,
+          turns: [{ ...done, id }],
+        }).success,
+      ).toBe(false);
+  });
 });
