@@ -21,7 +21,10 @@ export function HomeView({ dataset }: { dataset: Dataset }) {
   return (
     <AppShell
       assistant={
-        <ErrorBoundary variant="inline">
+        <ErrorBoundary
+          variant="inline"
+          message="The assistant ran into a problem."
+        >
           <Chat
             dataset={dataset}
             contextChip={
@@ -35,7 +38,7 @@ export function HomeView({ dataset }: { dataset: Dataset }) {
       header={
         <AppHeader
           search={
-            <ErrorBoundary variant="inline">
+            <ErrorBoundary variant="inline" message="Search isn't available.">
               <CommandPalette dataset={dataset} />
             </ErrorBoundary>
           }
@@ -48,7 +51,10 @@ export function HomeView({ dataset }: { dataset: Dataset }) {
               </>
             }
           >
-            <ErrorBoundary variant="inline">
+            <ErrorBoundary
+              variant="inline"
+              message="Couldn't show these controls."
+            >
               <HeaderControls periods={periods} latestPeriod={latestPeriod} />
             </ErrorBoundary>
           </Suspense>

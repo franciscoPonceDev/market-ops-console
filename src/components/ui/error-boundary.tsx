@@ -21,6 +21,8 @@ type Props = {
   titleId?: string;
   /** "inline" is a single line, for the header. */
   variant?: "card" | "inline";
+  /** What to say. Defaults to the card wording. */
+  message?: string;
   /** Called by Reload page. Defaults to reloading the page. */
   onReload?: () => void;
   /** True once, when this message is a new failure that follows a Try again. */
@@ -33,7 +35,10 @@ function Message({
   onReload,
   failedAgain,
   onRetry,
-}: Pick<Props, "onReload" | "failedAgain" | "onRetry"> & { info: ErrorInfo }) {
+  message = CARD_MESSAGE,
+}: Pick<Props, "onReload" | "failedAgain" | "onRetry" | "message"> & {
+  info: ErrorInfo;
+}) {
   // Code that failed to download stays failed in React.lazy, so it needs a new page, not another try.
   const lost = isChunkLoadError(info.error);
   const button = useRef<HTMLButtonElement>(null);
@@ -44,7 +49,7 @@ function Message({
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
       <p role="alert" className="text-body text-off-track-text">
-        {"Couldn't show this card."}
+        {message}
       </p>
       <Button
         ref={button}
@@ -62,21 +67,32 @@ function Message({
   );
 }
 
+const CARD_MESSAGE = "Couldn't show this card.";
+
 const Catch = catchError(
   (
-    { title, titleId, variant = "card", onReload, failedAgain, onRetry }: Props,
+    {
+      title,
+      titleId,
+      variant = "card",
+      message,
+      onReload,
+      failedAgain,
+      onRetry,
+    }: Props,
     info: ErrorInfo,
   ) => {
-    const message = (
+    const line = (
       <Message
         info={info}
+        message={message}
         onReload={onReload}
         failedAgain={failedAgain}
         onRetry={onRetry}
       />
     );
-    if (variant === "inline") return message;
-    const body = <div className="px-(--card-inset) py-3">{message}</div>;
+    if (variant === "inline") return line;
+    const body = <div className="px-(--card-inset) py-3">{line}</div>;
     return title && titleId ? (
       <Card title={title} titleId={titleId} level={3}>
         {body}

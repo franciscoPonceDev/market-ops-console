@@ -107,3 +107,18 @@ describe("ErrorBoundary", () => {
     expect(container.firstElementChild?.tagName).toBe("P");
   });
 });
+
+describe("ErrorBoundary message", () => {
+  it("can say something else when what failed isn't a card", () => {
+    quiet();
+    render(
+      <ErrorBoundary variant="inline" message="Search isn't available.">
+        <Fragile state={{ broken: true }} />
+      </ErrorBoundary>,
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Search isn't available.",
+    );
+    expect(screen.queryByText(/Couldn't show this card/)).toBeNull();
+  });
+});
