@@ -4,6 +4,8 @@ import { withNuqsTestingAdapter } from "nuqs/adapters/testing";
 import { describe, expect, it, vi } from "vitest";
 import { dataset } from "@/components/chat/chat-test-utils";
 import { Dashboard } from "./dashboard";
+// Loaded up front, so the first wait for the lazy drawing isn’t spent importing it.
+import "@/components/charts/revenue-chart-plot";
 
 describe("Dashboard chart", () => {
   it("writes the chosen month to the URL and keeps focus on its point", async () => {
