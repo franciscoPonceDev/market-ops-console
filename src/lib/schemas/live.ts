@@ -2,9 +2,9 @@ import { z } from "zod";
 import type { Dataset } from "@/lib/schemas/dataset";
 
 /** About 58 days of 5 second ticks, far more than a session needs. */
-export const MAX_TICK = 1_000_000;
+const MAX_TICK = 1_000_000;
 
-export const tickSchema = z.number().int().min(0).max(MAX_TICK);
+const tickSchema = z.number().int().min(0).max(MAX_TICK);
 
 /** A tick as it arrives in a query string: plain digits only, so "" and null are not read as 0. */
 export const tickParamSchema = z

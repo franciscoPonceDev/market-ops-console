@@ -10,7 +10,7 @@ const defaultOptions = {
 } as const;
 
 /** The query cache for the alert rules and, while live mode is on, the live figures: the only server state that changes. */
-export function AlertsProvider({ children }: { children: ReactNode }) {
+export function QueryProvider({ children }: { children: ReactNode }) {
   const [client] = useState(() => new QueryClient({ defaultOptions }));
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }

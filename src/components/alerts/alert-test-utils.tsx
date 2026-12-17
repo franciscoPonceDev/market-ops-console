@@ -9,7 +9,7 @@ import type { Node } from "@/lib/selectors";
 import { alertsApi } from "@/mocks/alerts";
 import { server } from "@/mocks/server";
 import { AlertPanel } from "./alert-panel";
-import { AlertsProvider } from "./alerts-provider";
+import { QueryProvider } from "@/components/query-provider";
 
 /** Attainment at May 2026 puts Germany and others under this. */
 export const rule: AlertRule = {
@@ -45,13 +45,13 @@ export function renderPanel({
   period = dataset.meta.latestPeriod,
 }: { node?: Node; period?: string } = {}) {
   const panel = (props: { node: Node; period: string }) => (
-    <AlertsProvider>
+    <QueryProvider>
       <AlertPanel
         dataset={dataset}
         {...props}
         hrefFor={({ marketId }) => `?market=${marketId}`}
       />
-    </AlertsProvider>
+    </QueryProvider>
   );
   const view = render(panel({ node, period }));
   return {

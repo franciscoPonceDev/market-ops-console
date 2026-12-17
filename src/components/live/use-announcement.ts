@@ -6,10 +6,10 @@ import type { Node } from "@/lib/selectors";
 import type { LiveState } from "./use-live";
 
 /** Fewest ticks between two spoken changes: 3 ticks of 5 seconds is 15 seconds. */
-export const MIN_TICKS_BETWEEN = 3;
+const MIN_TICKS_BETWEEN = 3;
 
-export const FAILED_MESSAGE = "Couldn't get the latest figures. Trying again.";
-export const BACK_MESSAGE = "Live figures are back.";
+const FAILED_MESSAGE = "Couldn't get the latest figures. Trying again.";
+const BACK_MESSAGE = "Live figures are back.";
 
 type Announcement = {
   view: string;
@@ -42,16 +42,8 @@ const fresh = (baseline: Dataset, view: string): Announcement => ({
 
 /** The next record; the same object when nothing changed. */
 function advance(record: Announcement, input: Input): Announcement {
-  const { state, published, live, tick, failing, node, rules } = input;
+  const { state, live, tick, failing, node, rules } = input;
   const view = JSON.stringify(node);
-  if (state === "off")
-    return record.baseline === published &&
-      record.view === view &&
-      record.seenTick === 0 &&
-      record.message === "" &&
-      !record.wasFailing
-      ? record
-      : fresh(published, view);
   // A new view starts a new comparison, and says nothing about it.
   if (record.view !== view)
     return {
@@ -61,23 +53,18 @@ function advance(record: Announcement, input: Input): Announcement {
       seenTick: tick,
       message: record.wasFailing ? record.message : "",
     };
-  const failingNow = state === "live" && failing;
-  if (failingNow !== record.wasFailing)
+  if (failing !== record.wasFailing)
     return {
       ...record,
-      wasFailing: failingNow,
+      wasFailing: failing,
       seenTick: tick,
-      message: failingNow
-        ? FAILED_MESSAGE
-        : state === "live"
-          ? BACK_MESSAGE
-          : "",
+      message: failing ? FAILED_MESSAGE : state === "live" ? BACK_MESSAGE : "",
     };
   if (tick === record.seenTick) return record;
-  const text = summariseLive(record.baseline, live, node, rules);
   const due =
     record.lastTick === null || tick - record.lastTick >= MIN_TICKS_BETWEEN;
-  return text && due
+  const text = due ? summariseLive(record.baseline, live, node, rules) : null;
+  return text
     ? {
         ...record,
         baseline: live,
@@ -90,10 +77,15 @@ function advance(record: Announcement, input: Input): Announcement {
 
 /** What the live line says: a change that matters, or that the figures stopped or came back. */
 export function useAnnouncement(input: Input): string {
-  const [record, setRecord] = useState(() =>
-    fresh(input.published, JSON.stringify(input.node)),
-  );
-  const next = advance(record, input);
+  // Nothing is kept while off, so each Go live starts clean.
+  const [record, setRecord] = useState<Announcement | null>(null);
+  const next =
+    input.state === "off"
+      ? null
+      : advance(
+          record ?? fresh(input.published, JSON.stringify(input.node)),
+          input,
+        );
   if (next !== record) setRecord(next);
-  return next.message;
+  return next?.message ?? "";
 }

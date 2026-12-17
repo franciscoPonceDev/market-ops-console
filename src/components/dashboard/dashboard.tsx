@@ -5,7 +5,7 @@ import { createSerializer } from "nuqs";
 import { useCallback, useEffect, useRef } from "react";
 import { AlertFlag } from "@/components/alerts/alert-flag";
 import { AlertPanel } from "@/components/alerts/alert-panel";
-import { AlertsProvider } from "@/components/alerts/alerts-provider";
+import { QueryProvider } from "@/components/query-provider";
 import { useAlertFlags } from "@/components/alerts/use-alert-rules";
 import { CompareRadar } from "@/components/charts/compare-radar";
 import { HeatMap } from "@/components/charts/heat-map";
@@ -52,9 +52,9 @@ function useCellHref(search: string, productId: string | undefined) {
 /** Everything below the header that follows the URL. */
 export function Dashboard({ dataset }: { dataset: Dataset }) {
   return (
-    <AlertsProvider>
+    <QueryProvider>
       <DashboardView dataset={dataset} />
-    </AlertsProvider>
+    </QueryProvider>
   );
 }
 

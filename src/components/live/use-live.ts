@@ -7,7 +7,7 @@ import { liveUpdateSchema, type LiveUpdate } from "@/lib/schemas/live";
 export const LIVE_INTERVAL_MS = 5000;
 /** An answer slower than this counts as failed. Without it a stuck request would block every later poll. */
 const LIVE_TIMEOUT_MS = LIVE_INTERVAL_MS * 2;
-export const LIVE_KEY = ["live"];
+const LIVE_KEY = ["live"];
 
 export type LiveState = "off" | "live" | "paused";
 
