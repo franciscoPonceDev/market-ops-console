@@ -1,8 +1,8 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { AssistantBridge, useAsker } from "@/components/shell/assistant-bridge";
-import { readChats } from "@/lib/chat/chat-history";
+import { deleteChat, HISTORY_KEY, readChats } from "@/lib/chat/chat-history";
 import { Chat } from "./chat";
 import {
   ask,
@@ -105,6 +105,18 @@ describe("saving", () => {
   });
 });
 
+describe("leaving the page with a finished chat", () => {
+  it("doesn't save it again, so its date and place in the list stay", async () => {
+    const { user, unmount } = setup();
+    await answered(user, "Old", 0);
+    const before = localStorage.getItem(HISTORY_KEY);
+    act(() => void window.dispatchEvent(new Event("pagehide")));
+    expect(localStorage.getItem(HISTORY_KEY)).toBe(before);
+    unmount();
+    expect(localStorage.getItem(HISTORY_KEY)).toBe(before);
+  });
+});
+
 describe("chat history view", () => {
   it("lists chats newest first by their first question, with the time", async () => {
     const { user } = setup();
@@ -135,6 +147,16 @@ describe("chat history view", () => {
       screen.queryByRole("button", { name: "Delete all" }),
     ).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Back" }));
+    expect(screen.getByRole("region", { name: "Conversation" })).toBeVisible();
+    expect(historyButton()).toHaveFocus();
+  });
+
+  it("closes again from the same button", async () => {
+    const { user } = setup();
+    expect(historyButton()).toHaveAttribute("aria-expanded", "false");
+    await user.click(historyButton());
+    expect(historyButton()).toHaveAttribute("aria-expanded", "true");
+    await user.click(historyButton());
     expect(screen.getByRole("region", { name: "Conversation" })).toBeVisible();
     expect(historyButton()).toHaveFocus();
   });
@@ -292,6 +314,32 @@ describe("deleting", () => {
     // Give the late events time to arrive.
     await new Promise((resolve) => setTimeout(resolve, 100));
     expect(readChats(localStorage)).toEqual([]);
+  });
+
+  it("doesn't move focus later when a delete failed", async () => {
+    const { user } = setup();
+    await answered(user, "First", 0);
+    await user.click(newChatButton());
+    await answered(user, "Second", 1);
+    await user.click(historyButton());
+    const setItem = vi
+      .spyOn(Storage.prototype, "setItem")
+      .mockImplementation(() => {
+        throw new DOMException("blocked", "SecurityError");
+      });
+    const remove = screen.getByRole("button", { name: "Delete chat: Second" });
+    await user.click(remove);
+    expect(status()).toHaveTextContent("Couldn't update the saved chats.");
+    expect(rows()).toHaveLength(2);
+    setItem.mockRestore();
+
+    // Something else changes the list afterwards.
+    const first = readChats(localStorage).find(
+      (chat) => chat.turns[0]?.question === "First",
+    );
+    act(() => void deleteChat(localStorage, first?.id ?? ""));
+    expect(rows()).toHaveLength(1);
+    expect(remove).toHaveFocus();
   });
 
   it("asks before deleting all, and Cancel keeps everything", async () => {

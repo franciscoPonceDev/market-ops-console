@@ -111,7 +111,7 @@ export function Composer({
           variant={busy ? "secondary" : "primary"}
           aria-label={busy ? "Stop" : "Send"}
           title={busy ? "Stop" : "Send"}
-          className="size-8 shrink-0 rounded-pill p-0"
+          shape="round"
           onClick={(event) => {
             // A double-click's second click would undo the first.
             if (event.detail > 1) return;

@@ -3,7 +3,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/cn";
 
 const buttonVariants = cva(
-  "inline-flex min-h-8 min-w-8 items-center justify-center gap-2 rounded-control px-3 text-body transition-colors disabled:cursor-not-allowed disabled:text-muted aria-disabled:cursor-not-allowed aria-disabled:text-muted",
+  "inline-flex min-h-8 min-w-8 items-center justify-center gap-2 text-body transition-colors disabled:cursor-not-allowed disabled:text-muted aria-disabled:cursor-not-allowed aria-disabled:text-muted",
   {
     variants: {
       variant: {
@@ -19,8 +19,14 @@ const buttonVariants = cva(
         subtle:
           "font-normal text-muted enabled:not-aria-disabled:hover:bg-hover",
       },
+      // Class names are joined, not merged, so padding and corners can't be overridden from outside.
+      shape: {
+        text: "rounded-control px-3",
+        icon: "shrink-0 rounded-control",
+        round: "shrink-0 rounded-pill",
+      },
     },
-    defaultVariants: { variant: "secondary" },
+    defaultVariants: { variant: "secondary", shape: "text" },
   },
 );
 
@@ -29,6 +35,7 @@ export type ButtonProps = ComponentProps<"button"> &
 
 export function Button({
   variant,
+  shape,
   className,
   type = "button",
   ...props
@@ -36,7 +43,7 @@ export function Button({
   return (
     <button
       type={type}
-      className={cn(buttonVariants({ variant }), className)}
+      className={cn(buttonVariants({ variant, shape }), className)}
       {...props}
     />
   );

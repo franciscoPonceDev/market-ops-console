@@ -26,9 +26,8 @@ const meta = preview.meta({
     chats,
     headingRef: { current: null },
     onOpen: () => undefined,
-    onDelete: () => undefined,
-    onDeleteAll: () => undefined,
-    onBack: () => undefined,
+    onDelete: () => true,
+    onDeleteAll: () => true,
   },
   decorators: [
     (Story) => (

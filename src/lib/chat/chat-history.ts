@@ -85,7 +85,7 @@ export function saveChat(storage: Storage | null, chat: SavedChat): boolean {
 export function deleteChat(storage: Storage | null, id: string): boolean {
   if (!storage) return false;
   try {
-    // Reading is allowed even when writing isn't, so test the write.
+    // If the list can't be read, writing it back would lose the other chats.
     storage.getItem(HISTORY_KEY);
   } catch {
     return false;

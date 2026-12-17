@@ -1,6 +1,6 @@
 "use client";
 
-import { History, SquarePen } from "lucide-react";
+import { ArrowLeft, History, SquarePen } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -17,7 +17,6 @@ import type { Dataset } from "@/lib/schemas/dataset";
 import { isDemoSuggestion, SUGGESTIONS } from "@/lib/chat/suggestions";
 import {
   browserStorage,
-  chatTitle,
   deleteAllChats,
   deleteChat,
   saveChat,
@@ -62,8 +61,6 @@ const settledKey = (id: string, turns: TurnData[]) =>
         : `${turn.id}:${turn.status}`,
     )
     .join(",")}`;
-
-const ICON_BUTTON = "px-0 hover:bg-hover";
 
 export function Chat({
   dataset,
@@ -126,8 +123,11 @@ export function Chat({
     saveSettled();
   }, [key]);
 
-  // A page that is hidden or closing, or a chat that unmounts, keeps what it has as stopped.
-  const saveNow = useEffectEvent(() => persist(chatId, turns));
+  // A page that is hidden or closing, or a chat that unmounts, keeps a running answer as stopped.
+  // A finished chat is already saved, and saving it again would change its date.
+  const saveNow = useEffectEvent(() => {
+    if (busy) persist(chatId, turns);
+  });
   useEffect(() => {
     const onHide = () => {
       if (document.visibilityState === "hidden") saveNow();
@@ -175,21 +175,23 @@ export function Chat({
   const removeChat = (chat: SavedChat) => {
     if (!deleteChat(browserStorage(), chat.id)) {
       setNotice({ kind: "failed" });
-      return;
+      return false;
     }
     deleted.current.add(chat.id);
     if (chat.id === chatId) startNew(true);
     setNotice({ kind: "deleted", chat });
+    return true;
   };
   const removeAll = () => {
     if (!deleteAllChats(browserStorage())) {
       setNotice({ kind: "failed" });
-      return;
+      return false;
     }
     for (const chat of chats) deleted.current.add(chat.id);
     deleted.current.add(chatId);
     startNew(true);
     setNotice({ kind: "all-deleted" });
+    return true;
   };
   const undo = (chat: SavedChat) => {
     deleted.current.delete(chat.id);
@@ -255,30 +257,52 @@ export function Chat({
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       <div className="flex items-center gap-1">
-        <p
-          data-testid="chat-title"
-          title={title || undefined}
-          className="min-w-0 flex-1 truncate text-body font-medium text-ink"
-        >
-          {title || "New chat"}
-        </p>
+        {view === "history" ? (
+          <>
+            <Button
+              variant="ghost"
+              shape="icon"
+              aria-label="Back"
+              title="Back"
+              onClick={back}
+            >
+              <ArrowLeft aria-hidden="true" className="size-4" />
+            </Button>
+            <h3
+              ref={historyHeading}
+              tabIndex={-1}
+              className="min-w-0 flex-1 text-body font-semibold text-ink outline-none"
+            >
+              Chat history
+            </h3>
+          </>
+        ) : (
+          <p
+            data-testid="chat-title"
+            title={title || undefined}
+            className="min-w-0 flex-1 truncate text-body font-medium text-ink"
+          >
+            {title || "New chat"}
+          </p>
+        )}
         <Button
           variant="ghost"
+          shape="icon"
           aria-label="New chat"
           title="New chat"
           aria-disabled={notYetAsked || undefined}
           onClick={newChat}
-          className={ICON_BUTTON}
         >
           <SquarePen aria-hidden="true" className="size-4" />
         </Button>
         <Button
           ref={historyButton}
           variant="ghost"
+          shape="icon"
+          aria-expanded={view === "history"}
           aria-label="Chat history"
           title="Chat history"
-          onClick={showHistory}
-          className={ICON_BUTTON}
+          onClick={view === "history" ? back : showHistory}
         >
           <History aria-hidden="true" className="size-4" />
         </Button>
@@ -290,7 +314,6 @@ export function Chat({
           onOpen={openChat}
           onDelete={removeChat}
           onDeleteAll={removeAll}
-          onBack={back}
         />
       ) : null}
       <div

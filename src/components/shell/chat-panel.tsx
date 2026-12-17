@@ -112,7 +112,6 @@ export function ChatPanel({
           aria-expanded={!collapsed}
           aria-controls="assistant-body"
           title={collapsed ? "Expand assistant" : "Collapse assistant"}
-          className="hover:bg-hover"
           onClick={() => onCollapsedChange(!collapsed)}
         >
           {collapsed ? (

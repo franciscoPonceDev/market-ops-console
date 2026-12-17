@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { Button } from "@/components/ui/button";
 import { chatTitle } from "@/lib/chat/chat-history";
@@ -24,15 +24,14 @@ export function ChatHistoryList({
   onOpen,
   onDelete,
   onDeleteAll,
-  onBack,
 }: {
   chats: SavedChat[];
   /** Where focus goes on arrival and when nothing else is left to land on. */
   headingRef: RefObject<HTMLHeadingElement | null>;
   onOpen: (chat: SavedChat) => void;
-  onDelete: (chat: SavedChat) => void;
-  onDeleteAll: () => void;
-  onBack: () => void;
+  /** Both say whether it worked; if not, focus stays where it is. */
+  onDelete: (chat: SavedChat) => boolean;
+  onDeleteAll: () => boolean;
 }) {
   const [confirming, setConfirming] = useState(false);
   const rows = useRef<(HTMLButtonElement | null)[]>([]);
@@ -60,28 +59,21 @@ export function ChatHistoryList({
   }, [confirming]);
 
   return (
-    <section className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
-      <div className="flex items-center gap-2">
-        <Button variant="ghost" onClick={onBack} className="hover:bg-hover">
-          <ArrowLeft aria-hidden="true" className="size-4" />
-          Back
-        </Button>
-        <h3
-          ref={headingRef}
-          tabIndex={-1}
-          className="min-w-0 flex-1 text-lead font-semibold text-ink outline-none"
-        >
-          Chat history
-        </h3>
-      </div>
+    <section
+      aria-label="Chat history"
+      className="flex min-h-0 flex-1 flex-col gap-3"
+    >
       {chats.length === 0 ? (
         <p className="text-body text-muted">No saved chats yet.</p>
       ) : (
-        <ul aria-label="Saved chats" className="flex flex-col gap-2">
+        <ul
+          aria-label="Saved chats"
+          className="flex min-h-0 flex-col gap-2 lg:overflow-y-auto"
+        >
           {chats.map((chat, index) => (
             <li
               key={chat.id}
-              className="flex items-stretch rounded-control border border-line transition-colors hover:bg-hover"
+              className="flex shrink-0 items-stretch rounded-control border border-line transition-colors hover:bg-hover"
             >
               <button
                 type="button"
@@ -89,7 +81,7 @@ export function ChatHistoryList({
                   rows.current[index] = el;
                 }}
                 onClick={() => onOpen(chat)}
-                className="flex min-h-8 min-w-0 flex-1 flex-col items-start gap-0.5 rounded-control px-3 py-2 text-left"
+                className="flex min-h-8 min-w-0 flex-1 flex-col items-start gap-0.5 rounded-control px-3 py-2 text-left focus-visible:-outline-offset-2"
               >
                 <span className="w-full break-words text-body font-medium text-ink">
                   {chatTitle(chat)}
@@ -103,13 +95,13 @@ export function ChatHistoryList({
               </button>
               <Button
                 variant="ghost"
+                shape="icon"
                 aria-label={`Delete chat: ${chatTitle(chat)}`}
                 title="Delete chat"
                 onClick={() => {
-                  landOn.current = index;
-                  onDelete(chat);
+                  if (onDelete(chat)) landOn.current = index;
                 }}
-                className="self-center px-2 hover:bg-hover"
+                className="mr-1 self-center hover:text-off-track-text focus-visible:-outline-offset-2"
               >
                 <Trash2 aria-hidden="true" className="size-4" />
               </Button>
@@ -141,8 +133,7 @@ export function ChatHistoryList({
                 variant="primary"
                 onClick={() => {
                   setConfirming(false);
-                  onDeleteAll();
-                  landOn.current = 0;
+                  if (onDeleteAll()) landOn.current = 0;
                 }}
               >
                 Yes, delete all
