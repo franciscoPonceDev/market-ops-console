@@ -1,9 +1,10 @@
+import {
+  MAX_MESSAGE,
+  MAX_PATH,
+  MAX_STACK,
+  MAX_WHAT,
+} from "@/lib/schemas/telemetry";
 import { sendBeacon } from "./send-beacon";
-
-// What the server accepts, so a long message or stack can't make a report get refused.
-export const MAX_MESSAGE = 500;
-export const MAX_STACK = 4_000;
-export const MAX_WHAT = 100;
 
 // Beaconed already in this page load, so a failing poll doesn't report itself every few seconds.
 const reported = new Set<string>();
@@ -56,11 +57,11 @@ export function reportError(
   console.error(what, error);
   const report = {
     what: cut(what, MAX_WHAT),
-    name: isError ? error.name : "NonError",
+    name: cut(isError ? error.name : "NonError", MAX_WHAT),
     message: cut(isError ? error.message : String(error), MAX_MESSAGE),
     stack: cut((isError && error.stack) || "", MAX_STACK),
-    digest,
-    path: window.location.pathname,
+    digest: digest === undefined ? undefined : cut(digest, MAX_WHAT),
+    path: cut(window.location.pathname, MAX_PATH),
   };
   // The stack is left out: the same failure reached from another call site is still the same failure.
   const key = JSON.stringify([report.what, report.name, report.message]);

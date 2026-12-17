@@ -1,3 +1,4 @@
+import { errorReportSchema } from "@/lib/schemas/telemetry";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const sendBeacon = vi.fn();
@@ -69,6 +70,15 @@ describe("reportError", () => {
     reportError("Card failed", error);
     expect(lastSent().message.length).toBeLessThan(1_000);
     expect(lastSent().stack.length).toBeLessThan(10_000);
+  });
+
+  it("always sends something the server accepts, however long the name or path", async () => {
+    window.history.replaceState(null, "", "/" + "p".repeat(500));
+    const reportError = await load();
+    const error = new Error("boom");
+    error.name = "N".repeat(500);
+    reportError("w".repeat(500), error, { digest: "d".repeat(500) });
+    expect(errorReportSchema.safeParse(lastSent()).success).toBe(true);
   });
 
   it("beacons the same error once but logs it every time", async () => {
