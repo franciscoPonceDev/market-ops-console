@@ -73,6 +73,14 @@ describe("parseSSE", () => {
     expect(events).toEqual([token("a ")]);
   });
 
+  it("doesn't quote the answer in the error, which is sent to the logs", async () => {
+    const error: unknown = await read(
+      streamOf("data: private words\n\n"),
+    ).catch((e: unknown) => e);
+    expect(String(error)).toContain("Malformed");
+    expect(String(error)).not.toContain("private");
+  });
+
   it("drops a last event that was never finished", async () => {
     const cut = frame(token("b ")).trimEnd();
     expect(await read(streamOf(frame(token("a ")), cut))).toEqual([
