@@ -74,6 +74,7 @@ flowchart LR
 | Region, market, product, period, compare, KPI, mode, heat metric | The URL, via nuqs                       |
 | Chat turns                                                       | A reducer in `useChatStream`            |
 | Saved conversations                                              | The browser (50 at most)                |
+| Theme choice                                                     | The browser, applied before first paint |
 | Live on/off/paused, table sort and columns                       | Local React state                       |
 
 ## Productionising
@@ -207,6 +208,7 @@ I put the time into behaviour, since a wrong number or a lost answer hurts more 
 - **Server components never read the URL.** Cache Components stays on; URL views are client components behind Suspense (Phase 1, Phase 5).
 - **The revenue chart has its own month buttons.** Recharts' dots can remount and lose focus (Phase 6).
 - **The radar isn't focusable.** Radios that show the real figures give keyboard access (Phase 6).
+- **The theme toggle loads a tiny script file before the page.** A saved theme shows with no flash, and the file isn't inline, so the security policy stays strict.
 - **The palette ranks its own results.** cmdk's sorting would put "Ask assistant" above real matches (Phase 9).
 - **One addition to the contract:** a question carries an optional `context` (the view). The streamed events are unchanged ([`docs/CONTRACT.md`](docs/CONTRACT.md)).
 
