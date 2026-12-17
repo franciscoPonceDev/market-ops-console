@@ -35,6 +35,7 @@ export function useAlertRules<T = AlertRule[]>(
 /** Saves the list, showing it at once and putting the old one back if the server refuses. */
 export function useSaveAlertRules() {
   return useMutation({
+    mutationKey: ["save-alert-rules"],
     mutationFn: async ({
       rules,
       fail,
