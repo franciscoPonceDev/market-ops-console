@@ -6,6 +6,7 @@ import type { LiveState } from "./use-live";
 export function LiveBar({
   state,
   latestPeriod,
+  message,
   onStart,
   onPause,
   onResume,
@@ -13,6 +14,7 @@ export function LiveBar({
 }: {
   state: LiveState;
   latestPeriod: string;
+  message: string;
   onStart: () => void;
   onPause: () => void;
   onResume: () => void;
@@ -50,6 +52,15 @@ export function LiveBar({
         <p className="text-body text-muted">
           Paused. Live, simulated figures for {month}. Status, share and notes
           stay as published.
+        </p>
+      ) : null}
+      {state !== "off" ? (
+        <p
+          role="status"
+          data-testid="live-status"
+          className="w-full text-body text-ink"
+        >
+          {message}
         </p>
       ) : null}
     </div>

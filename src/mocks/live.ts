@@ -1,11 +1,11 @@
-import { http, HttpResponse } from "msw";
+import { http, HttpResponse, type JsonBodyType } from "msw";
 import data from "@/data/data.json";
 import { liveUpdate } from "@/lib/live/generate";
 import { DatasetSchema } from "@/lib/schemas/dataset";
 
 const dataset = DatasetSchema.parse(data);
 
-type Answer = "update" | "fail" | { body: unknown };
+type Answer = "update" | "fail" | { body: JsonBodyType };
 
 /** A live endpoint with its own memory: it records the ticks asked for. `hold` keeps answers waiting until the returned function is called. */
 export function liveApi() {

@@ -2,7 +2,7 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { withNuqsTestingAdapter } from "nuqs/adapters/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useAlertsApi } from "@/components/alerts/alert-test-utils";
+import { useAlertsApi as registerAlerts } from "@/components/alerts/alert-test-utils";
 import { dataset } from "@/components/chat/chat-test-utils";
 import { Dashboard } from "@/components/dashboard/dashboard";
 import { formatRevenue } from "@/lib/format";
@@ -29,12 +29,27 @@ const revenue = () =>
   screen.getByText("Revenue", { selector: "p.text-small" }).nextElementSibling
     ?.textContent;
 
+const liveStatus = () => screen.getByTestId("live-status");
+
+/** How many times the live line was written to, so a repeat of the same words shows. */
+function countChanges(element: HTMLElement) {
+  let changes = 0;
+  new MutationObserver((records) => (changes += records.length)).observe(
+    element,
+    { childList: true, characterData: true, subtree: true },
+  );
+  return () => changes;
+}
+
+const FAILED = "Couldn't get the latest figures. Trying again.";
+const BACK = "Live figures are back.";
+
 const button = (name: string) => screen.getByRole("button", { name });
 
 function setup(search = `?market=${MARKET}`) {
   const api = liveApi();
   server.use(...api.handlers);
-  useAlertsApi();
+  registerAlerts();
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
   const view = render(<Dashboard dataset={dataset} />, {
     wrapper: withNuqsTestingAdapter({ searchParams: search, hasMemory: true }),
@@ -159,5 +174,40 @@ describe("Live mode", () => {
     await user.click(button("Go live"));
     await waitFor(() => expect(api.ticks).toEqual([1, 2, 1]));
     await waitFor(() => expect(revenue()).toBe(revenueAt(1)));
+  });
+
+  it.each([
+    ["a failed", "fail" as const],
+    ["an invalid", { body: { tick: 2, period: "2026-05", rows: [] } }],
+  ])(
+    "keeps the figures on %s response, says so once, and asks for the same tick again",
+    async (_, bad) => {
+      const { api, user } = setup();
+      await user.click(button("Go live"));
+      await waitFor(() => expect(revenue()).toBe(revenueAt(1)));
+      const changes = countChanges(liveStatus());
+      api.answer(bad);
+      await wait(LIVE_INTERVAL_MS);
+      expect(liveStatus()).toHaveTextContent(FAILED);
+      expect(revenue()).toBe(revenueAt(1));
+      await wait(LIVE_INTERVAL_MS * 2);
+      expect(api.ticks).toEqual([1, 2, 2, 2]);
+      expect(liveStatus()).toHaveTextContent(FAILED);
+      expect(changes()).toBeLessThanOrEqual(2);
+      expect(revenue()).toBe(revenueAt(1));
+    },
+  );
+
+  it("starts clean after an error and Turn off live", async () => {
+    const { api, user } = setup();
+    api.answer("fail");
+    await user.click(button("Go live"));
+    await waitFor(() => expect(liveStatus()).toHaveTextContent(FAILED));
+    await user.click(button("Turn off live"));
+    api.answer("update");
+    await user.click(button("Go live"));
+    await waitFor(() => expect(revenue()).toBe(revenueAt(1)));
+    expect(liveStatus()).not.toHaveTextContent(FAILED);
+    expect(liveStatus()).not.toHaveTextContent(BACK);
   });
 });

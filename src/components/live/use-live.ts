@@ -36,6 +36,9 @@ export function useLive(published: Dataset) {
   return {
     state,
     dataset,
+    tick: update?.tick ?? 0,
+    // Still failing until a response gets through; a retry doesn't clear it.
+    failing: state === "live" && query.errorUpdatedAt > query.dataUpdatedAt,
     start: () => setState("live"),
     resume: () => setState("live"),
     // Removing the query too means the next Go live starts clean, with no old figures or error.

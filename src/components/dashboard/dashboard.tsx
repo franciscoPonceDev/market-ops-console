@@ -6,11 +6,15 @@ import { useCallback, useEffect, useRef } from "react";
 import { AlertFlag } from "@/components/alerts/alert-flag";
 import { AlertPanel } from "@/components/alerts/alert-panel";
 import { AlertsProvider } from "@/components/alerts/alerts-provider";
-import { useAlertFlags } from "@/components/alerts/use-alert-rules";
+import {
+  useAlertFlags,
+  useAlertRules,
+} from "@/components/alerts/use-alert-rules";
 import { CompareRadar } from "@/components/charts/compare-radar";
 import { HeatMap } from "@/components/charts/heat-map";
 import { MarketMap } from "@/components/charts/market-map";
 import { LiveBar } from "@/components/live/live-bar";
+import { useAnnouncement } from "@/components/live/use-announcement";
 import { useLive } from "@/components/live/use-live";
 import { MarketsOverview } from "@/components/markets/markets-overview";
 import { ProductsTable } from "@/components/markets/products-table";
@@ -90,6 +94,16 @@ function DashboardView({ dataset: published }: { dataset: Dataset }) {
   const hrefAt = useCellHref(current, productId);
   const flags = useAlertFlags(dataset, { period: view.period, productId });
   const flag = marketId ? flags?.[marketId] : undefined;
+  const rules = useAlertRules(published).data ?? [];
+  const announcement = useAnnouncement({
+    state: live.state,
+    published,
+    live: dataset,
+    tick: live.tick,
+    failing: live.failing,
+    node: view.node,
+    rules,
+  });
   const compared = resolveCompare(dataset, view.node, compare);
   const ignored = [...view.ignored, ...compared.ignored];
   const radar = (
@@ -132,6 +146,7 @@ function DashboardView({ dataset: published }: { dataset: Dataset }) {
       <p ref={statusRef} role="status" className="sr-only" />
       <LiveBar
         state={live.state}
+        message={announcement}
         latestPeriod={published.meta.latestPeriod}
         onStart={live.start}
         onPause={live.pause}
