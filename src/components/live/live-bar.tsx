@@ -53,7 +53,8 @@ export function LiveBar({
         <p
           role="status"
           data-testid="live-status"
-          className="w-full text-body text-ink"
+          // Holds its line while empty, so the first message doesn’t push the page down.
+          className="min-h-5 w-full text-body text-ink"
         >
           {message}
         </p>
