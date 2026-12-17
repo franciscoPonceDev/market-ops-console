@@ -134,6 +134,8 @@ function DashboardView({ dataset: published }: { dataset: Dataset }) {
         state={live.state}
         latestPeriod={published.meta.latestPeriod}
         onStart={live.start}
+        onPause={live.pause}
+        onResume={live.resume}
       />
       {ignored.length > 0 ? (
         <p className="text-body text-muted">

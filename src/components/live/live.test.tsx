@@ -82,4 +82,65 @@ describe("Live mode", () => {
     await wait(LIVE_INTERVAL_MS);
     expect(api.ticks).toEqual([1, 2]);
   });
+
+  it("stops polling on Pause and keeps the figures, with focus on the same button, now Resume", async () => {
+    const { api, user } = setup();
+    await user.click(button("Go live"));
+    await waitFor(() => expect(revenue()).toBe(revenueAt(1)));
+    await user.click(button("Pause"));
+    expect(button("Resume")).toHaveFocus();
+    await wait(LIVE_INTERVAL_MS * 3);
+    expect(api.ticks).toEqual([1]);
+    expect(revenue()).toBe(revenueAt(1));
+    expect(
+      screen.getByText(
+        "Paused. Live, simulated figures for May 2026. Status, share and notes stay as published.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("fetches the next tick at once on Resume", async () => {
+    const { api, user } = setup();
+    await user.click(button("Go live"));
+    await waitFor(() => expect(api.ticks).toEqual([1]));
+    await user.click(button("Pause"));
+    await wait(LIVE_INTERVAL_MS * 2);
+    await user.click(button("Resume"));
+    expect(button("Pause")).toHaveFocus();
+    await waitFor(() => expect(api.ticks).toEqual([1, 2]));
+    await wait(LIVE_INTERVAL_MS);
+    expect(api.ticks).toEqual([1, 2, 3]);
+  });
+
+  it("changes nothing after Pause pressed during the very first request", async () => {
+    const { api, user } = setup();
+    const release = api.hold();
+    await user.click(button("Go live"));
+    await waitFor(() => expect(api.ticks).toEqual([1]));
+    await user.click(button("Pause"));
+    release();
+    await wait(LIVE_INTERVAL_MS * 2);
+    expect(revenue()).toBe(revenueAt());
+    expect(api.ticks).toEqual([1]);
+    await user.click(button("Resume"));
+    await waitFor(() => expect(revenue()).toBe(revenueAt(1)));
+    expect(api.ticks).toEqual([1, 1]);
+  });
+
+  it("changes nothing after Pause pressed during a later request", async () => {
+    const { api, user } = setup();
+    await user.click(button("Go live"));
+    await waitFor(() => expect(revenue()).toBe(revenueAt(1)));
+    // A late answer that would look different, to be sure it is dropped.
+    expect(revenueAt(30)).not.toBe(revenueAt(1));
+    api.answer({ body: liveUpdate(dataset, 30) });
+    const release = api.hold();
+    await wait(LIVE_INTERVAL_MS);
+    expect(api.ticks).toEqual([1, 2]);
+    await user.click(button("Pause"));
+    release();
+    await wait(LIVE_INTERVAL_MS * 2);
+    expect(revenue()).toBe(revenueAt(1));
+    expect(api.ticks).toEqual([1, 2]);
+  });
 });

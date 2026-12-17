@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { overlayLive } from "@/lib/live/overlay";
 import type { Dataset } from "@/lib/schemas/dataset";
@@ -10,6 +10,7 @@ export const LIVE_KEY = ["live"];
 export type LiveState = "off" | "live" | "paused";
 
 export function useLive(published: Dataset) {
+  const client = useQueryClient();
   const [state, setState] = useState<LiveState>("off");
   const query = useQuery({
     queryKey: LIVE_KEY,
@@ -32,5 +33,14 @@ export function useLive(published: Dataset) {
       state === "off" || !update ? published : overlayLive(published, update),
     [state, update, published],
   );
-  return { state, dataset, start: () => setState("live") };
+  return {
+    state,
+    dataset,
+    start: () => setState("live"),
+    resume: () => setState("live"),
+    pause: () => {
+      setState("paused");
+      void client.cancelQueries({ queryKey: LIVE_KEY });
+    },
+  };
 }
