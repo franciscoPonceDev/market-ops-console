@@ -21,6 +21,9 @@ function isErrorLike(value: unknown): value is Error {
   );
 }
 
+// What an error report needs. Sentry's other parts would also send what was clicked, whose label can hold a chat question, and the full URL, or send uncaught errors a second time.
+const SENTRY_PARTS = new Set(["Dedupe", "LinkedErrors"]);
+
 // Only loaded when there is a DSN, so visitors otherwise download nothing extra.
 let sentry: Promise<typeof import("@sentry/browser")> | undefined;
 
@@ -31,9 +34,9 @@ function sendToSentry(what: string, error: unknown) {
   sentry ??= import("@sentry/browser").then((Sentry) => {
     Sentry.init({
       dsn,
-      // Uncaught errors reach reportError through instrumentation-client, so Sentry's own handlers would send them twice.
       integrations: (defaults) =>
-        defaults.filter(({ name }) => name !== "GlobalHandlers"),
+        defaults.filter(({ name }) => SENTRY_PARTS.has(name)),
+      dataCollection: { userInfo: false },
     });
     return Sentry;
   });
