@@ -278,6 +278,14 @@ body {
   text-rendering: geometricPrecision;
 }
 
+/* Browsers reset it on form controls, such as the sort buttons in a table's header. */
+button,
+input,
+select,
+textarea {
+  text-rendering: inherit;
+}
+
 /* A live tick tints a figure that changed, then fades. It sits behind the text, and at its strongest still keeps the text's contrast. */
 @keyframes live-tint {
   from {
