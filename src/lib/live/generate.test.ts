@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import data from "@/data/data.json";
 import { DatasetSchema } from "@/lib/schemas/dataset";
+import { roundPoints } from "@/lib/format";
+import { totals } from "@/lib/selectors";
 import { liveUpdate } from "./generate";
+import { overlayLive } from "./overlay";
 
 const dataset = DatasetSchema.parse(data);
 
@@ -55,5 +58,27 @@ describe("liveUpdate", () => {
         }
       }
     }
+  });
+
+  it("moves some market to the other side of 100% of forecast within 120 ticks", () => {
+    const side = (live: typeof dataset, marketId: string) =>
+      Math.sign(
+        roundPoints(
+          totals(live, { marketId }, live.meta.latestPeriod)?.attainmentPct ??
+            100,
+        ) - 100,
+      );
+    const crossed = dataset.markets.filter(({ id }) => {
+      const start = side(dataset, id);
+      return (
+        start !== 0 &&
+        Array.from({ length: 120 }, (_, i) => i + 1).some(
+          (tick) =>
+            side(overlayLive(dataset, liveUpdate(dataset, tick)), id) ===
+            -start,
+        )
+      );
+    });
+    expect(crossed.length).toBeGreaterThan(0);
   });
 });
