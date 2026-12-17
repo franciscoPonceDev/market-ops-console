@@ -1,6 +1,6 @@
 "use client";
 
-import { Search } from "lucide-react";
+import { LoaderCircle, Search } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -55,6 +55,8 @@ export function CommandPalette({ dataset }: { dataset: Dataset }) {
   const [failed, setFailed] = useState(false);
   const { busy, ask } = useAsker();
   const [Dialog, setDialog] = useState<typeof CommandDialog | null>(null);
+  // A click is waiting for the palette's code to arrive.
+  const waiting = open && !Dialog;
   const origin = useRef<Element | null>(null);
   // Run after the dialog closes, so that focus and scrolling act on the page.
   const chosen = useRef<PaletteAction | null>(null);
@@ -111,12 +113,21 @@ export function CommandPalette({ dataset }: { dataset: Dataset }) {
       <Button
         aria-haspopup="dialog"
         aria-keyshortcuts="Control+K Meta+K"
+        // Only the icon changes, so the name and the size stay as they are.
+        aria-busy={waiting || undefined}
         onPointerEnter={() => void fetchDialog()}
         onFocus={() => void fetchDialog()}
         // Safari doesn't focus a clicked button, so the event says where to return.
         onClick={(event) => openFrom(event.currentTarget)}
       >
-        <Search aria-hidden="true" className="size-4" />
+        {waiting ? (
+          <LoaderCircle
+            aria-hidden="true"
+            className="size-4 motion-safe:animate-spin"
+          />
+        ) : (
+          <Search aria-hidden="true" className="size-4" />
+        )}
         Search markets
         <kbd aria-hidden="true" className="hidden text-muted xl:inline">
           Ctrl K

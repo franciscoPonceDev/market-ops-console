@@ -36,7 +36,13 @@ const FactTable = dynamic(
     import("@/components/analyst/fact-table").then(
       (module) => module.FactTable,
     ),
-  { loading: () => <div className="h-96 rounded-card bg-sunken" /> },
+  {
+    loading: () => (
+      <div className="flex h-96 items-center justify-center rounded-card bg-sunken text-body text-muted">
+        Loading figures…
+      </div>
+    ),
+  },
 );
 
 const serialize = createSerializer(searchParams);
