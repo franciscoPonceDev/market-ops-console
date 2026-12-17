@@ -1,6 +1,11 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { AXE_TAGS, expectNothingSpills, openDashboard } from "./helpers";
+import {
+  AXE_TAGS,
+  dashboardHeading,
+  expectNothingSpills,
+  openDashboard,
+} from "./helpers";
 
 const settle = (ms: number) =>
   new Promise((resolve) => setTimeout(resolve, ms));
@@ -88,6 +93,32 @@ test("a focused link keeps focus when the list is re-ranked", async ({
   await expect(
     risers(page).getByRole("link", { name: before[1] }),
   ).toBeFocused();
+});
+
+test("focus goes to the view heading when a tick removes the focused link", async ({
+  page,
+}) => {
+  await openLive(page, "/");
+  await goLive(page);
+  const last = risers(page).getByRole("link").last();
+  const href = await last.getAttribute("href");
+  const marketId = new URLSearchParams(href?.split("?")[1]).get("market");
+  expect(marketId).toBeTruthy();
+  const name = (await last.textContent()) ?? "";
+  await last.focus();
+  await expect(last).toBeFocused();
+
+  // The next answer halves that market's revenue, so it leaves the top three.
+  await page.route("**/api/live?*", async (route) => {
+    const response = await route.fetch();
+    const update = await response.json();
+    for (const row of update.rows)
+      if (row.marketId === marketId) row.actual = Math.round(row.actual / 2);
+    await route.fulfill({ response, json: update });
+  });
+  await nextTick(page);
+  await expect(risers(page).getByRole("link", { name })).toHaveCount(0);
+  await expect(dashboardHeading(page)).toBeFocused();
 });
 
 for (const scheme of ["light", "dark"] as const) {

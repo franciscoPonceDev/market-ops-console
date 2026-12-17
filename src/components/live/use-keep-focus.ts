@@ -17,10 +17,17 @@ export function useKeepFocus(
     const remember = (event: FocusEvent) => {
       last.current = event.target;
     };
-    // A removed element may send no blur, or one after it left the page. Focus that left normally is forgotten.
-    const forget = (event: FocusEvent) => {
-      if (event.target instanceof Node && event.target.isConnected)
-        last.current = null;
+    // Chromium sends focusout just before it removes an element, so look again once the removal is done. Focus that left normally is forgotten; a link keeps it while the window is in the background.
+    const forget = ({ target }: FocusEvent) => {
+      queueMicrotask(() => {
+        if (
+          last.current === target &&
+          target instanceof Node &&
+          target.isConnected &&
+          document.activeElement !== target
+        )
+          last.current = null;
+      });
     };
     box.addEventListener("focusin", remember);
     box.addEventListener("focusout", forget);
