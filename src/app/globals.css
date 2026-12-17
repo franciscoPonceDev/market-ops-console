@@ -274,6 +274,8 @@
 
 body {
   @apply bg-canvas font-sans text-body text-ink tabular-nums;
+  /* Without this, Chrome on Linux rounds each letter's width up and the narrow tables overflow. */
+  text-rendering: geometricPrecision;
 }
 
 /* A live tick tints a figure that changed, then fades. It sits behind the text, and at its strongest still keeps the text's contrast. */
