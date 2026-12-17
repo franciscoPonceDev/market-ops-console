@@ -205,3 +205,59 @@ describe("colour-vision-deficiency distinctness (CIE76 distance >= 15)", () => {
     }
   }
 });
+
+/** Inside the header every token is remapped to a --chrome-* pair; these are the pairs the header actually draws. */
+const chromeTextPairs: [string, string][] = [
+  ["chrome-ink", "chrome"],
+  ["chrome-muted", "chrome"],
+  ["chrome-ink", "chrome-surface"],
+  ["chrome-muted", "chrome-surface"],
+  ["chrome-ink", "chrome-sunken"],
+  ["chrome-muted", "chrome-sunken"],
+  ["chrome-accent", "chrome"],
+  ["chrome-on-accent", "chrome-accent"],
+  ["chrome-off-track-text", "chrome"],
+  ["chrome-off-track-text", "chrome-surface"],
+];
+
+const chromeGraphicPairs: [string, string][] = [
+  ["chrome-control", "chrome"],
+  ["chrome-control", "chrome-surface"],
+  ["chrome-focus", "chrome"],
+  ["chrome-focus", "chrome-surface"],
+  ["chrome-accent", "chrome"],
+];
+
+describe("header colours (--chrome-*)", () => {
+  for (const theme of themes) {
+    it.each(chromeTextPairs)(`${theme}: text %s on %s is 4.5:1`, (fg, bg) => {
+      expect(ratio(fg, bg, theme)).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it.each(chromeGraphicPairs)(
+      `${theme}: control %s on %s is 3:1`,
+      (fg, bg) => {
+        expect(ratio(fg, bg, theme)).toBeGreaterThanOrEqual(3);
+      },
+    );
+  }
+
+  it("the .chrome class points every token at a --chrome-* pair", () => {
+    const block = /\.chrome\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+    for (const name of [
+      "ink",
+      "muted",
+      "surface",
+      "sunken",
+      "line",
+      "control",
+      "accent",
+      "on-accent",
+      "focus",
+      "off-track-text",
+    ]) {
+      expect(block).toContain(`--${name}: var(--chrome-${name});`);
+    }
+    expect(block).not.toContain("light-dark(");
+  });
+});

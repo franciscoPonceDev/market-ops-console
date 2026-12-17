@@ -128,7 +128,7 @@ function DashboardView({ dataset: published }: { dataset: Dataset }) {
         ref={headingRef}
         id={VIEW_HEADING_ID}
         tabIndex={-1}
-        className="text-title font-semibold text-ink lg:scroll-mt-(--header-h)"
+        className="text-view font-semibold text-ink lg:scroll-mt-(--header-h)"
       >
         {title}
       </h2>

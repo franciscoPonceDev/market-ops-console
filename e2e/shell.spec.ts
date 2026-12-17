@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { AXE_TAGS, openDashboard } from "./helpers";
 
-const CANVAS = { light: "rgb(238, 241, 242)", dark: "rgb(16, 25, 29)" };
+const CANVAS = { light: "rgb(243, 245, 246)", dark: "rgb(14, 22, 26)" };
 
 async function activeId(page: Page): Promise<string> {
   return page.evaluate(() => document.activeElement?.id ?? "");

@@ -9,14 +9,27 @@
   color-scheme: light dark;
 
   /* Surfaces */
-  --canvas: light-dark(#eef1f2, #10191d);
-  --surface: light-dark(#ffffff, #18242a);
+  --canvas: light-dark(#f3f5f6, #0e161a);
+  --surface: light-dark(#ffffff, #162127);
   --backdrop: light-dark(#18242a, #000000);
   --sunken: light-dark(#e3e8ea, #0b1215);
 
   /* Borders */
-  --line: light-dark(#cbd3d6, #31414a);
+  --line: light-dark(#dde3e5, #283740);
   --control: light-dark(#748187, #778991);
+
+  /* Header (petrol bar, same in both themes). The .chrome class points the tokens above at these. */
+  --chrome: light-dark(#123440, #123440);
+  --chrome-surface: light-dark(#1b4655, #1b4655);
+  --chrome-sunken: light-dark(#0d2832, #0d2832);
+  --chrome-line: light-dark(#2f5866, #2f5866);
+  --chrome-control: light-dark(#7fa3b0, #7fa3b0);
+  --chrome-ink: light-dark(#f1f6f8, #f1f6f8);
+  --chrome-muted: light-dark(#b8cdd5, #b8cdd5);
+  --chrome-accent: light-dark(#8fd3ea, #8fd3ea);
+  --chrome-on-accent: light-dark(#0c2630, #0c2630);
+  --chrome-focus: light-dark(#8fd3ea, #8fd3ea);
+  --chrome-off-track-text: light-dark(#f7a79d, #f7a79d);
 
   /* Text */
   --ink: light-dark(#17252b, #e8eef0);
@@ -86,8 +99,17 @@
   --motion-slow: 1200ms;
   --motion-ease: cubic-bezier(0.2, 0, 0, 1);
 
+  /* Left and right padding inside cards; headings and bodies share it so they keep one edge. */
+  --card-inset: 0.75rem;
+
   /* Sticky header on lg; the assistant panel sits right below it */
   --header-h: 3.5rem;
+}
+
+@media (min-width: 64rem) {
+  :root {
+    --card-inset: 1rem;
+  }
 }
 
 :root[data-theme="light"] {
@@ -106,8 +128,24 @@
   }
 }
 
+/* The header. A literal light-dark() here would be read as the root token, so every value is a var(). color-scheme only styles native controls (the select); it does not flip the tokens. */
+.chrome {
+  color-scheme: dark;
+  --ink: var(--chrome-ink);
+  --muted: var(--chrome-muted);
+  --surface: var(--chrome-surface);
+  --sunken: var(--chrome-sunken);
+  --line: var(--chrome-line);
+  --control: var(--chrome-control);
+  --accent: var(--chrome-accent);
+  --on-accent: var(--chrome-on-accent);
+  --focus: var(--chrome-focus);
+  --off-track-text: var(--chrome-off-track-text);
+}
+
 @theme inline {
   --color-*: initial;
+  --color-chrome: var(--chrome);
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
   --color-backdrop: var(--backdrop);
@@ -161,7 +199,7 @@
   --color-series-4: var(--series-4);
   --color-series-5: var(--series-5);
 
-  /* Type scale (rem): 12, 13, 14 body, 16, 20, 28 KPI */
+  /* Type scale (rem): 12, 13, 14 body, 16, 20, 26 view title, 32 KPI (28 in narrow containers) */
   --text-*: initial;
   --text-caption: 0.75rem;
   --text-caption--line-height: 1rem;
@@ -173,14 +211,18 @@
   --text-lead--line-height: 1.5rem;
   --text-title: 1.25rem;
   --text-title--line-height: 1.75rem;
-  --text-kpi: 1.75rem;
-  --text-kpi--line-height: 2rem;
+  --text-view: 1.625rem;
+  --text-view--line-height: 2rem;
+  --text-kpi: 2rem;
+  --text-kpi--line-height: 2.25rem;
+  --text-kpi-compact: 1.75rem;
+  --text-kpi-compact--line-height: 2rem;
 
   --font-sans: var(--font-atkinson), ui-sans-serif, system-ui, sans-serif;
 
   --radius-*: initial;
-  --radius-control: 0.25rem;
-  --radius-card: 0.375rem;
+  --radius-control: 0.5rem;
+  --radius-card: 0.625rem;
   --radius-pill: 9999px;
 
   --shadow-*: initial;
