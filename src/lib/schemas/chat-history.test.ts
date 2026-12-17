@@ -25,19 +25,12 @@ describe("savedChatSchema", () => {
     expect(savedChatSchema.parse(chat)).toEqual(chat);
   });
 
-  it("reads a turn that was still in progress as stopped, keeping its text", () => {
+  it("rejects a turn still in progress, because those are saved as stopped", () => {
     for (const status of ["connecting", "streaming"]) {
-      const parsed = savedChatSchema.parse({
-        id: "a",
-        updatedAt: 1,
-        turns: [{ id: 0, question: "Q", text: "Half", status }],
-      });
-      expect(parsed.turns[0]).toEqual({
-        id: 0,
-        question: "Q",
-        text: "Half",
-        status: "aborted",
-      });
+      const turns = [{ id: 0, question: "Q", text: "Half", status }];
+      expect(
+        savedChatSchema.safeParse({ id: "a", updatedAt: 1, turns }).success,
+      ).toBe(false);
     }
   });
 

@@ -8,16 +8,9 @@ const base = {
   text: z.string(),
 };
 
-// A turn that was still in progress when it was saved can never finish, so it is read back as stopped.
-const stopped = z
-  .object({
-    ...base,
-    status: z.enum(["aborted", "connecting", "streaming"]),
-  })
-  .transform((turn) => ({ ...turn, status: "aborted" as const }));
-
-const savedTurnSchema = z.union([
-  stopped,
+// No turn is in progress here: one that was is saved as stopped.
+const savedTurnSchema = z.discriminatedUnion("status", [
+  z.object({ ...base, status: z.literal("aborted") }),
   z.object({
     ...base,
     status: z.literal("done"),
