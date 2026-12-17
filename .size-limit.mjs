@@ -29,7 +29,7 @@ function firstLoadScripts() {
 }
 
 // Gzipped, which is what the server sends. Each limit is about 5% above what the build measured.
-export default [
+const limits = [
   {
     name: "First load (the scripts the page loads)",
     path: firstLoadScripts(),
@@ -43,3 +43,5 @@ export default [
     limit: "708 kB",
   },
 ];
+
+export default limits;

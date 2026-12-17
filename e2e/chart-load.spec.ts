@@ -1,5 +1,4 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openDashboard } from "./helpers";
 
 /**
  * Chunk names are hashed, so the drawings' code is found by what it holds: Recharts' own class name.
