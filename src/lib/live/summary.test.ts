@@ -98,14 +98,14 @@ describe("summariseLive", () => {
     expect(summariseLive(before, after, everything, [below95])).toBeNull();
   });
 
-  it("gives the view's revenue when it moved by 1% or more", () => {
+  it("says how far the view's revenue moved, from 1%, without an amount that the next tick would outdate", () => {
     const at = (amount: number) =>
       data({ brazil: { actual: amount }, japan: { actual: amount } });
     expect(
       summariseLive(at(1_000_000), at(1_010_000), everything, noRules),
-    ).toBe("May 2026: Revenue is up 1.0% to $2.02M.");
+    ).toBe("May 2026: Revenue is up 1.0%.");
     expect(summariseLive(at(1_000_000), at(990_000), everything, noRules)).toBe(
-      "May 2026: Revenue is down 1.0% to $1.98M.",
+      "May 2026: Revenue is down 1.0%.",
     );
     expect(
       summariseLive(at(1_000_000), at(1_009_000), everything, noRules),

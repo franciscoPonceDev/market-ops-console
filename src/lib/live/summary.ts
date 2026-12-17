@@ -1,10 +1,5 @@
 import { breaches } from "@/lib/alerts";
-import {
-  formatPercent,
-  formatPeriod,
-  formatRevenue,
-  roundPoints,
-} from "@/lib/format";
+import { formatPercent, formatPeriod, roundPoints } from "@/lib/format";
 import type { AlertRule } from "@/lib/schemas/alerts";
 import type { Dataset } from "@/lib/schemas/dataset";
 import { changePct, marketsFor, totals, type Node } from "@/lib/selectors";
@@ -68,10 +63,8 @@ export function summariseLive(
       ? null
       : changePct(revenueNow, totals(before, node, view.period)?.actual);
   const revenue =
-    revenueNow !== undefined &&
-    change !== null &&
-    Math.abs(roundPoints(change)) >= MIN_REVENUE_MOVE
-      ? `Revenue is ${change > 0 ? "up" : "down"} ${formatPercent(Math.abs(change))} to ${formatRevenue(revenueNow)}.`
+    change !== null && Math.abs(roundPoints(change)) >= MIN_REVENUE_MOVE
+      ? `Revenue is ${change > 0 ? "up" : "down"} ${formatPercent(Math.abs(change))}.`
       : null;
   const parts = [
     sentence(crossed.above, "is now above forecast", "are now above forecast"),

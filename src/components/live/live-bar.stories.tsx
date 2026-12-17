@@ -28,8 +28,7 @@ export const PausedBeforeFigures = meta.story({
 export const WithChange = meta.story({
   args: {
     state: "live",
-    message:
-      "May 2026: Brazil is now above forecast. Revenue is up 1.2% to $22.85M.",
+    message: "May 2026: Brazil is now above forecast. Revenue is up 1.2%.",
   },
 });
 
