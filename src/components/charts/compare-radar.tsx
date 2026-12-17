@@ -9,6 +9,7 @@ import {
   RadarChart,
 } from "recharts";
 import { Card } from "@/components/ui/card";
+import { cn } from "@/lib/cn";
 import { InPlaceLink } from "@/components/ui/in-place-link";
 import { RadioRow } from "@/components/ui/radio-row";
 import { StatusPill } from "@/components/ui/status-pill";
@@ -27,9 +28,6 @@ import { radarModel, type AxisKey, type RadarModel } from "./radar-model";
 import { SERIES_STYLES } from "./radar-series-styles";
 import { RadarVertex } from "./radar-vertex";
 
-// The size before the chart is measured; the style then fills the card.
-const SIZE = { width: 640, height: 320 };
-
 const LEVELS = [
   { value: "region", label: "Regions" },
   { value: "market", label: "Markets" },
@@ -43,6 +41,7 @@ const styleAt = (index: number) =>
 
 /** Shapes only: the radios, caption and table carry the information. */
 function Chart({ model }: { model: RadarModel }) {
+  const triangle = model.axes.length === 3;
   const data = model.axes.map((axis) => ({
     axis: axis.label,
     ...Object.fromEntries(
@@ -57,10 +56,15 @@ function Chart({ model }: { model: RadarModel }) {
       <RadarChart
         data={data}
         responsive
-        {...SIZE}
-        style={{ width: "100%", height: SIZE.height }}
+        className={cn(
+          "w-full",
+          // A triangle needs less height than a shape with more axes.
+          triangle ? "h-72 @min-[56rem]:h-104" : "h-80 @min-[56rem]:h-112",
+        )}
         // Room for the axis labels on a narrow card, where three axes put one at the lower left.
         outerRadius="60%"
+        // A triangle reaches further above its centre than below it, so it sits lower to leave less empty space under it.
+        cy={triangle ? "55%" : "50%"}
         // The lowest score sits on a ring, so a shape never collapses into the centre.
         innerRadius="20%"
         accessibilityLayer={false}
@@ -176,114 +180,128 @@ export function CompareRadar({
 
   return (
     <Card title="Compare" titleId="compare-radar" level={3}>
-      <div className="flex flex-col gap-2 px-(--card-inset) py-3">
-        <RadioRow
-          legend="Compare by"
-          legendVisible
-          name="compare-level"
-          options={LEVELS}
-          value={level}
-          onChange={(next) =>
-            onCompare(resolveCompare(dataset, node, null, next).ids)
-          }
-        />
-        <fieldset aria-describedby={limitId} className="flex flex-wrap gap-x-3">
-          <legend className="text-body text-muted">
-            {nameHeading}s to compare
-          </legend>
-          {choices.map(({ id, name }) => {
-            const checked = ids.includes(id);
-            return (
-              <label
-                key={id}
-                className="flex min-h-8 cursor-pointer items-center gap-2 text-body text-ink has-[:disabled]:cursor-not-allowed has-[:disabled]:text-muted"
-              >
-                <input
-                  type="checkbox"
-                  checked={checked}
-                  // At least one stays, and no more than the styles can tell apart.
-                  disabled={
-                    checked ? ids.length === 1 : ids.length >= MAX_COMPARED
-                  }
-                  onChange={() =>
-                    onCompare(
-                      checked ? ids.filter((x) => x !== id) : [...ids, id],
-                    )
-                  }
-                  className="size-4 accent-accent"
-                />
-                {name}
-              </label>
-            );
-          })}
-        </fieldset>
-        <p id={limitId} className="text-small text-muted">
-          Pick 1 to {MAX_COMPARED}.
-        </p>
-        <ul
-          aria-label="Compared"
-          className="flex flex-wrap gap-x-4 gap-y-1 text-small text-ink"
-        >
-          {model.series.map((row, index) => {
-            const style = styleAt(index);
-            return (
-              <li key={row.id} className="flex items-center gap-2">
-                <svg
-                  aria-hidden="true"
-                  width="28"
-                  height="12"
-                  className={style.colour}
-                >
-                  <line
-                    x1="0"
-                    y1="6"
-                    x2="28"
-                    y2="6"
-                    strokeWidth={2}
-                    stroke="currentColor"
-                    strokeDasharray={style.dash}
-                  />
-                  <RadarVertex
-                    series={`legend-${row.id}`}
-                    shape={style.shape}
-                    x={14}
-                    y={6}
-                  />
-                </svg>
-                <InPlaceLink href={hrefFor(row.node)} className={TEXT_LINK}>
-                  {row.name}
-                </InPlaceLink>
-                {row.status ? <StatusPill status={row.status} /> : null}
-              </li>
-            );
-          })}
-        </ul>
-        <Chart model={model} />
-        <p className="text-small text-muted">
-          Scores run from 0 (lowest) to 100 (highest) of all {model.peerCount}{" "}
-          {level}s: inner ring to outer edge on the chart.
-        </p>
-        {model.omitted.includes("Share") ? (
-          <p className="text-small text-muted">
-            Share is only known for markets, all products, in{" "}
-            {formatPeriod(dataset.meta.latestPeriod)}.
-          </p>
-        ) : null}
-        <Figures
-          model={model}
-          shown={[level, ...ids, period, productId].join(" ")}
-        />
-        <TableDisclosure label="View comparison as table">
-          {(tableId) => (
-            <CompareRadarTable
-              id={tableId}
-              label={title}
-              nameHeading={nameHeading}
-              model={model}
-              hrefFor={hrefFor}
+      <div className="@container">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-2 px-(--card-inset) py-3 @min-[56rem]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] @min-[56rem]:grid-rows-[auto_1fr] @min-[56rem]:items-start @min-[56rem]:gap-x-6">
+          <div className="flex flex-col gap-2">
+            <RadioRow
+              legend="Compare by"
+              legendVisible
+              name="compare-level"
+              options={LEVELS}
+              value={level}
+              onChange={(next) =>
+                onCompare(resolveCompare(dataset, node, null, next).ids)
+              }
             />
-          )}
-        </TableDisclosure>
+            <fieldset
+              aria-describedby={limitId}
+              className="flex flex-wrap gap-x-3"
+            >
+              <legend className="text-body text-muted">
+                {nameHeading}s to compare
+              </legend>
+              {choices.map(({ id, name }) => {
+                const checked = ids.includes(id);
+                return (
+                  <label
+                    key={id}
+                    className="flex min-h-8 cursor-pointer items-center gap-2 text-body text-ink has-[:disabled]:cursor-not-allowed has-[:disabled]:text-muted"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      // At least one stays, and no more than the styles can tell apart.
+                      disabled={
+                        checked ? ids.length === 1 : ids.length >= MAX_COMPARED
+                      }
+                      onChange={() =>
+                        onCompare(
+                          checked ? ids.filter((x) => x !== id) : [...ids, id],
+                        )
+                      }
+                      className="size-4 accent-accent"
+                    />
+                    {name}
+                  </label>
+                );
+              })}
+            </fieldset>
+            <p id={limitId} className="text-small text-muted">
+              Pick 1 to {MAX_COMPARED}.
+            </p>
+            <ul
+              aria-label="Compared"
+              className="flex flex-wrap gap-x-4 gap-y-1 text-small text-ink"
+            >
+              {model.series.map((row, index) => {
+                const style = styleAt(index);
+                return (
+                  <li key={row.id} className="flex items-center gap-2">
+                    <svg
+                      aria-hidden="true"
+                      width="28"
+                      height="12"
+                      className={style.colour}
+                    >
+                      <line
+                        x1="0"
+                        y1="6"
+                        x2="28"
+                        y2="6"
+                        strokeWidth={2}
+                        stroke="currentColor"
+                        strokeDasharray={style.dash}
+                      />
+                      <RadarVertex
+                        series={`legend-${row.id}`}
+                        shape={style.shape}
+                        x={14}
+                        y={6}
+                      />
+                    </svg>
+                    <InPlaceLink href={hrefFor(row.node)} className={TEXT_LINK}>
+                      {row.name}
+                    </InPlaceLink>
+                    {row.status ? <StatusPill status={row.status} /> : null}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+          {/* Decorative and unfocusable, so where it sits in the source doesn't matter; wide cards put it in the right column. */}
+          <div className="@min-[56rem]:col-start-2 @min-[56rem]:row-span-2 @min-[56rem]:row-start-1">
+            <Chart model={model} />
+          </div>
+          <div className="flex flex-col gap-2">
+            <p className="text-small text-muted">
+              Scores run from 0 (lowest) to 100 (highest) of all{" "}
+              {model.peerCount} {level}s: inner ring to outer edge on the chart.
+            </p>
+            {model.omitted.includes("Share") ? (
+              <p className="text-small text-muted">
+                Share is only known for markets, all products, in{" "}
+                {formatPeriod(dataset.meta.latestPeriod)}.
+              </p>
+            ) : null}
+            <Figures
+              model={model}
+              shown={[level, ...ids, period, productId].join(" ")}
+            />
+          </div>
+          <div className="@min-[56rem]:col-span-2">
+            <TableDisclosure label="View comparison as table">
+              {(tableId) => (
+                <CompareRadarTable
+                  id={tableId}
+                  label={title}
+                  nameHeading={nameHeading}
+                  model={model}
+                  hrefFor={hrefFor}
+                />
+              )}
+            </TableDisclosure>
+          </div>
+        </div>
       </div>
     </Card>
   );
