@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { Chat } from "@/components/chat/chat";
 import {
   ContextChip,
@@ -20,17 +21,25 @@ export function HomeView({ dataset }: { dataset: Dataset }) {
   return (
     <AppShell
       assistant={
-        <Chat
-          dataset={dataset}
-          contextChip={
-            <Suspense fallback={<ContextChipPlaceholder />}>
-              <ContextChip dataset={dataset} />
-            </Suspense>
-          }
-        />
+        <ErrorBoundary variant="inline">
+          <Chat
+            dataset={dataset}
+            contextChip={
+              <Suspense fallback={<ContextChipPlaceholder />}>
+                <ContextChip dataset={dataset} />
+              </Suspense>
+            }
+          />
+        </ErrorBoundary>
       }
       header={
-        <AppHeader search={<CommandPalette dataset={dataset} />}>
+        <AppHeader
+          search={
+            <ErrorBoundary variant="inline">
+              <CommandPalette dataset={dataset} />
+            </ErrorBoundary>
+          }
+        >
           <Suspense
             fallback={
               <>
@@ -39,7 +48,9 @@ export function HomeView({ dataset }: { dataset: Dataset }) {
               </>
             }
           >
-            <HeaderControls periods={periods} latestPeriod={latestPeriod} />
+            <ErrorBoundary variant="inline">
+              <HeaderControls periods={periods} latestPeriod={latestPeriod} />
+            </ErrorBoundary>
           </Suspense>
         </AppHeader>
       }

@@ -5,6 +5,7 @@ import { createSerializer } from "nuqs";
 import { useCallback, useEffect, useRef } from "react";
 import { AlertFlag } from "@/components/alerts/alert-flag";
 import { AlertPanel } from "@/components/alerts/alert-panel";
+import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { QueryProvider } from "@/components/query-provider";
 import { useAlertFlags } from "@/components/alerts/use-alert-rules";
 import { CompareRadar } from "@/components/charts/compare-radar";
@@ -94,14 +95,16 @@ function DashboardView({ dataset: published }: { dataset: Dataset }) {
   const compared = resolveCompare(dataset, view.node, compare);
   const ignored = [...view.ignored, ...compared.ignored];
   const radar = (
-    <CompareRadar
-      dataset={dataset}
-      node={view.node}
-      period={view.period}
-      compare={compared}
-      hrefFor={hrefFor}
-      onCompare={(ids) => void setParams({ compare: ids })}
-    />
+    <ErrorBoundary title="Compare" titleId="compare-radar-error">
+      <CompareRadar
+        dataset={dataset}
+        node={view.node}
+        period={view.period}
+        compare={compared}
+        hrefFor={hrefFor}
+        onCompare={(ids) => void setParams({ compare: ids })}
+      />
+    </ErrorBoundary>
   );
   const title = `${nodeName(dataset, view.node)}, ${formatPeriod(view.period)}`;
 
@@ -161,21 +164,25 @@ function DashboardView({ dataset: published }: { dataset: Dataset }) {
         tintKey={live.state === "off" ? undefined : live.tick}
         risks={
           mode === "executive" && !marketId ? (
-            <TopRisks
-              dataset={dataset}
-              node={view.node}
-              period={view.period}
-              hrefFor={hrefFor}
-            />
+            <ErrorBoundary title="Top risks" titleId="top-risks-error">
+              <TopRisks
+                dataset={dataset}
+                node={view.node}
+                period={view.period}
+                hrefFor={hrefFor}
+              />
+            </ErrorBoundary>
           ) : undefined
         }
       />
-      <AlertPanel
-        dataset={dataset}
-        node={view.node}
-        period={view.period}
-        hrefFor={hrefFor}
-      />
+      <ErrorBoundary title="Alerts" titleId="alerts-error">
+        <AlertPanel
+          dataset={dataset}
+          node={view.node}
+          period={view.period}
+          hrefFor={hrefFor}
+        />
+      </ErrorBoundary>
       {marketId ? (
         <>
           <StatusNote
@@ -183,53 +190,63 @@ function DashboardView({ dataset: published }: { dataset: Dataset }) {
             period={view.period}
             productId={productId}
           />
-          <ProductsTable
-            dataset={dataset}
-            marketId={marketId}
-            period={view.period}
-            selectedProductId={productId}
-            hrefFor={hrefFor}
-          />
+          <ErrorBoundary title="Products" titleId="products-error">
+            <ProductsTable
+              dataset={dataset}
+              marketId={marketId}
+              period={view.period}
+              selectedProductId={productId}
+              hrefFor={hrefFor}
+            />
+          </ErrorBoundary>
           {radar}
         </>
       ) : (
         <>
-          <MarketMap
-            dataset={dataset}
-            node={view.node}
-            period={view.period}
-            kpi={kpi}
-            flags={flags}
-            hrefFor={hrefFor}
-            onSelectKpi={(next) => void setParams({ kpi: next })}
-          />
-          <HeatMap
-            dataset={dataset}
-            node={view.node}
-            period={view.period}
-            metric={heat}
-            hrefAt={hrefAt}
-            onSelectMetric={(next) => void setParams({ heat: next })}
-          />
+          <ErrorBoundary title="Markets map" titleId="market-map-error">
+            <MarketMap
+              dataset={dataset}
+              node={view.node}
+              period={view.period}
+              kpi={kpi}
+              flags={flags}
+              hrefFor={hrefFor}
+              onSelectKpi={(next) => void setParams({ kpi: next })}
+            />
+          </ErrorBoundary>
+          <ErrorBoundary title="Heat map" titleId="heat-map-error">
+            <HeatMap
+              dataset={dataset}
+              node={view.node}
+              period={view.period}
+              metric={heat}
+              hrefAt={hrefAt}
+              onSelectMetric={(next) => void setParams({ heat: next })}
+            />
+          </ErrorBoundary>
           {radar}
-          <MarketsOverview
-            dataset={dataset}
-            period={view.period}
-            node={view.node}
-            hrefFor={hrefFor}
-            flags={flags}
-          />
+          <ErrorBoundary title="Regions" titleId="regions-error">
+            <MarketsOverview
+              dataset={dataset}
+              period={view.period}
+              node={view.node}
+              hrefFor={hrefFor}
+              flags={flags}
+            />
+          </ErrorBoundary>
         </>
       )}
       {mode === "analyst" ? (
-        <FactTable
-          dataset={dataset}
-          node={view.node}
-          period={view.period}
-          hrefAt={(marketId, productId, period) =>
-            selectionHref({ marketId, productId, period }, current)
-          }
-        />
+        <ErrorBoundary title="Figures by month" titleId="fact-table-error">
+          <FactTable
+            dataset={dataset}
+            node={view.node}
+            period={view.period}
+            hrefAt={(marketId, productId, period) =>
+              selectionHref({ marketId, productId, period }, current)
+            }
+          />
+        </ErrorBoundary>
       ) : null}
     </div>
   );
