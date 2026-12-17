@@ -15,7 +15,9 @@
     "e2e": "playwright test",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
-    "test:stories": "vitest run --project storybook"
+    "test:stories": "vitest run --project storybook",
+    "size": "size-limit",
+    "analyze": "next analyze"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.20",
@@ -43,6 +45,7 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.0",
+    "@size-limit/file": "^14.3.0",
     "@storybook/addon-a11y": "11.0.5",
     "@storybook/addon-docs": "11.0.5",
     "@storybook/addon-vitest": "11.0.5",
@@ -69,12 +72,13 @@
     "eslint-plugin-jsx-a11y": "^6.10.2",
     "jsdom": "^31.3.0",
     "msw": "^3.0.11",
-    "playwright": "latest",
+    "playwright": "^1.66.0",
     "prettier": "^3.10.3",
+    "size-limit": "^14.3.0",
     "storybook": "11.0.5",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
-    "vite": "latest",
+    "vite": "^8.4.4",
     "vitest": "^5.1.2"
   },
   "packageManager": "pnpm@12.29.0"
