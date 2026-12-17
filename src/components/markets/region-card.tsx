@@ -54,11 +54,11 @@ export function RegionCard({
       >
         <thead>
           <tr className="border-b border-line">
-            <th scope="col" className={`${TABLE_HEAD} text-left sm:w-[32%]`}>
+            <th scope="col" className={`${TABLE_HEAD} text-left sm:w-[38%]`}>
               Market
             </th>
             {showStatus ? (
-              <th scope="col" className={`${TABLE_HEAD} text-left sm:w-[30%]`}>
+              <th scope="col" className={`${TABLE_HEAD} text-left sm:w-[26%]`}>
                 Status
               </th>
             ) : null}

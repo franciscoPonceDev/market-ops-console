@@ -124,16 +124,21 @@ function DashboardView({ dataset: published }: { dataset: Dataset }) {
 
   return (
     <div ref={rootRef} className="flex flex-col gap-4">
-      <h2
-        ref={headingRef}
-        id={VIEW_HEADING_ID}
-        tabIndex={-1}
-        className="text-view font-semibold text-ink lg:scroll-mt-(--header-h)"
-      >
-        {title}
-      </h2>
-      <p ref={statusRef} role="status" className="sr-only" />
-      <LiveControls live={live} published={published} node={view.node} />
+      <div className="flex flex-col gap-2">
+        <DrillBreadcrumb items={breadcrumbItems(dataset, view.node, hrefFor)} />
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <h2
+            ref={headingRef}
+            id={VIEW_HEADING_ID}
+            tabIndex={-1}
+            className="mr-auto text-view font-semibold text-ink lg:scroll-mt-(--header-h)"
+          >
+            {title}
+          </h2>
+          <p ref={statusRef} role="status" className="sr-only" />
+          <LiveControls live={live} published={published} node={view.node} />
+        </div>
+      </div>
       {ignored.length > 0 ? (
         <p className="text-body text-muted">
           Ignored from this link:{" "}
@@ -146,7 +151,6 @@ function DashboardView({ dataset: published }: { dataset: Dataset }) {
           Breaches an alert rule.
         </p>
       ) : null}
-      <DrillBreadcrumb items={breadcrumbItems(dataset, view.node, hrefFor)} />
       <HealthHeader
         dataset={dataset}
         node={view.node}
@@ -155,15 +159,17 @@ function DashboardView({ dataset: published }: { dataset: Dataset }) {
         hrefFor={hrefFor}
         onSelectPeriod={(next) => void setParams({ period: next })}
         tintKey={live.state === "off" ? undefined : live.tick}
+        risks={
+          mode === "executive" && !marketId ? (
+            <TopRisks
+              dataset={dataset}
+              node={view.node}
+              period={view.period}
+              hrefFor={hrefFor}
+            />
+          ) : undefined
+        }
       />
-      {mode === "executive" ? (
-        <TopRisks
-          dataset={dataset}
-          node={view.node}
-          period={view.period}
-          hrefFor={hrefFor}
-        />
-      ) : null}
       <AlertPanel
         dataset={dataset}
         node={view.node}
