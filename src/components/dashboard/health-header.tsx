@@ -1,6 +1,8 @@
 import { RevenueChart } from "@/components/charts/revenue-chart";
+import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { KpiTile } from "@/components/ui/kpi-tile";
+import { forecastGap } from "@/lib/forecast-gap";
 import { anomaliesFor } from "@/lib/anomalies";
 import {
   formatChange,
@@ -33,6 +35,7 @@ export function HealthHeader({
   hrefFor,
   onSelectPeriod,
   tintKey,
+  risks,
 }: {
   dataset: Dataset;
   node: Node;
@@ -42,6 +45,8 @@ export function HealthHeader({
   onSelectPeriod: (period: string) => void;
   /** Tints a tile whose value changed along with this; see KpiTile. */
   tintKey?: number;
+  /** Sits between the key figures and the chart. */
+  risks?: ReactNode;
 }) {
   const at = totals(dataset, node, period);
   const showStatus = statusApplies(dataset, {
@@ -76,6 +81,12 @@ export function HealthHeader({
           <KpiTile
             tintKey={tintKey}
             label="Vs forecast"
+            change={
+              at
+                ? (forecastGap(at.actual, at.forecast, at.attainmentPct) ??
+                  undefined)
+                : undefined
+            }
             value={
               at?.attainmentPct == null ? "–" : formatPercent(at.attainmentPct)
             }
@@ -122,6 +133,7 @@ export function HealthHeader({
           </div>
         ) : null}
       </div>
+      {risks}
       <div className="rounded-card border border-line bg-surface px-(--card-inset) py-4">
         <RevenueChart
           label={`Revenue, ${nodeName(dataset, node)}`}
