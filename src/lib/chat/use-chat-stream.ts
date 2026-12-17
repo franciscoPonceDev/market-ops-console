@@ -36,6 +36,10 @@ const UNREACHABLE = "The assistant couldn't be reached. Please try again.";
 const FAILED = "The assistant ran into a problem. Please try again.";
 const NO_ANSWER = "No answer arrived. Please try again.";
 const CUT_SHORT = "The answer was cut short. Please try again.";
+const STALLED = "The assistant stopped responding. Please try again.";
+
+/** How long the server may stay silent, before the first event and between events. */
+export const IDLE_MS = 20_000;
 
 const isInProgress = ({ status }: Turn) =>
   status === "connecting" || status === "streaming";
@@ -90,33 +94,51 @@ async function* answerTo(
   question: string,
   context: ViewContext | undefined,
   signal: AbortSignal,
+  idleMs: number,
 ): AsyncGenerator<ChatEvent> {
   let message = UNREACHABLE;
+  // Silence for `idleMs` aborts the request. Every event restarts the clock.
+  const idle = new AbortController();
+  let stalled = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const restart = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      stalled = true;
+      idle.abort(new DOMException("No event for too long", "TimeoutError"));
+    }, idleMs);
+  };
+  restart();
   try {
     const response = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ question, context }),
-      signal,
+      signal: AbortSignal.any([signal, idle.signal]),
     });
     message = FAILED;
     if (response.ok && response.body) {
       message = CUT_SHORT;
+      restart();
       for await (const event of parseSSE(response.body)) {
+        restart();
         yield event;
         if (event.type !== "token") return;
       }
     }
   } catch (error) {
-    // Network failure, malformed event or an abort. All end in the event below,
+    // Network failure, malformed event, silence or an abort. All end in the event below,
     // which a stopped turn ignores.
-    if (!signal.aborted) console.error("Chat answer failed", error);
+    if (stalled) message = STALLED;
+    else if (!signal.aborted) console.error("Chat answer failed", error);
+  } finally {
+    clearTimeout(timer);
   }
   yield { type: "error", message };
 }
 
 /** The conversation and its one answer in progress. */
-export function useChatStream() {
+export function useChatStream({ idleMs = IDLE_MS }: { idleMs?: number } = {}) {
   const [turns, dispatch] = useReducer(reducer, []);
   const nextId = useRef(0);
   // Set while an answer is in progress. A ref, so two quick asks can't both start.
@@ -132,7 +154,7 @@ export function useChatStream() {
     active.current = own;
     const id = nextId.current++;
     dispatch({ type: "asked", id, question, context, replacesLast });
-    for await (const event of answerTo(question, context, own.signal)) {
+    for await (const event of answerTo(question, context, own.signal, idleMs)) {
       // After a stop, a newer question may already own this.
       if (event.type !== "token" && active.current === own)
         active.current = null;
