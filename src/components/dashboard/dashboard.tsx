@@ -9,6 +9,7 @@ import {
   useEffect,
   useMemo,
   useRef,
+  type ReactNode,
 } from "react";
 import { AlertFlag } from "@/components/alerts/alert-flag";
 import { AlertPanel } from "@/components/alerts/alert-panel";
@@ -135,6 +136,17 @@ function DashboardFromUrl({ published }: { published: Dataset }) {
   );
 }
 
+/** The first draw stops at the alerts, so the title and figures don't wait for the sections below. On its own, so that when they follow, only they are drawn. */
+function AfterFirstDraw({ children }: { children: ReactNode }) {
+  return useDeferredValue(true, false) ? (
+    children
+  ) : (
+    <div className="@container">
+      <SectionsSkeleton />
+    </div>
+  );
+}
+
 const DashboardView = memo(function DashboardView({
   dataset,
   published,
@@ -150,8 +162,6 @@ const DashboardView = memo(function DashboardView({
   tintKey: number | undefined;
   setParams: SetParams;
 }) {
-  // The first draw stops at the alerts, so the title and figures don't wait for the sections below.
-  const drawSections = useDeferredValue(true, false);
   const view = resolveView(dataset, {
     region,
     market,
@@ -292,12 +302,8 @@ const DashboardView = memo(function DashboardView({
             </ErrorBoundary>
             {radar}
           </>
-        ) : !drawSections ? (
-          <div className="@container">
-            <SectionsSkeleton />
-          </div>
         ) : (
-          <>
+          <AfterFirstDraw>
             <ErrorBoundary title="Markets map">
               <MarketMap
                 dataset={dataset}
@@ -329,7 +335,7 @@ const DashboardView = memo(function DashboardView({
                 flags={flags}
               />
             </ErrorBoundary>
-          </>
+          </AfterFirstDraw>
         )}
         {mode === "analyst" ? (
           <ErrorBoundary title="Figures by month">

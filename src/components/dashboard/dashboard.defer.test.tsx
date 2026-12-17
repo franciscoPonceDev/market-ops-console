@@ -73,6 +73,12 @@ describe("Dashboard drawing order", () => {
     expect(titleThere[0]).toBe(true);
   });
 
+  it("draws the top once on arrival, not again when the sections follow", async () => {
+    draw();
+    await screen.findByRole("heading", { name: "Markets map" });
+    expect(resolveView).toHaveBeenCalledOnce();
+  });
+
   it("shows a new choice in the header before it redraws", async () => {
     draw();
     await screen.findByRole("group", { name: "Change shown" });
