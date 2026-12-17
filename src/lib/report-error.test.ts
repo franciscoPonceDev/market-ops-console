@@ -113,4 +113,32 @@ describe("reportError", () => {
     reportError("Chat answer failed", new DOMException("slow", "TimeoutError"));
     expect(lastSent().name).toBe("TimeoutError");
   });
+
+  it("finds the digest on the error itself, so no caller can forget it", async () => {
+    const reportError = await load();
+    reportError(
+      "Uncaught error",
+      Object.assign(new Error("generic"), { digest: "abc123" }),
+    );
+    expect(lastSent().digest).toBe("abc123");
+  });
+
+  it("beacons two server failures that differ only in their digest", async () => {
+    const reportError = await load();
+    for (const digest of ["one", "two", "two"])
+      reportError(
+        "Uncaught error",
+        Object.assign(new Error("generic"), { digest }),
+      );
+    expect(sendBeacon).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    ["an object that can't become text", Object.create(null)],
+    ["a stack that isn't text", { name: "E", message: "m", stack: 42 }],
+  ])("never throws, and still sends: %s", async (_name, thrown: unknown) => {
+    const reportError = await load();
+    expect(() => reportError("Card failed", thrown)).not.toThrow();
+    expect(errorReportSchema.safeParse(lastSent()).success).toBe(true);
+  });
 });

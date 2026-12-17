@@ -3,7 +3,9 @@ import {
   MAX_PATH,
   MAX_STACK,
   MAX_WHAT,
+  type ErrorReport,
 } from "@/lib/schemas/telemetry";
+import { digestOf } from "./digest-of";
 import { sendBeacon } from "./send-beacon";
 
 // Beaconed already in this page load, so a failing poll doesn't report itself every few seconds.
@@ -42,8 +44,19 @@ function sendToSentry(what: string, error: unknown) {
   });
   sentry
     .then((Sentry) => Sentry.captureException(error, { tags: { what } }))
-    // Reporting must never break the page, and a failed download isn't worth another report.
-    .catch(() => {});
+    // Reporting must never break the page, and a failed download isn't worth another report. The next error tries again: being offline often causes both.
+    .catch(() => {
+      sentry = undefined;
+    });
+}
+
+/** String() throws on an object that has no way to become text. */
+function asText(value: unknown) {
+  try {
+    return String(value);
+  } catch {
+    return "No description";
+  }
 }
 
 const cut = (text: string, max: number) => text.slice(0, max);
@@ -52,22 +65,30 @@ const cut = (text: string, max: number) => text.slice(0, max);
 export function reportError(
   what: string,
   error: unknown,
-  { digest }: { digest?: string } = {},
+  { digest = digestOf(error) }: { digest?: string } = {},
 ): void {
   const isError = isErrorLike(error);
   // Pressing Stop, or a cancelled request, is not a failure. A timeout is.
   if (isError && error.name === "AbortError") return;
   console.error(what, error);
-  const report = {
+  const report: ErrorReport = {
     what: cut(what, MAX_WHAT),
     name: cut(isError ? error.name : "NonError", MAX_WHAT),
-    message: cut(isError ? error.message : String(error), MAX_MESSAGE),
-    stack: cut((isError && error.stack) || "", MAX_STACK),
+    message: cut(isError ? error.message : asText(error), MAX_MESSAGE),
+    stack: cut(
+      isError && typeof error.stack === "string" ? error.stack : "",
+      MAX_STACK,
+    ),
     digest: digest === undefined ? undefined : cut(digest, MAX_WHAT),
     path: cut(window.location.pathname, MAX_PATH),
   };
-  // The stack is left out: the same failure reached from another call site is still the same failure.
-  const key = JSON.stringify([report.what, report.name, report.message]);
+  // The stack is left out: the same failure reached from another call site is still the same failure. The digest is in: production gives every server failure the same message.
+  const key = JSON.stringify([
+    report.what,
+    report.name,
+    report.message,
+    report.digest,
+  ]);
   if (reported.has(key)) return;
   reported.add(key);
   sendBeacon("/api/errors", report);
