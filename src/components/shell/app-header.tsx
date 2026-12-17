@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { APP_NAME } from "@/lib/view-heading";
 import { AssistantLink } from "./assistant-link";
+import { ThemeToggle } from "./theme-toggle";
 
 /** Page header. Controls are passed in so they can stay server-rendered. */
 export function AppHeader({
@@ -16,6 +17,7 @@ export function AppHeader({
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         {children}
         {search}
+        <ThemeToggle />
         <AssistantLink />
       </div>
     </header>
