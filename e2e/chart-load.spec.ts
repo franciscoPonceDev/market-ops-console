@@ -20,6 +20,12 @@ async function holdChartCode(
 
 const fail = async () => "fail" as const;
 
+/** The radar's drawing loads only near the screen. */
+const showCompare = (page: Page) =>
+  page
+    .getByRole("heading", { level: 3, name: "Compare" })
+    .scrollIntoViewIfNeeded();
+
 // Other code can still be on its way when a test ends.
 test.afterEach(({ page }) => page.unrouteAll({ behavior: "ignoreErrors" }));
 
@@ -54,6 +60,7 @@ test("when the radar drawing can't be downloaded, only it fails: the controls an
 }) => {
   await holdChartCode(page, fail);
   await page.goto("/?compare=de,gb");
+  await showCompare(page);
 
   await expect(
     page
@@ -100,6 +107,7 @@ for (const { name, url, after, drawn } of [
       return "serve";
     });
     await page.goto(url);
+    await showCompare(page);
     await expect(page.getByText("Loading chart…").first()).toBeVisible();
     const before = await top(after(page));
 

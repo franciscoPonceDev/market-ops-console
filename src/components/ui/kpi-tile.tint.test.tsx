@@ -19,6 +19,12 @@ describe("KpiTile tint", () => {
     expect(tint(container)).toHaveAttribute("aria-hidden", "true");
   });
 
+  it("flashes when the first live value arrives together with the key", () => {
+    const { container, rerender } = render(tile("$1.68M"));
+    rerender(tile("$1.67M", 1));
+    expect(tint(container)).not.toBeNull();
+  });
+
   it("restarts on each change", () => {
     const { container, rerender } = render(tile("$1.68M", 0));
     rerender(tile("$1.67M", 1));

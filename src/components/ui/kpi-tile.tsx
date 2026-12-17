@@ -22,10 +22,7 @@ export function KpiTile({
   const [seen, setSeen] = useState({ value, tintKey, tints: 0 });
   if (seen.value !== value || seen.tintKey !== tintKey) {
     const tint =
-      seen.value !== value &&
-      tintKey !== undefined &&
-      seen.tintKey !== undefined &&
-      tintKey !== seen.tintKey;
+      seen.value !== value && tintKey !== undefined && tintKey !== seen.tintKey;
     setSeen({ value, tintKey, tints: seen.tints + (tint ? 1 : 0) });
   }
   return (

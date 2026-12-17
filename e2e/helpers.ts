@@ -7,6 +7,21 @@ export const dashboardHeading = (page: Page) =>
 export async function openDashboard(page: Page, url = "/") {
   await page.goto(url);
   await expect(dashboardHeading(page)).toBeVisible();
+  await drawEverything(page);
+}
+
+/** The sections further down arrive a moment after the heading, and the charts only near the screen. Printing needs them all, so this asks for the same. */
+export async function drawEverything(page: Page) {
+  await expect(
+    page.getByRole("heading", { level: 3, name: "Compare" }),
+  ).toBeVisible();
+  // Again if the page wasn't listening yet.
+  await expect(async () => {
+    await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
+    await expect(page.getByText(/^Loading (chart|map)…$/)).toHaveCount(0, {
+      timeout: 500,
+    });
+  }).toPass();
 }
 
 export const AXE_TAGS = [

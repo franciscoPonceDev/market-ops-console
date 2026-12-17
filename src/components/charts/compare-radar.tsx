@@ -11,7 +11,9 @@ import { RadioRow } from "@/components/ui/radio-row";
 import { StatusPill } from "@/components/ui/status-pill";
 import { TableDisclosure } from "@/components/ui/table-disclosure";
 import { TEXT_LINK } from "@/components/ui/text-link";
+import { WhenNear } from "@/components/ui/when-near";
 import { formatPeriod } from "@/lib/format";
+import { useLatestParams } from "@/lib/latest-params";
 import {
   MAX_COMPARED,
   resolveCompare,
@@ -25,6 +27,8 @@ import { SERIES_STYLES } from "./radar-series-styles";
 import { radarHeight } from "./radar-sizes";
 import { RadarVertex } from "./radar-vertex";
 import { ChartPlaceholder } from "./chart-placeholder";
+
+type Compare = { level: CompareLevel; ids: string[] };
 
 const LEVELS = [
   { value: "region", label: "Regions" },
@@ -51,7 +55,9 @@ function Chart({ model }: { model: RadarModel }) {
         "text-caption [&_.recharts-polar-grid_circle]:stroke-line [&_.recharts-polar-grid_line]:stroke-line [&_.recharts-polar-grid_path]:stroke-line",
       )}
     >
-      <CompareRadarPlot model={model} />
+      <WhenNear placeholder={<ChartPlaceholder className="h-full" />}>
+        <CompareRadarPlot model={model} />
+      </WhenNear>
     </div>
   );
 }
@@ -104,6 +110,68 @@ function Figures({ model, shown }: { model: RadarModel; shown: string }) {
   );
 }
 
+/** What is compared, as the URL has it now: a choice shows at once, and a second quick one adds to it, while the drawing catches up. */
+function Choices({
+  dataset,
+  node,
+  compare,
+  limitId,
+  onCompare,
+}: {
+  dataset: Dataset;
+  node: Node;
+  compare: Compare;
+  limitId: string;
+  onCompare: (ids: string[]) => void;
+}) {
+  const latest = useLatestParams();
+  const { level, ids } = latest
+    ? resolveCompare(dataset, node, latest.compare)
+    : compare;
+  const choices = level === "market" ? dataset.markets : dataset.regions;
+  return (
+    <>
+      <RadioRow
+        legend="Compare by"
+        legendVisible
+        name="compare-level"
+        options={LEVELS}
+        value={level}
+        onChange={(next) =>
+          onCompare(resolveCompare(dataset, node, null, next).ids)
+        }
+      />
+      <fieldset aria-describedby={limitId} className="flex flex-wrap gap-x-3">
+        <legend className="text-body text-muted">
+          {level === "market" ? "Markets" : "Regions"} to compare
+        </legend>
+        {choices.map(({ id, name }) => {
+          const checked = ids.includes(id);
+          return (
+            <label key={id} className={cn(CHECKBOX_LABEL, "min-h-8")}>
+              <input
+                type="checkbox"
+                checked={checked}
+                // At least one stays, and no more than the styles can tell apart.
+                disabled={
+                  checked ? ids.length === 1 : ids.length >= MAX_COMPARED
+                }
+                onChange={() =>
+                  onCompare(
+                    checked ? ids.filter((x) => x !== id) : [...ids, id],
+                  )
+                }
+                className="size-4 accent-accent"
+              />
+              {name}
+            </label>
+          );
+        })}
+      </fieldset>
+    </>
+  );
+}
+
 /** Compares regions or markets across KPIs, each scaled against all its peers. */
 export function CompareRadar({
   dataset,
@@ -116,7 +184,7 @@ export function CompareRadar({
   dataset: Dataset;
   node: Node;
   period: string;
-  compare: { level: CompareLevel; ids: string[] };
+  compare: Compare;
   hrefFor: (node: Node) => string;
   onCompare: (ids: string[]) => void;
 }) {
@@ -125,7 +193,6 @@ export function CompareRadar({
   const model = radarModel(dataset, { level, ids, productId, period });
   const limitId = useId();
   const nameHeading = level === "market" ? "Market" : "Region";
-  const choices = level === "market" ? dataset.markets : dataset.regions;
   const title = `${nameHeading}s compared, ${formatPeriod(period)}`;
 
   return (
@@ -133,46 +200,13 @@ export function CompareRadar({
       <div className="@container">
         <div className="grid grid-cols-[minmax(0,1fr)] gap-2 px-(--card-inset) py-3 @min-[56rem]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] @min-[56rem]:grid-rows-[auto_1fr] @min-[56rem]:items-start @min-[56rem]:gap-x-6">
           <div className="flex flex-col gap-2">
-            <RadioRow
-              legend="Compare by"
-              legendVisible
-              name="compare-level"
-              options={LEVELS}
-              value={level}
-              onChange={(next) =>
-                onCompare(resolveCompare(dataset, node, null, next).ids)
-              }
+            <Choices
+              dataset={dataset}
+              node={node}
+              compare={compare}
+              limitId={limitId}
+              onCompare={onCompare}
             />
-            <fieldset
-              aria-describedby={limitId}
-              className="flex flex-wrap gap-x-3"
-            >
-              <legend className="text-body text-muted">
-                {nameHeading}s to compare
-              </legend>
-              {choices.map(({ id, name }) => {
-                const checked = ids.includes(id);
-                return (
-                  <label key={id} className={cn(CHECKBOX_LABEL, "min-h-8")}>
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      // At least one stays, and no more than the styles can tell apart.
-                      disabled={
-                        checked ? ids.length === 1 : ids.length >= MAX_COMPARED
-                      }
-                      onChange={() =>
-                        onCompare(
-                          checked ? ids.filter((x) => x !== id) : [...ids, id],
-                        )
-                      }
-                      className="size-4 accent-accent"
-                    />
-                    {name}
-                  </label>
-                );
-              })}
-            </fieldset>
             <p id={limitId} className="text-small text-muted">
               Pick 1 to {MAX_COMPARED}.
             </p>

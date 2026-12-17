@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { createContext, useContext, useMemo, useState } from "react";
 import { overlayLive } from "@/lib/live/overlay";
 import type { Dataset } from "@/lib/schemas/dataset";
 import { liveUpdateSchema, type LiveUpdate } from "@/lib/schemas/live";
@@ -12,6 +12,17 @@ const LIVE_KEY = ["live"];
 export type LiveState = "off" | "live" | "paused";
 
 export type Live = ReturnType<typeof useLive>;
+
+const LatestLive = createContext<Live | null>(null);
+
+/** Gives live mode as it is now to the live bar, inside a dashboard that redraws a moment later. */
+export const LatestLiveProvider = LatestLive.Provider;
+
+export function useLatestLive(): Live {
+  const live = useContext(LatestLive);
+  if (!live) throw new Error("useLatestLive needs a LatestLiveProvider.");
+  return live;
+}
 
 export function useLive(published: Dataset) {
   const client = useQueryClient();

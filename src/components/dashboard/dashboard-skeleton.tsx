@@ -1,6 +1,27 @@
 const BLOCK = "rounded-control bg-sunken motion-safe:animate-pulse";
 const CARD = `${BLOCK} rounded-card`;
 
+/** The map and everything below it, for the moment between the top of the dashboard and the rest. Needs a `@container` above it. */
+export function SectionsSkeleton() {
+  return (
+    <div aria-hidden="true" className="flex flex-col gap-4">
+      {/* The map. */}
+      <div className={`${CARD} h-220 @min-[40rem]:h-156`} />
+      {/* The heat map. */}
+      <div className={`${CARD} h-180 @min-[40rem]:h-160.5`} />
+      {/* The comparison. */}
+      <div className={`${CARD} h-203.5 @min-[40rem]:h-130.5`} />
+      {/* The line above the region cards, then the cards. */}
+      <div className={`${BLOCK} h-5 w-72 max-w-full`} />
+      <div className="grid gap-4 @min-[52rem]:grid-cols-2">
+        {[0, 1, 2, 3].map((index) => (
+          <div key={index} className={`${CARD} h-43.5 @min-[52rem]:h-54.5`} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /**
  * Stands in for the dashboard until the URL is readable, and matches the default Executive view in order and height, so nothing jumps when the content arrives.
  * Heights were measured on the real blocks: the first class is a narrow container (390px page), the `@min` one a wide container (1440px page).
@@ -28,19 +49,7 @@ export function DashboardSkeleton() {
         <div className={`${CARD} h-65.5 @min-[40rem]:h-44`} />
         {/* Alerts. */}
         <div className={`${CARD} h-30.5 @min-[40rem]:h-31.5`} />
-        {/* The map. */}
-        <div className={`${CARD} h-220 @min-[40rem]:h-156`} />
-        {/* The heat map. */}
-        <div className={`${CARD} h-180 @min-[40rem]:h-160.5`} />
-        {/* The comparison. */}
-        <div className={`${CARD} h-203.5 @min-[40rem]:h-130.5`} />
-        {/* The line above the region cards, then the cards. */}
-        <div className={`${BLOCK} h-5 w-72 max-w-full`} />
-        <div className="grid gap-4 @min-[52rem]:grid-cols-2">
-          {[0, 1, 2, 3].map((index) => (
-            <div key={index} className={`${CARD} h-43.5 @min-[52rem]:h-54.5`} />
-          ))}
-        </div>
+        <SectionsSkeleton />
       </div>
     </div>
   );

@@ -24,6 +24,8 @@ async function flush(page: Page) {
 /** Opens the page with a clock that only moves when the test says so. */
 async function openLive(page: Page, url: string) {
   await page.clock.install({ time: new Date("2026-06-01T08:00:00") });
+  // An earlier page of the same test may have left it paused.
+  await page.clock.resume();
   await openDashboard(page, url);
   await page.clock.pauseAt(new Date("2026-06-01T08:05:00"));
 }

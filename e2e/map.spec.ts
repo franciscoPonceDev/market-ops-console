@@ -5,6 +5,7 @@ import {
   dashboardHeading,
   expectNothingSpills,
   openDashboard,
+  drawEverything,
 } from "./helpers";
 
 const mapCard = (page: Page) =>
@@ -75,6 +76,7 @@ test("keyboard only: reach Germany on the map, open it, and Back brings the map 
   await page.goBack();
   await expect(dashboardHeading(page)).toHaveText("Portfolio, May 2026");
   await expect(mapCard(page)).toBeVisible();
+  await drawEverything(page);
   await expect(germany).toBeVisible();
 });
 

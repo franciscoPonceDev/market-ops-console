@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/card";
 import { RadioRow } from "@/components/ui/radio-row";
 import { TableDisclosure } from "@/components/ui/table-disclosure";
 import { KPI_LABELS } from "@/lib/kpi-scale";
+import { Latest } from "@/lib/latest-params";
 import type { Dataset } from "@/lib/schemas/dataset";
 import { HEAT_METRICS, type HeatMetric } from "@/lib/search-params";
 import type { Node } from "@/lib/selectors";
@@ -53,15 +54,19 @@ export function HeatMap({
   return (
     <Card title="Heat map" titleId="heat-map" level={3}>
       <div className="flex flex-col gap-2 px-(--card-inset) py-3">
-        <RadioRow
-          legend="Change shown"
-          legendVisible
-          wrap
-          name="heat-metric"
-          options={OPTIONS}
-          value={metric}
-          onChange={onSelectMetric}
-        />
+        <Latest param="heat" value={metric}>
+          {(latest) => (
+            <RadioRow
+              legend="Change shown"
+              legendVisible
+              wrap
+              name="heat-metric"
+              options={OPTIONS}
+              value={latest}
+              onChange={onSelectMetric}
+            />
+          )}
+        </Latest>
         <HeatMapGrid
           model={model}
           period={period}

@@ -8,6 +8,8 @@ import { Card } from "@/components/ui/card";
 import { RadioRow } from "@/components/ui/radio-row";
 import { KPI_LABELS } from "@/lib/kpi-scale";
 import { TableDisclosure } from "@/components/ui/table-disclosure";
+import { WhenNear } from "@/components/ui/when-near";
+import { Latest } from "@/lib/latest-params";
 import { formatPeriod } from "@/lib/format";
 import { MapPanelsPlaceholder } from "./map-panels-placeholder";
 import { MapLegend, StatusKey } from "./map-legend";
@@ -63,30 +65,37 @@ export function MarketMap({
     : dataset.regions.find((region) => region.id === INSET_REGION_ID);
   const [activeId, setActiveId] = useState<string | null>(null);
   const active = model.rows.find((row) => row.id === activeId);
+  const placeholder = (
+    <MapPanelsPlaceholder inset={insetRegion !== undefined} />
+  );
   return (
     <Card title="Markets map" titleId="market-map" level={3}>
       <div className="flex flex-col gap-2 px-(--card-inset) py-3">
-        <RadioRow
-          legend="Colour by"
-          legendVisible
-          wrap
-          name="map-kpi"
-          options={OPTIONS}
-          value={kpi}
-          onChange={onSelectKpi}
-        />
-        <Suspense
-          fallback={<MapPanelsPlaceholder inset={insetRegion !== undefined} />}
-        >
-          <MarketMapPanels
-            model={model}
-            insetRegion={insetRegion}
-            productId={productId}
-            hrefFor={hrefFor}
-            activeId={activeId}
-            onActive={setActiveId}
-          />
-        </Suspense>
+        <Latest param="kpi" value={kpi}>
+          {(latest) => (
+            <RadioRow
+              legend="Colour by"
+              legendVisible
+              wrap
+              name="map-kpi"
+              options={OPTIONS}
+              value={latest}
+              onChange={onSelectKpi}
+            />
+          )}
+        </Latest>
+        <WhenNear placeholder={placeholder}>
+          <Suspense fallback={placeholder}>
+            <MarketMapPanels
+              model={model}
+              insetRegion={insetRegion}
+              productId={productId}
+              hrefFor={hrefFor}
+              activeId={activeId}
+              onActive={setActiveId}
+            />
+          </Suspense>
+        </WhenNear>
         <MapLegend
           scale={model.scale}
           noData={model.rows.some((row) => row.value === null)}

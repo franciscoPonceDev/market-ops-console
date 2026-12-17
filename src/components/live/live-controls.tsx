@@ -3,18 +3,17 @@ import type { Dataset } from "@/lib/schemas/dataset";
 import type { Node } from "@/lib/selectors";
 import { LiveBar } from "./live-bar";
 import { useAnnouncement } from "./use-announcement";
-import type { Live } from "./use-live";
+import { useLatestLive } from "./use-live";
 
 /** The live bar and what it announces. Reads the alert rules here, so editing them doesn't redraw the dashboard. */
 export function LiveControls({
-  live,
   published,
   node,
 }: {
-  live: Live;
   published: Dataset;
   node: Node;
 }) {
+  const live = useLatestLive();
   const rules = useAlertRules(published).data ?? [];
   const message = useAnnouncement({
     state: live.state,

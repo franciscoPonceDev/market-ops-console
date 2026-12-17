@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { type Anomaly } from "@/lib/anomalies";
 import { formatPeriod, revenueFormatFor } from "@/lib/format";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
+import { WhenNear } from "@/components/ui/when-near";
 import { ChartPlaceholder } from "./chart-placeholder";
 import { RevenueTable } from "./revenue-chart-table";
 import {
@@ -19,13 +20,17 @@ export type { RevenuePoint };
 // Recharts is most of the chart's code, so the drawing loads apart from the rest.
 // A loading option rather than a Suspense of our own: the tests' next/dynamic only shows that one.
 const RevenueChartPlot = dynamic(() => import("./revenue-chart-plot"), {
-  loading: ({ error }) => (
+  loading: ({ error }) => <Placeholder error={error} />,
+});
+
+function Placeholder({ error }: { error?: Error | null }) {
+  return (
     <ChartPlaceholder
       error={error}
       style={{ height: REVENUE_CHART_SIZE.height }}
     />
-  ),
-});
+  );
+}
 
 function summarize(
   label: string,
@@ -98,13 +103,16 @@ export function RevenueChart({
           variant="inline"
           message="Couldn't show the revenue chart."
         >
-          <RevenueChartPlot
-            points={points}
-            anomalies={anomalies}
-            selected={selected}
-            format={format}
-            onSelect={select}
-          />
+          {/* On a phone the chart starts just below the screen, so a wider margin would always download it. */}
+          <WhenNear margin={150} placeholder={<Placeholder />}>
+            <RevenueChartPlot
+              points={points}
+              anomalies={anomalies}
+              selected={selected}
+              format={format}
+              onSelect={select}
+            />
+          </WhenNear>
         </ErrorBoundary>
       </div>
       {current ? (

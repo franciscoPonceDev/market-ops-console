@@ -2,7 +2,14 @@
 
 import dynamic from "next/dynamic";
 import { createSerializer } from "nuqs";
-import { useCallback, useEffect, useRef } from "react";
+import {
+  memo,
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+} from "react";
 import { AlertFlag } from "@/components/alerts/alert-flag";
 import { AlertPanel } from "@/components/alerts/alert-panel";
 import { ErrorBoundary, ErrorResetKey } from "@/components/ui/error-boundary";
@@ -13,19 +20,22 @@ import { HeatMap } from "@/components/charts/heat-map";
 import { MarketMap } from "@/components/charts/market-map";
 import { LiveControls } from "@/components/live/live-controls";
 import { useKeepFocus } from "@/components/live/use-keep-focus";
-import { useLive } from "@/components/live/use-live";
+import { LatestLiveProvider, useLive } from "@/components/live/use-live";
 import { MarketsOverview } from "@/components/markets/markets-overview";
 import { ProductsTable } from "@/components/markets/products-table";
 import { DrillBreadcrumb } from "@/components/shell/drill-breadcrumb";
 import { formatPeriod } from "@/lib/format";
+import { LatestParamsProvider } from "@/lib/latest-params";
 import { nodeName, resolveCompare, resolveView } from "@/lib/resolve-view";
 import type { Dataset } from "@/lib/schemas/dataset";
 import { searchParams } from "@/lib/search-params";
 import { selectionHref } from "@/lib/selection";
 import type { Node } from "@/lib/selectors";
+import { useStableCallback } from "@/lib/use-stable-callback";
 import { useRawDisplayParams, useViewParams } from "@/lib/use-view-params";
 import { focusLost, VIEW_HEADING_ID } from "@/lib/view-heading";
 import { breadcrumbItems } from "./breadcrumb-items";
+import { SectionsSkeleton } from "./dashboard-skeleton";
 import { HealthHeader } from "./health-header";
 import { StatusNote } from "./status-note";
 import { TopRisks } from "./top-risks";
@@ -60,19 +70,59 @@ function useCellHref(search: string, productId: string | undefined) {
 export function Dashboard({ dataset }: { dataset: Dataset }) {
   return (
     <QueryProvider>
-      <DashboardView dataset={dataset} />
+      <DashboardFromUrl published={dataset} />
     </QueryProvider>
   );
 }
 
-function DashboardView({ dataset: published }: { dataset: Dataset }) {
+type SetParams = ReturnType<typeof useViewParams>[1];
+
+/**
+ * Redrawing the whole dashboard takes long enough on a phone to feel stuck. So what the reader just chose, in the URL or the live bar, shows at once in the controls, and the dashboard follows in a redraw the next click can interrupt.
+ */
+function DashboardFromUrl({ published }: { published: Dataset }) {
   const live = useLive(published);
-  const dataset = live.dataset;
-  const [
-    { region, market, product, period, mode, kpi, heat, compare },
-    setParams,
-  ] = useViewParams();
-  const raw = useRawDisplayParams();
+  const [params, setParams] = useViewParams();
+  const { mode, kpi, heat } = useRawDisplayParams();
+  const raw = useMemo(() => ({ mode, kpi, heat }), [mode, kpi, heat]);
+  const set = useStableCallback((...args: Parameters<SetParams>) =>
+    setParams(...args),
+  );
+  // One value, so the view never mixes old and new.
+  const { dataset } = live;
+  const tintKey = live.state === "off" ? undefined : live.tick;
+  const shown = useDeferredValue(
+    useMemo(
+      () => ({ dataset, params, raw, tintKey }),
+      [dataset, params, raw, tintKey],
+    ),
+  );
+  return (
+    <LatestParamsProvider value={params}>
+      <LatestLiveProvider value={live}>
+        <DashboardView {...shown} published={published} setParams={set} />
+      </LatestLiveProvider>
+    </LatestParamsProvider>
+  );
+}
+
+const DashboardView = memo(function DashboardView({
+  dataset,
+  published,
+  params: { region, market, product, period, mode, kpi, heat, compare },
+  raw,
+  tintKey,
+  setParams,
+}: {
+  dataset: Dataset;
+  published: Dataset;
+  params: ReturnType<typeof useViewParams>[0];
+  raw: ReturnType<typeof useRawDisplayParams>;
+  tintKey: number | undefined;
+  setParams: SetParams;
+}) {
+  // The first draw stops at the alerts, so the title and figures don't wait for the sections below.
+  const drawSections = useDeferredValue(true, false);
   const view = resolveView(dataset, {
     region,
     market,
@@ -148,7 +198,7 @@ function DashboardView({ dataset: published }: { dataset: Dataset }) {
               {title}
             </h2>
             <p ref={statusRef} role="status" className="sr-only" />
-            <LiveControls live={live} published={published} node={view.node} />
+            <LiveControls published={published} node={view.node} />
           </div>
         </div>
         {ignored.length > 0 ? (
@@ -173,7 +223,7 @@ function DashboardView({ dataset: published }: { dataset: Dataset }) {
           mode={mode}
           hrefFor={hrefFor}
           onSelectPeriod={(next) => void setParams({ period: next })}
-          tintKey={live.state === "off" ? undefined : live.tick}
+          tintKey={tintKey}
           risks={
             mode === "executive" && !marketId ? (
               <ErrorBoundary title="Top risks">
@@ -213,6 +263,10 @@ function DashboardView({ dataset: published }: { dataset: Dataset }) {
             </ErrorBoundary>
             {radar}
           </>
+        ) : !drawSections ? (
+          <div className="@container">
+            <SectionsSkeleton />
+          </div>
         ) : (
           <>
             <ErrorBoundary title="Markets map">
@@ -263,4 +317,4 @@ function DashboardView({ dataset: published }: { dataset: Dataset }) {
       </div>
     </ErrorResetKey>
   );
-}
+});
