@@ -1,3 +1,4 @@
+import { userEvent } from "storybook/test";
 import preview from "../../../.storybook/preview";
 import data from "@/data/data.json";
 import { DatasetSchema } from "@/lib/schemas/dataset";
@@ -43,6 +44,14 @@ export const OneProduct = meta.story({
 /** The first month has nothing to compare with. */
 export const NoData = meta.story({
   args: { kpi: "mom", period: periods[0] ?? latestPeriod },
+});
+
+export const TableOpen = meta.story({
+  play: async ({ canvas }) => {
+    await userEvent.click(
+      canvas.getByRole("button", { name: "View map as table" }),
+    );
+  },
 });
 
 export const Dark = meta.story({
