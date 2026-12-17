@@ -13,8 +13,8 @@
   --surface: light-dark(#ffffff, #162127);
   --backdrop: light-dark(#18242a, #000000);
   --sunken: light-dark(#e3e8ea, #0b1215);
-  /* Pointer over a clickable thing or a table row: between surface and sunken, so it never reads as the selected (sunken) state */
-  --hover: light-dark(#eef2f3, #121d23);
+  /* Pointer over a clickable thing or a table row. Never as dark as sunken, which marks what is selected; in dark it is lighter than the surface */
+  --hover: light-dark(#eef2f3, #202e35);
 
   /* Borders */
   --line: light-dark(#dde3e5, #283740);
@@ -114,6 +114,9 @@
 
   /* Left and right padding inside cards; headings and bodies share it so they keep one edge. */
   --card-inset: 0.75rem;
+
+  /* Outer padding of a tight table in its own box; one that sits straight in a card sets it to the card inset. */
+  --cell-edge: 0.75rem;
 
   /* Sticky header on lg; the assistant panel sits right below it */
   --header-h: 3.5rem;

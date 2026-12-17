@@ -29,7 +29,7 @@ export function ProductsTable({
       level={3}
     >
       {/* At 320px a seven-figure revenue doesn't fit, so the table scrolls here instead of the page. */}
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto [--cell-edge:var(--card-inset)]">
         <table
           aria-labelledby={titleId}
           className="mt-1 w-full text-small sm:text-body"

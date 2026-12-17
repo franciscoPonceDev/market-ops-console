@@ -211,7 +211,7 @@ export function FactTable({
                               header.column.toggleSorting();
                               virtualizer.scrollToOffset(0);
                             }}
-                            className="-mx-1 inline-flex min-h-8 items-center gap-1 rounded-control px-1 font-medium transition-colors hover:bg-hover"
+                            className="inline-flex min-h-8 items-center gap-1 rounded-control font-medium transition-colors hover:text-ink hover:underline"
                           >
                             <table.FlexRender header={header} />
                             <Arrow
