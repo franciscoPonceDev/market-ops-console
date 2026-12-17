@@ -101,8 +101,9 @@ describe("CompareRadar chart", () => {
     ).toBeNull();
   });
 
-  it("keeps a series in place when another is added", () => {
+  it("keeps a series in place when another is added", async () => {
     const one = setup({ compare: { level: "market", ids: ["de"] } });
+    await drawn(one.container);
     const before = shapes(one.container)[0]?.getAttribute("d");
     expect(before).toBeTruthy();
     one.update({ compare: { level: "market", ids: ["de", "us"] } });
