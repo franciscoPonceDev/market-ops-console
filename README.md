@@ -3,7 +3,7 @@
 A dashboard over a portfolio's market performance, with a streaming assistant that cites the figures it uses. The assistant is a fixture mock: no model, no backend beyond Next.js route handlers.
 
 - **Live:** https://market-ops-console-five.vercel.app
-- **Video walkthrough:** TODO add link
+- **Video walkthrough:** https://www.loom.com/share/b1529594aca541ce9faeb12372e8d9e4
 
 ## Quick setup
 
