@@ -4,6 +4,20 @@ A dashboard over a portfolio's market performance, with a streaming assistant th
 
 - **Live:** https://market-ops-console-five.vercel.app
 - **Video walkthrough:** https://www.loom.com/share/b1529594aca541ce9faeb12372e8d9e4
+- **Dev log:** [docs/dev-log.md](docs/dev-log.md), one short paragraph per phase on how it got built
+
+## TL;DR
+
+- **Easy to read.** Calm on purpose: no flashy animations, colour never carries meaning alone, and every chart has a table next to it.
+- **Fast.** Lighthouse on the live site gives 100 on desktop, plus 100 for accessibility, best practices and SEO. CI fails if the JS grows past its budget, and the 1,560-row table only draws the rows you see.
+- **Intuitive.** What you pick lives in the URL, so a link reopens the same view. Ctrl+K (⌘K on Mac) jumps anywhere, and the assistant cites the numbers it uses and says when it isn't sure.
+- **Solid.** Strict TypeScript, test-first, about 1,500 unit and 200 end-to-end tests with axe checks, and a strict security policy.
+- **Light on tokens.** Opus planned and reviewed, Sonnet built, Haiku did the mechanical work, and each feature got a clean session.
+- **Next steps** are in [What I'd do with more time](#what-id-do-with-more-time).
+
+## Author's philosophy
+
+AI is just the pen. The final version of a poem isn't written by the pen, it's written by the poet. Same with code: the final version isn't the AI's, it's the engineer's. My job is to go from zero, to a draft, to the final version, using my pen, the AI.
 
 ## Quick setup
 
